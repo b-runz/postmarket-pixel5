@@ -101,7 +101,7 @@ stage_cleanup() {
         [ -n "$lo" ] || continue
         log "detaching dangling loop $lo"
         sudo losetup -d "$lo" 2>/dev/null || true
-    done < <(sudo losetup -a 2>/dev/null | sed -n 's{^\([^:]*\):.*\(deleted\)}{\1}p')
+    done < <(sudo losetup -a 2>/dev/null | awk '/\(deleted\)/ { split($1, a, ":"); print a[1] }')
     # 1b. stale bind mounts inside chroot_native/dev (install/installp1/
     #     installp2 and loop partitions of dead loops). bind_file() skips an
     #     already-mounted destination, so a stale installp2 makes the next
@@ -124,11 +124,12 @@ stage_cleanup() {
         [ -n "$rmnt" ] || continue
         sudo umount "$rmnt" 2>/dev/null || true
     done < <(findmnt -rn -o TARGET 2>/dev/null | grep "chroot_native/mnt/rootfs_" || true)
-    rm -rf "$ROOTFS_CHROOT"
+    # (chroots and package files are root-owned: pmbootstrap builds as root)
+    sudo rm -rf "$ROOTFS_CHROOT"
     # 1d. envkernel-era kernel packages (date-stamped pkgver 7.3.0_p2026...):
     #     they outrank the from-source package (7.3.0-r1) in apk's version
     #     ordering and would be installed instead.
-    rm -f "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk
+    sudo rm -f "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk
     log "cleanup done"
 }
 
