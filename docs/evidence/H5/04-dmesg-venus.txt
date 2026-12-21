@@ -1,0 +1,17 @@
+=== dmesg venus/vcodec/video lines (after all tests) ===
+[    0.000000] OF: reserved mem: 0x000000027fc00000..0x000000027fffffff (4096 KiB) nomap non-reusable venus-non-pixel
+[    0.914589] udevd[176]: ctx=0xffc41186fc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko.zst error=No such file or directory
+[    4.935601] qcom-venus aa00000.video-codec: non legacy binding
+[    5.075848] qcom-venus aa00000.video-codec: VenusLow : error reading F/W version
+[    5.080875] qcom-venus aa00000.video-codec: non-pixel bank: 4096 KiB for VM 11
+
+=== dmesg error/fail/warn lines mentioning codec ===
+[    0.914589] udevd[176]: ctx=0xffc41186fc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko.zst error=No such file or directory
+[    5.075848] qcom-venus aa00000.video-codec: VenusLow : error reading F/W version
+
+=== dmesg total lines ===
+692
+=== /proc/interrupts venus ===
+ 156:      13984          0          0          0          0          0          0          0  GICv3      206 Level     venus
+=== video-thermal now ===
+37300

@@ -1,0 +1,140 @@
+# HEVC hardware decode on Pixel 5 (redfin) + postmarketOS — results
+
+Status: **PROVEN** on the current standard build (H5, 2026-12-21), reproducing
+the historical H3/H4 results on the rebuilt tree.
+
+* Device: Pixel 5 (redfin), serial 0A211FDD4001BN, running pmOS from **slot b**
+  (`androidboot.slot_suffix=_b`, `docs/evidence/H5/ssh-verify.log`).
+* Build: one `pmbootstrap install` run (rootfs 4Kn/GPT sector fix + AVB-signed
+  boot set; `docs/evidence/H5/OUTCOME.md`, `boot-failure-rootcause.md`,
+  `avb-signing-and-slot-decision.md`).
+* Kernel: `7.3.0-next-20261021-00075-g6ae7be967f09` (pinned submodule @ `6ae7be967`).
+* Userspace: ffmpeg 9.1 (Alpine build, gcc 15.2.0), libavformat tag
+  `Lavf63.16.100` — same lib tag as the H3/H4 reference runs; `hevc_v4l2m2m`
+  decoder and `libx264` encoder both present in the standard image.
+* Access: unprivileged user `mainline` (groups wheel/video/netdev/plugdev),
+  **no sudo used for any test**. `dmesg` is readable without sudo
+  (`kernel.dmesg_restrict=0`).
+
+## What is proven
+
+1. **Venus HEVC decode works on the current build, usable without root.**
+   `id` shows the `video` group; `v4l2-ctl --list-devices` lists
+   `Qualcomm Venus video decoder` → `/dev/video0` (`qcom-venus-decoder`,
+   mplane mem2mem) and `Qualcomm Venus video encoder` → `/dev/video1`.
+   Device nodes are `root:video 0660`.
+   Evidence: `docs/evidence/H5/00-env.txt`.
+
+2. **Hardware decode is bit-exact vs software decode (720p30, 300 frames).**
+   `ffmpeg -c:v hevc_v4l2m2m -i hevc-720p-10s.mp4 -an -pix_fmt yuv420p
+   -f framemd5 -` produces a framemd5 file that is **byte-identical** (headers
+   included) to the H3 software-decode reference
+   (`docs/evidence/H3/sw.framemd5`) and to the H3 HW reference
+   (`H3/hw-yuv420p.framemd5`); all 300 per-frame MD5s match. On the same
+   device/build, the HW and SW runs are also byte-identical to each other.
+   Corroborating H3 evidence: raw YUV md5 match (`H3/raw.yuv.md5`), PSNR inf /
+   SSIM 1.000000 for all 300 frames (`H3/psnr.log`, `H3/ssim.log`), and the
+   1080p decode-only framemd5 hw==sw (`H3/1080-hw.framemd5` ==
+   `H3/1080-sw.framemd5`).
+   Evidence: `docs/evidence/H5/02-framemd5-compare.txt`,
+   `H5/h5-hw.framemd5`, `H5/h5-sw.framemd5`, `H5/h5-hw.stderr`.
+
+3. **The Venus hardware is actually doing the work** (not a software fallback):
+   ffmpeg reports `driver 'qcom-venus' on card 'Qualcomm Venus video decoder'
+   in mplane mode`, `requesting formats: output=HEVC/none capture=NV12/yuv420p`,
+   and the kernel `venus` interrupt counter (IRQ 156) reached 13984 after the
+   test runs.
+   Evidence: `H5/h5-hw.stderr`, `H5/h5-run60.stderr`, `H5/04-dmesg-venus.txt`.
+
+4. **60 s 720p transcode (HW decode + libx264) reproduces the H4 numbers.**
+   Same command as H4 (`-c:v hevc_v4l2m2m -i … -c:v libx264 -preset veryfast
+   -crf 23 -pix_fmt yuv420p -an`): 1800/1800 frames, 3.74x realtime,
+   rtime 16.046 s (H4: 16.007 s), and the output file is **byte-identical**
+   (md5 `9da5ffdd9e27163a4ad875de8e66ec2a`) to the committed H4 artifact
+   `docs/evidence/H4/out-60s.mp4` — i.e. the result is reproducible across
+   builds.
+   Evidence: `H5/h5-run60.stderr`, `H5/03-transcode-run.txt`,
+   `H5/06-transcode-compare.txt`, `H5/thermal.before|after`.
+
+5. **No Venus errors in dmesg during or after the tests.** dmesg line count
+   unchanged across the runs (692 → 692). The only codec-related lines are
+   boot-time and pre-existing — the identical messages appear in the H3 dmesg
+   (`H3/dmesg-after-decode.txt` lines 405, 480):
+   * `qcom-venus aa00000.video-codec: VenusLow : error reading F/W version`
+     (non-fatal; decode works regardless — proven above),
+   * udevd coldplug `v4l2-mem2mem.ko.zst error=No such file or directory`
+     (module is built into the kernel, not a `.ko` file).
+   Evidence: `H5/04-dmesg-venus.txt`.
+
+6. **Nothing special was needed beyond the standard image.** No packages were
+   missing (ffmpeg, v4l2-utils ship in the image), so no on-device apk
+   installs and no package-dependency fixes were required. Test media were
+   copied from `docs/evidence/H3/` into `/home/mainline/h5/` as runtime data
+   (sha256-verified, `H5/05-media-checksums.txt`); the rootfs image was not
+   touched.
+
+## Numbers
+
+| Test | Metric | H3/H4 reference | H5 (current build) |
+|------|--------|-----------------|--------------------|
+| 720p 10 s decode, HW (`hevc_v4l2m2m`) | frames / speed / rtime | 300 / 8.16x / 1.226 s | 300 / 8.08x / 1.238 s |
+| 720p 10 s decode, SW (native hevc) | frames / speed / rtime | 300 / 6.84x / 1.461 s | 300 / 6.88x / 1.453 s |
+| HW vs SW framemd5 | 300-frame MD5s | identical (H3) | identical (byte-identical files) |
+| 60 s transcode HW decode + libx264 veryfast crf 23 | frames | 1800/1800 (H4) | 1800/1800 |
+| ″ | speed / rtime | 3.74x / 16.007 s (H4) | 3.74x / 16.046 s |
+| ″ | utime / stime / maxrss | 90.843 s / 2.492 s / 266108 KiB | 91.673 s / 2.683 s / 264716 KiB |
+| ″ | output md5 | `9da5ffdd…ec2a` | `9da5ffdd…ec2a` (byte-identical) |
+| Thermal (video-thermal zone) | before → after transcode | — | 34.6 °C → 42.9 °C (no throttling) |
+| Venus interrupts (IRQ 156) | after tests | — | 13984 |
+
+## Evidence index
+
+* `docs/evidence/H5/PHASE2-RESULTS.md` — Phase 2 summary (checks table)
+* `docs/evidence/H5/00-env.txt` … `06-transcode-compare.txt` — env, runs,
+  comparisons, dmesg, checksums (see PHASE2-RESULTS.md for the list)
+* `docs/evidence/H5/h5-*.framemd5`, `h5-*.stderr`, `h5-run60.stderr`,
+  `thermal.before|after` — raw outputs
+* `docs/evidence/H3/` — reference framemd5s (`sw.framemd5`,
+  `hw-yuv420p.framemd5`, `1080-*.framemd5`), PSNR/SSIM logs, test media
+  (`hevc-720p-10s.mp4`, `hevc-720p-60s.mp4`, `hevc-1080p-5s.mp4`)
+* `docs/evidence/H4/` — transcode reference (`run60.sh`, `run60.stderr`,
+  `out-60s.mp4` byte-identical to the H5 output)
+* `docs/evidence/H5/OUTCOME.md`, `boot-failure-rootcause.md`,
+  `avb-signing-and-slot-decision.md`, `ssh-verify.log` — how the device got
+  into this state (Phase 1)
+
+## Caveats / not tested
+
+* **Content tested:** HEVC **Main, 8-bit, 4:2:0** only. Full verification
+  (decode + transcode) at **720p30**; **1080p30 decode-only** was proven in H3
+  (framemd5 hw==sw). Main10, 4:2:2, 4:4:4 and 4K are **untested** — do not
+  assume they work.
+* **Encode path untested:** `/dev/video1` (`qcom-venus-encoder`) exists but no
+  HEVC encode test was run.
+* The boot-time dmesg note `VenusLow : error reading F/W version` is
+  pre-existing (also in H3) and non-fatal; it was not investigated further.
+* Test media and outputs live under `/home/mainline/h5/` on the device —
+  runtime data, wiped by any reinstall; the repo evidence is the durable copy.
+* The H5 transcode output blob was not duplicated into `docs/evidence/H5/`
+  because it is byte-identical (md5) to the committed `H4/out-60s.mp4`; the
+  run is deterministic and re-runnable.
+* Reproducing this state from a clean clone also requires the Phase 1 AVB step
+  (`scripts/avb-sign.sh` + flashing the slot-b boot set and vbmeta_b, per
+  `avb-signing-and-slot-decision.md`) — see Phase 4 below.
+
+## Remaining for Phase 4 (clean-clone reproduction)
+
+Per `plan/finish-plan.md` Phase 4, plus what H5 Phase 1-2 surfaced:
+
+1. Standardize the kernel build: `linux-google-redfin` from source in the
+   chroot (no `--envkernel` `/mnt/linux`); fix the `.gitmodules` URL.
+2. Add `kconfigcheck.toml` (+ `kconfig-generic.toml`) to the aports tree so
+   `pmbootstrap flasher flash_kernel` works (currently unusable on this tree).
+3. `PMB_CHANNELS_CFG=configs/channels.cfg` is required for pmbootstrap on this
+   tree (apkbuilds has no git remote) — document it or give the tree a remote.
+4. Fold the AVB-signing + slot-b flash step into the documented standard flow
+   (`scripts/avb-sign.sh` exists; the flasher path is blocked by item 2).
+5. Clean clone → `pmbootstrap init/build/install` → flash → boot → SSH, then
+   record kernel release, DTB sha256, module count, vmlinuz `text_offset`
+   (`00 00 08 00 …`), lz4 frame magic (`04 22 4d 18`), and repeat the Phase 2
+   checks above; matching content values = reproduced.

@@ -1,0 +1,11 @@
+=== HW framemd5 (hevc_v4l2m2m, yuv420p) ===
+HW_EXIT=0
+=== SW framemd5 (native hevc, yuv420p) ===
+SW_EXIT=0
+=== sizes ===
+      310 h5-hw.framemd5
+      310 h5-sw.framemd5
+      620 total
+=== md5 of framemd5 files ===
+79f21c9de8a2c9a8f86860a0a140b0c9  h5-hw.framemd5
+79f21c9de8a2c9a8f86860a0a140b0c9  h5-sw.framemd5

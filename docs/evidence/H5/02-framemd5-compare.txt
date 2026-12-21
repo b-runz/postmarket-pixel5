@@ -1,0 +1,34 @@
+=== H5 hw vs H3 sw.framemd5 (full file diff) ===
+FULL-IDENTICAL
+
+=== H5 hw vs H3 sw.framemd5 (data lines only) ===
+DATA-IDENTICAL (300 frame MD5s equal)
+
+=== H5 hw vs H3 hw-yuv420p.framemd5 (data lines only) ===
+DATA-IDENTICAL (300 frame MD5s equal)
+
+=== H5 hw vs H5 sw (device, full) ===
+FULL-IDENTICAL (HW==SW on this build)
+
+=== headers: H3 reference ===
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf63.16.100
+#tb 0: 1/30
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 1280x720
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+=== headers: H5 device run ===
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf63.16.100
+#tb 0: 1/30
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 1280x720
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash

@@ -1,0 +1,19 @@
+=== Test media: host (docs/evidence/H3) vs device (/home/mainline/h5) ===
+Copied 2026-12-21 ~05:56 CET via sshpass+scp (runtime test data; NOT part of
+the rootfs image; no rootfs hand-edits). Same files the H3/H4 runs used.
+
+Host sha256 (docs/evidence/H3):
+95051d443c8a996d4de6d031cf0e7544667cdf7725c372945e48c90f0010450e  hevc-720p-10s.mp4
+64fac8c632bb149d1c95a51e98803cae472622dd31144dbd8581ef599f887416  hevc-720p-60s.mp4
+
+Device sha256 (/home/mainline/h5), verified after copy:
+95051d443c8a996d4de6d031cf0e7544667cdf7725c372945e48c90f0010450e  hevc-720p-10s.mp4
+64fac8c632bb149d1c95a51e98803cae472622dd31144dbd8581ef599f887416  hevc-720p-60s.mp4
+
+MATCH: both files byte-identical host <-> device.
+
+Media properties (from ffmpeg stderr, identical in H3/H4/H5 runs):
+  hevc-720p-10s.mp4: HEVC Main, yuv420p(tv, progressive), 1280x720, 30 fps,
+    10.00 s, 300 frames, ~2090 kb/s (libx265 encoder, Lavc63.24.100)
+  hevc-720p-60s.mp4: HEVC Main, yuv420p(tv, progressive), 1280x720, 30 fps,
+    60.00 s, 1800 frames, ~2111 kb/s (libx265 encoder, Lavc63.24.100)

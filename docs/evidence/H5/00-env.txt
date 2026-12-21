@@ -1,0 +1,46 @@
+=== date ===
+2026-12-21T05:56:36+01:00
+=== uname ===
+Linux google-redfin 7.3.0-next-20261021-00075-g6ae7be967f09 #1 SMP PREEMPT_DYNAMIC Sun Dec 20 21:46:02 CET 2026 aarch64 Linux
+=== id ===
+uid=10000(mainline) gid=10000(mainline) groups=10(wheel),27(video),28(netdev),102(plugdev),10000(mainline)
+=== v4l2-ctl --list-devices ===
+Qualcomm Venus video decoder (plat:aa00000.video-codec:dec):
+	/dev/video0
+
+Qualcomm Venus video encoder (plat:aa00000.video-codec:enc):
+	/dev/video1
+=== v4l2-ctl -d /dev/video0 --info ===
+Driver Info:
+	Driver name      : qcom-venus
+	Card type        : Qualcomm Venus video decoder
+	Bus info         : plat:aa00000.video-codec:dec
+	Driver version   : 7.3.0
+	Capabilities     : 0x84204000
+		Video Memory-to-Memory Multiplanar
+		Streaming
+		Extended Pix Format
+		Device Capabilities
+	Device Caps      : 0x04204000
+		Video Memory-to-Memory Multiplanar
+		Streaming
+		Extended Pix Format
+=== device nodes ===
+crw-rw----    1 root     video      81,   0 Jan  1  1970 /dev/video0
+crw-rw----    1 root     video      81,   1 Jan  1  1970 /dev/video1
+=== ffmpeg ===
+ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers
+built with gcc 15.2.0 (Alpine 15.2.0)
+configuration: --prefix=/usr --disable-librtmp --disable-lzma --disable-static --disable-stripping --enable-avfilter --enable-gpl --enable-ladspa --enable-libaom --enable-libass --enable-libbluray --enable-libdav1d --enable-libdrm --enable-libdvdnav --enable-libdvdread --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libharfbuzz --enable-libjxl --enable-libmp3lame --enable-libopenmpt --enable-libopus --enable-libplacebo --enable-libpulse --enable-librav1e --enable-librist --enable-libsoxr --enable-libsrt --enable-libssh --enable-libtheora --enable-libv4l2 --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx264 --enable-libx265 --enable-libxcb --enable-libxml2 --enable-libxvid --enable-libzimg --enable-libzmq --enable-lto=auto --enable-lv2 --enable-openssl --enable-pic --enable-pthreads --enable-shared --enable-sndio --enable-vaapi --enable-vdpau --enable-version3 --enable-vulkan --optflags=-O3 --enable-libsvtav1
+=== dmesg_restrict ===
+0
+=== dmesg venus baseline (before tests) ===
+6
+[    0.000000] OF: reserved mem: 0x000000027fc00000..0x000000027fffffff (4096 KiB) nomap non-reusable venus-non-pixel
+[    4.935601] qcom-venus aa00000.video-codec: non legacy binding
+[    5.075848] qcom-venus aa00000.video-codec: VenusLow : error reading F/W version
+[    5.080875] qcom-venus aa00000.video-codec: non-pixel bank: 4096 KiB for VM 11
+[    5.101622] Modules linked in: aux_hpd_bridge led_class_flash s6sy761(+) typec qcom_qg qcom_smbx qcom_usb_vbus_regulator rtc_pm8xxx qcom_spmi_adc5 qcom_spmi_temp_alarm qcom_vadc_common msm(+) qcom_refgen_regulator hci_uart ath10k_snoc btqca ath10k_core btbcm llcc_qcom ubwc_config bluetooth venus_core ath ocmem drm_gpuvm ecdh_generic mac80211 ecc drm_exec snd_soc_sm8250 gpu_sched kpp snd_soc_qcom_offload_utils v4l2_mem2mem snd_soc_qcom_sdw qcom_stats videobuf2_v4l2 snd_soc_qcom_common drm_dp_aux_bus soc_usb i2c_qcom_geni drm_display_helper libarc4 videodev cec drm_client_lib snd_usb_audio spi_geni_qcom drm_panel snd_hwdep videobuf2_common snd_usbmidi_lib dispcc_sm8250 videocc_sm7250 drm_kms_helper snd_rawmidi ipa qrtr soundwire_bus pinctrl_sm6350_lpass_lpi cfg80211 qcom_q6v5_pas drm qmi_tmd qcom_pil_info gpi drm_panel_orientation_quirks pinctrl_lpass_lpi qcom_q6v5 snd_soc_core qcom_sysmon qcom_common backlight qcom_glink_smem snd_pcm_dmaengine rfkill mdt_loader snd_compress qmi_helpers snd_pcm gpucc_sm8250 snd_timer
+[    5.102887] Modules linked in: tcpm aux_hpd_bridge led_class_flash s6sy761(+) typec qcom_qg qcom_smbx qcom_usb_vbus_regulator rtc_pm8xxx qcom_spmi_adc5 qcom_spmi_temp_alarm qcom_vadc_common msm(+) qcom_refgen_regulator hci_uart ath10k_snoc btqca ath10k_core btbcm llcc_qcom ubwc_config bluetooth venus_core ath ocmem drm_gpuvm ecdh_generic mac80211 ecc drm_exec snd_soc_sm8250 gpu_sched kpp snd_soc_qcom_offload_utils v4l2_mem2mem snd_soc_qcom_sdw qcom_stats videobuf2_v4l2 snd_soc_qcom_common drm_dp_aux_bus soc_usb i2c_qcom_geni drm_display_helper libarc4 videodev cec drm_client_lib snd_usb_audio spi_geni_qcom drm_panel snd_hwdep videobuf2_common snd_usbmidi_lib dispcc_sm8250 videocc_sm7250 drm_kms_helper snd_rawmidi ipa qrtr soundwire_bus pinctrl_sm6350_lpass_lpi cfg80211 qcom_q6v5_pas drm qmi_tmd qcom_pil_info gpi drm_panel_orientation_quirks pinctrl_lpass_lpi qcom_q6v5 snd_soc_core qcom_sysmon qcom_common backlight qcom_glink_smem snd_pcm_dmaengine rfkill mdt_loader snd_compress qmi_helpers snd_pcm gpucc_sm8250
+=== dmesg lines baseline ===
+692
