@@ -1,0 +1,17 @@
+[04:57:49] Update package index for aarch64 (4 file(s))[0m
+[04:57:53] [93mWARNING:[0m about to install linux-google-redfin 7.3.0_p20261221021919-r0 (local pmaports: 7.3.0_p20261220153724-r7, consider 'pmbootstrap pull')[0m
+[04:57:53] (rootfs_google-redfin) install device-google-redfin[0m
+[04:57:58] (rootfs_google-redfin) install postmarketos-mkinitfs[0m
+[04:57:58] (rootfs_google-redfin) mkinitfs[0m
+[04:58:08] [91mERROR:[0m Couldn't find kconfigcheck.toml in the pmaports directory[0m
+[04:58:08] See also: <https://nura.eco/troubleshooting>[0m
+
+Run 'pmbootstrap log' for details.
+
+Before you report this error, ensure that pmbootstrap is up to date.
+Find the latest version here: https://gitlab.nura.eco/nura/pmbootstrap/-/tags
+Your version: 3.13.0
+[92mChannel[0m: edge (pmaports: master, dirty)
+[92mDevice[0m:  google-redfin (aarch64)
+[92mUI[0m:      none
+[92msystemd[0m: no (openrc selected in pmbootstrap init)

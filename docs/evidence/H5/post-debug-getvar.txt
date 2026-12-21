@@ -1,0 +1,12 @@
+# post-debug-boot device state (after attempt 2)
+(bootloader) current-slot:a
+(bootloader) slot-retry-count:a:3
+(bootloader) slot-unbootable:a:no
+(bootloader) slot-successful:a:no
+(bootloader) slot-retry-count:b:1
+(bootloader) slot-unbootable:b:no
+(bootloader) slot-successful:b:no
+
+# vbmeta expected vs actual (blocker evidence)
+vbmeta_b.img (phone dump): boot digest 9c35adaaac4ea188a1437d1bedb7d921a104c54e8b7e66db9c79e79308bcf04c, Flags 0 (verification enabled)
+boot.img (flashed):        sha256 230de3e17acfe9f0acc0d450055d9389fdd53cea7da9c6d864cd6a80de0f1a15, no AVB footer

@@ -1,0 +1,4 @@
+Sending 'boot.img' (21760 KB)                      OKAY [  0.542s]
+Booting                                            (bootloader) boot.img missing cmdline or OS version
+FAILED (remote: 'Error calling AvbLoadAndVerifyBootImages Load Error')
+fastboot: error: Command failed
