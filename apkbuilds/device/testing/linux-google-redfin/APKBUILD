@@ -6,7 +6,7 @@ _flavor="google-redfin"
 pkgname=linux-$_flavor
 # Kernel release 7.3.0-next-20261021 (linux-next tag next-20261021 plus the redfin branch)
 pkgver=7.3.0_p20261220153724
-pkgrel=6
+pkgrel=7
 pkgdesc="Mainline kernel (linux-next) for the Google Pixel 5 (redfin, SM7250)"
 arch="aarch64"
 _carch="arm64"
@@ -70,6 +70,12 @@ package() {
 	# Drop the build/source symlinks that point back at the host tree.
 	rm -f "$pkgdir"/usr/lib/modules/"$_kernver"/build
 	rm -f "$pkgdir"/usr/lib/modules/"$_kernver"/source
+
+	# Standard pmOS kernel marker (pattern used by all pmOS kernel APKBUILDs,
+	# e.g. linux-postmarketos-qcom-*): postmarketos-mkinitfs (Go rewrite)
+	# discovers the kernel flavor via /usr/share/kernel/<flavor>/kernel.release.
+	install -Dm644 /mnt/linux/.output/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/"$_flavor"/kernel.release
 
 	# Only the redfin DTB is needed.
 	# The pre-built DTB lives under the host's .output tree.
