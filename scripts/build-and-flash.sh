@@ -308,16 +308,33 @@ sys.exit(0 if rc==0 else 1)'" || true
 }
 
 # --- stage 8: flash slot b ----------------------------------------------------
+# fastboot getvar with retries: right after the device enters fastboot (e.g.
+# via RESTART2) it can enumerate before it answers getvars (run 13:
+# "fastboot product '' != redfin" on the first try).
+fb_getvar() {
+    local i out
+    for i in 1 2 3 4 5; do
+        out="$(fastboot getvar "$1" 2>/dev/null |
+            sed -n "s/^$1:[[:space:]]*//p" | tr -d '\r' | head -1)"
+        if [ -n "$out" ]; then
+            printf '%s' "$out"
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
 stage_flash() {
     log "== stage 8/9: flashing slot b (boot/vendor_boot/dtbo/vbmeta/userdata ONLY) =="
     local product unlocked slot
-    product="$(fastboot getvar product 2>/dev/null | sed -n 's/^product: //p' | tr -d '\r')"
-    unlocked="$(fastboot getvar unlocked 2>/dev/null | sed -n 's/^unlocked: //p' | tr -d '\r')"
+    product="$(fb_getvar product)" || die "fastboot getvar product not answered (device in fastboot and ready?)"
+    unlocked="$(fb_getvar unlocked)" || die "fastboot getvar unlocked not answered"
     [ "$product" = "redfin" ] || die "fastboot product '$product' != redfin"
     [ "$unlocked" = "yes" ] || die "fastboot unlocked '$unlocked' != yes"
     # Make b the current slot so the flasher's unsuffixed partitions land on
     # slot b (the H5 flow flashed slot b exclusively; slot a stays untouched).
-    slot="$(fastboot getvar current-slot 2>/dev/null | sed -n 's/^current-slot: //p' | tr -d '\r')"
+    slot="$(fb_getvar current-slot || true)"
     log "current-slot: ${slot:-<unknown>}"
     [ "$slot" = "b" ] || fastboot --set-active=b
     # Kernel set: pmbootstrap flasher on the staged AVB-signed images.
