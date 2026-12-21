@@ -1,6 +1,6 @@
 # Pixel 5 (redfin) pmOS distribution layout
 
-This repository is a clean-checkout reproduction setup for the Pixel 5
+This repository is the recovery and rebuild setup (the original `pm_os_redfin` tree was lost on 2026-12-21; see `plan/finish-plan.md`) and a clean-checkout reproduction setup for the Pixel 5
 (postmarketOS / Alpine, codenamed `redfin`, SoC SM7250). It follows the normal
 pmbootstrap flow: one committed config, standard APKBUILD packages, and one
 kernel submodule. No custom build scripts.
