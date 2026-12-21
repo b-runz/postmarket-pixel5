@@ -1,0 +1,13 @@
+#!/bin/sh
+# H0 hands-off boot: outbound network for the phone (apk, NTP, time sync).
+#
+# usb0 (CDC-NCM gadget) is configured by the initramfs (172.16.42.1/16,
+# kernel state that survives switch_root - no /etc/network/interfaces entry
+# needed for the SSH path). The host side of the link is 172.16.42.2 and
+# NATs to the internet (pm_os_redfin tools/host-phone-nat.sh).
+#
+# Without this script the phone has no outbound network after a reboot (the
+# default route was a manual C.3 fix that did not survive reboots).
+[ -d /sys/class/net/usb0 ] || exit 0
+ip route show default 2>/dev/null | grep -q '^default' && exit 0
+ip route replace default via 172.16.42.2 dev usb0

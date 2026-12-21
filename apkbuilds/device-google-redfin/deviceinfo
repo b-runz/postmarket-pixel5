@@ -1,0 +1,27 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Please use double quotes only. You can source this file in shell
+# scripts.
+
+deviceinfo_format_version="0"
+deviceinfo_name="Google Pixel 5"
+deviceinfo_manufacturer="Google"
+deviceinfo_codename="google-redfin"
+deviceinfo_year="2020"
+deviceinfo_dtb="qcom/sm7250-google-redfin"
+deviceinfo_arch="aarch64"
+
+# Device related
+deviceinfo_chassis="handset"
+# The initramfs must be a legacy lz4 ramdisk (magic 02214c18) for the redfin ABL
+deviceinfo_initfs_compression="lz4"
+
+# Bootloader related
+deviceinfo_flash_method="fastboot"
+deviceinfo_generate_bootimg="true"
+deviceinfo_header_version="3"
+deviceinfo_flash_pagesize="4096"
+# boot-deploy 0.25.0 passes --header_version, --dtb and --pagesize for header v3 but not --base;
+# mkbootimg's default base is 0x10000000, the proof of concept's images use 0 (other offsets are defaults).
+deviceinfo_bootimg_custom_args="--base 0x00000000 --os_version 14.0.0 --os_patch_level 2023-11"
+deviceinfo_flash_fastboot_partition_vbmeta="vbmeta"
+deviceinfo_flash_fastboot_partition_dtbo="dtbo"

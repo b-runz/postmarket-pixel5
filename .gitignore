@@ -1,0 +1,21 @@
+# pmOS distribution — gitignore
+
+# pmbootstrap-generated / build artifacts
+chroot_*
+rootfs_*
+.*.cfg.work
+work/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

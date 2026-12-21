@@ -1,0 +1,92 @@
+# Automatically generated aport, do not edit!
+# Generator: pmbootstrap aportgen linux-google-redfin
+# Based on: /home/brj/source/pixel-pmos/pm_os_redfin/pmaports/device/testing/linux-google-redfin/APKBUILD
+maintainer="YOUR NAME (CHANGEME!) <EMAIL-ADDRESS@EXAMPLE.COM>"
+_flavor="google-redfin"
+pkgname=linux-$_flavor
+# Kernel release 7.3.0-next-20261021 (linux-next tag next-20261021 plus the redfin branch)
+pkgver=7.3.0_p20261220153724
+pkgrel=6
+pkgdesc="Mainline kernel (linux-next) for the Google Pixel 5 (redfin, SM7250)"
+arch="aarch64"
+_carch="arm64"
+url="https://github.com/b-runz/mainline-redfin-kernel"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="
+	bison
+	clang
+	findutils
+	flex
+	lld
+	llvm
+	lz4
+	openssl-dev
+	perl
+	pahole
+	postmarketos-installkernel
+	python3
+	zstd
+"
+
+# The source is the config for the google-redfin flavor.
+# When --envkernel is used, pmbootstrap binds the host .output to /mnt/linux
+# inside the chroot. The pre-built kernel Image and modules are at /mnt/linux.
+# This APKBUILD uses /mnt/linux paths which pmbootstrap's kbuild_out detection
+# can match.
+source="config-$_flavor.$arch"
+
+prepare() {
+	# The kernel was already built on the host with O=.output; the config
+	# (identical to this aport's config) is baked into /mnt/linux/.output.
+	# Nothing to prepare - just package the pre-built artifacts.
+	echo "Skipping prepare for envkernel - using pre-built artifacts"
+}
+
+# Helper words for pmbootstrap kbuild_out detection.
+# With --envkernel, the build output directory is /mnt/linux
+# PMBOOTSTRAP WILL OVERWRITE builddir to /home/pmos/build/src via modify_apkbuild
+build() {
+	# The kernel is prebuilt on the host with O=.output. Nothing to compile
+	# inside the chroot; packaging happens in package().
+	true
+}
+
+package() {
+	local _kernver
+	_kernver="$(cat /mnt/linux/.output/include/config/kernel.release)"
+
+	# Place modules under /usr/lib/modules/<kernel-release>/ to match the
+	# standard kernel module layout (no nested modules/modules).
+	mkdir -p "$pkgdir"/usr/lib/modules/"$_kernver"
+	cp -a /mnt/linux/.output/modules/kernel "$pkgdir"/usr/lib/modules/"$_kernver"/
+	cp /mnt/linux/.output/modules/modules.order "$pkgdir"/usr/lib/modules/"$_kernver"/
+	cp /mnt/linux/.output/modules/modules.builtin "$pkgdir"/usr/lib/modules/"$_kernver"/
+	cp /mnt/linux/.output/modules/modules.builtin.modinfo "$pkgdir"/usr/lib/modules/"$_kernver"/
+
+	# Generate depmod metadata (depmod only reads ELF headers, safe in chroot).
+	depmod -b "$pkgdir"/usr "$_kernver" || true
+
+	# Drop the build/source symlinks that point back at the host tree.
+	rm -f "$pkgdir"/usr/lib/modules/"$_kernver"/build
+	rm -f "$pkgdir"/usr/lib/modules/"$_kernver"/source
+
+	# Only the redfin DTB is needed.
+	# The pre-built DTB lives under the host's .output tree.
+	mkdir -p "$pkgdir"/boot
+	install -Dm644 /mnt/linux/.output/arch/arm64/boot/dts/qcom/sm7250-google-redfin.dtb \
+		"$pkgdir"/boot/dtbs/qcom/sm7250-google-redfin.dtb
+
+	# The redfin ABL needs text_offset 0x80000 (8-byte little-endian at offset 8) and an lz4
+	# FRAME (magic 04 22 4d 18; no -l, that is the legacy format used for ramdisks only).
+	# Use /mnt/linux path directly.
+	install -Dm644 /mnt/linux/.output/arch/arm64/boot/Image "$pkgdir"/boot/vmlinuz.raw
+	printf '\000\000\010\000\000\000\000\000' |
+		dd of="$pkgdir"/boot/vmlinuz.raw bs=1 seek=8 conv=notrunc 2>/dev/null
+	lz4 -12 --favor-decSpeed -f "$pkgdir"/boot/vmlinuz.raw "$pkgdir"/boot/vmlinuz
+	rm "$pkgdir"/boot/vmlinuz.raw
+}
+
+sha512sums="
+9338f9db11eb5a093a72ad46f9bd754ed86336568f5d3a05040079225c1c98a792f7fb69694611cfc93bb5fdf5cd6c1d736f23e77cacbddec2bf709c40940957  config-google-redfin.aarch64
+"

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Put the default pmOS user into the "video" group.
+#
+# The Venus video nodes (/dev/video0 = decoder, /dev/video1 = encoder) are
+# root:video 0660, so v4l2-ctl and ffmpeg (hevc_v4l2m2m) need group "video"
+# to do hardware decode without sudo.
+#
+# pmaports' install_user_groups (pmaports.cfg) on edge only contains
+# netdev,plugdev,wheel, so pmbootstrap does not put the user into "video"
+# anymore. Packages that need an extra group add it themselves; same pattern
+# as postmarketos-ui-phosh.post-install (default user = the UID 10000 user,
+# see pmb/install/_install.py set_user()).
+default_user=$(getent passwd 10000 | cut -d: -f1)
+if [ -n "$default_user" ]; then
+	addgroup -S video 2>/dev/null
+	if ! id -nG "$default_user" | tr ' ' '\n' | grep -qx video; then
+		addgroup "$default_user" video
+	fi
+fi
+exit 0

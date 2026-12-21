@@ -1,0 +1,8 @@
+/dts-v1/;
+/plugin/;
+/ {
+	model = "nomatch";
+	compatible = "test,nomatch";
+	qcom,msm-id = <0xdead 0x1>;
+	qcom,board-id = <0xdeadbe 0>;
+};

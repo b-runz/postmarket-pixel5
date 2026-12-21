@@ -1,0 +1,2 @@
+# Modules to be included in the initramfs. One module name per line.
+# Empty on purpose for the first boot: USB (DWC3, QCOM glue, configfs gadget) is built into the kernel.

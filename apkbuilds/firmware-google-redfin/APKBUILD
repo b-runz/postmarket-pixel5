@@ -1,0 +1,69 @@
+# Maintainer: b-runz <b-runz@users.noreply.github.com>
+pkgname=firmware-google-redfin
+pkgver=1
+pkgrel=2
+pkgdesc="Firmware for the Google Pixel 5"
+url="https://postmarketos.org"
+arch="aarch64"
+license="GPL-2.0-only"
+makedepends="dtc python3"
+subpackages="
+	$pkgname-venus
+	$pkgname-dtbo
+"
+source="
+	mkdtboimg.py
+	nomatch.dts
+	venus/venus.mdt
+	venus/venus.b00
+	venus/venus.b01
+	venus/venus.b02
+	venus/venus.b03
+	venus/venus.b04
+"
+builddir="$srcdir"
+options="!check !archcheck !strip !tracedeps pmb:cross-native"
+
+# mkdtboimg.py is the proof of concept's own writer (pixel5-kernel tools/mkdtboimg.py, byte-identical).
+# It is vendored on purpose: pmaports's android-tools-mkdtboimg writes a standard header that is not the
+# image proven on the phone (first 4140 bytes, ref/dtbo_head_sha256.txt), and the build must reproduce that.
+
+# The main package is empty on purpose: modem, EFS and ath10k firmware come with the Wi-Fi plan.
+# venus: Qualcomm Venus (VPU) firmware, 6 files from the Pixel 5 factory image
+# (venus.mdt + venus.b00..b04), installed to /lib/firmware/.
+
+build() {
+	dtc -@ -I dts -O dtb -o nomatch.dtbo nomatch.dts
+	python3 -I "$srcdir"/mkdtboimg.py create dtbo.img nomatch.dtbo
+}
+
+package() {
+	mkdir -p "$pkgdir"
+}
+
+venus() {
+	pkgdesc="Qualcomm Venus (VPU) firmware for the Google Pixel 5, from the factory image"
+	license="custom"
+	install -Dm644 "$srcdir"/venus/venus.mdt "$subpkgdir"/lib/firmware/venus.mdt
+	install -Dm644 "$srcdir"/venus/venus.b00 "$subpkgdir"/lib/firmware/venus.b00
+	install -Dm644 "$srcdir"/venus/venus.b01 "$subpkgdir"/lib/firmware/venus.b01
+	install -Dm644 "$srcdir"/venus/venus.b02 "$subpkgdir"/lib/firmware/venus.b02
+	install -Dm644 "$srcdir"/venus/venus.b03 "$subpkgdir"/lib/firmware/venus.b03
+	install -Dm644 "$srcdir"/venus/venus.b04 "$subpkgdir"/lib/firmware/venus.b04
+}
+
+dtbo() {
+	pkgdesc="dtbo.img (one never-matching overlay) needed to boot mainline on the Pixel 5"
+	install -Dm644 "$builddir"/dtbo.img "$subpkgdir"/boot/dtbo.img
+}
+
+sha512sums="
+26217a8f575ae28e0a5d3d414df0201789e40a7f35114a866a5b4ea1b7015a0f64c5fd8104ca05b1bd52f92f63aa3fb3c0457555dcaf9ff9bc95329864ffcd01  mkdtboimg.py
+a628b3f2b760d623e898517def8f6ff96fc83df83c94ffcc65cf18dbe3a2e22aed72a27931d2c6ef6cd06177d7e6ae36d426ff64382edc832fe188646cf90916  nomatch.dts
+1e4838fc27d1bcd73fd99d3270b6cf968d8e65c7e23b558a46c57414d9fc51090e8a2dc3eeacde4f23c7c6c117f7dc903ade0a89ab5f259afbd4d49f340c7c48  venus/venus.mdt
+d1b8d2575fd0ae7d6be8cbe375e34a454c469516dd27c1a80e468c10809c8362d2a1b21a718a45df278f5cd021c73c84d23e7ca06bababff8b8c83a1b15bf449  venus/venus.b00
+ee536e136f047ae7c2b25dae1f55f3abc4fd0d65ef87b204bf94c8be26936dcac54df23d9ab7d7c5f23daa044fe739f0304c9c9d91ffd86afb86eb2e732fe286  venus/venus.b01
+78778fb46c201a3e5a9ca10bac807f6415d4443d4c5711fbeb025411565203075b941b48cbea40efa52b828bea171411f2c3494afa3b4c0f4e59dac360cc4cf5  venus/venus.b02
+90086ca6365de53b7cc777869fdb2167b9615d4f21f85a79172323b51a288a3eb5ed66200d34379ac718168191a53cf689e1f0274172b09cd841965265b8f8fe  venus/venus.b03
+3c3544528b44d39b205ac38944db67adb1d4a6e393256fdfa6958e580d09aa8a01196190d6cf64bd0fd8cdbf0399a8e8e87b5a7a62c6cd6b4b32db6d5390df26  venus/venus.b04
+"
