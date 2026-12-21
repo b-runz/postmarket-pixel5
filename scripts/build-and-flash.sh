@@ -308,13 +308,15 @@ sys.exit(0 if rc==0 else 1)'" || true
 }
 
 # --- stage 8: flash slot b ----------------------------------------------------
-# fastboot getvar with retries: right after the device enters fastboot (e.g.
-# via RESTART2) it can enumerate before it answers getvars (run 13:
-# "fastboot product '' != redfin" on the first try).
+# fastboot getvar with retries. NOTE: this fastboot (android-tools 37.0.0)
+# prints the getvar RESULT ON STDERR (run 13/14: "fastboot product '' !=
+# redfin" / "getvar product not answered" while the device was fine -
+# 2>/dev/null discarded the answer). Merge stderr into stdout and parse;
+# the "Finished. Total time..." line is filtered out by the sed.
 fb_getvar() {
     local i out
     for i in 1 2 3 4 5; do
-        out="$(fastboot getvar "$1" 2>/dev/null |
+        out="$(fastboot getvar "$1" 2>&1 |
             sed -n "s/^$1:[[:space:]]*//p" | tr -d '\r' | head -1)"
         if [ -n "$out" ]; then
             printf '%s' "$out"
