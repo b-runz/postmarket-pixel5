@@ -3,22 +3,41 @@
 # using the normal pmbootstrap flow plus the one documented non-standard step
 # (AVB signing with the owner's key, which this device's ABL requires).
 #
+# Build modes (kernel source for linux-google-redfin; see README.md):
+#   clean (default): the APKBUILD's standard pmaports source — the GitHub
+#       tarball pinned to _commit (source= + sha512sums). Requires the kernel
+#       repo to be pushed AND the tarball checksum generated once with
+#       'pmbootstrap checksum linux-google-redfin' (see the APKBUILD header).
+#   MODE=mirror: offline fallback. Creates the bare mirror of the submodule in
+#       $WORK/cache_git/redfin-linux.git and drops a marker file next to it;
+#       the kernel APKBUILD then clones the mirror in prepare() (git-verified
+#       at the pinned commit) instead of downloading the tarball. No network
+#       needed for the kernel source.
+#   DEV=1: fast dev loop. The kernel package builds with pmbootstrap's
+#       standard local-tree option 'pmbootstrap build --lax --src=kernel/linux'
+#       (--lax keeps the build chroot so the rsynced source copy and the build
+#       objects persist between runs -> incremental rebuilds). The host
+#       checkout is only READ by this mode. Takes precedence over MODE for the
+#       kernel package. NOTE: the rsync excludes .git, so DEV builds' kernel
+#       release string has no git-describe suffix (see README "Build modes").
+#
 # Stages:
 #   1. stale-state cleanup (dangling loops, stale chroot_native/dev bind
 #      mounts - see docs/evidence/H5/boot-failure-rootcause.md - the old
 #      envkernel-era kernel packages, and the old rootfs chroot, so the
 #      reproduction cannot silently reuse them)
-#   2. kernel source mirror: bare clone of the kernel/linux submodule into
-#      $WORK/cache_git/redfin-linux.git (pmbootstrap bind-mounts that dir
-#      into every chroot as /mnt/pmbootstrap/git; the kernel APKBUILD's
-#      prepare() clones from it and checks out the pinned commit)
+#   2. kernel source setup (per mode: clean = verify the APKBUILD checksum is
+#      ready; mirror = bare mirror + marker; DEV = submodule exclude setup)
 #   3. pmbootstrap init (non-interactive: every prompt answered with the
-#      config default; "zap chroots" = y gives the fresh state)
+#      config default; "zap chroots" = y gives the fresh state; SKIPPED in DEV
+#      mode when already initialized, so the build chroot survives for the
+#      incremental loop)
 #   4. pmbootstrap build linux-google-redfin device-google-redfin firmware-google-redfin
 #   5. pmbootstrap install --password <dummy>
 #   6. scripts/avb-sign.sh — the pixel5-kernel AVB chain (hash footers +
 #      SHA256_RSA2048 vbmeta, fixed salt) over the boot set from stage 5;
-#      the key is referenced via $AVB_KEY and never copied
+#      the key is the repo's own keys/avb.pem (owner decision 2026-12-21:
+#      plaintext key in-repo for reproducible builds; repo must stay private)
 #   7. enter fastboot from the running system: reboot(2) RESTART2 "bootloader"
 #      via the qcom-pon reboot-mode driver (the same mechanism as
 #      pixel5-kernel's reboot2; no partition is touched)
@@ -33,19 +52,31 @@
 #
 # Prerequisites (README.md "Clean-clone reproduction"):
 #   - run from the root of a checkout of this repo (kernel submodule
-#     initialized; the bare mirror repo at the .gitmodules url exists)
-#   - pmbootstrap >= 3.13, fastboot, sshpass, sudo (passwordless for the
-#     cleanup stage) on the host
-#   - AVB_KEY=/path/to/avb.pem (the AVB RSA private key; read in place by
-#     avbtool, never copied or committed)
+#     initialized: git submodule update --init fetches it from
+#     https://github.com/b-runz/mainline-redfin-kernel.git — if that repo is
+#     private, use the SSH url or credentials; README "Build modes")
+#   - pmbootstrap >= 3.13, fastboot, sshpass, avbtool, sudo (passwordless for
+#     the cleanup stage) on the host
+#   - the AVB signing key ships in this repo (keys/avb.pem — tracked; the repo
+#     must stay PRIVATE, see keys/README.md). AVB_KEY env overrides the path.
 #   - the phone either in fastboot, or running pmOS with SSH on
 #     172.16.42.1 (for the RESTART2 step). If neither: put it into fastboot
 #     manually (hold Power + Volume Down).
 #
 # Usage:
-#   AVB_KEY=/path/to/avb.pem scripts/build-and-flash.sh
+#   scripts/build-and-flash.sh                 # clean mode (standard tarball)
+#   MODE=mirror scripts/build-and-flash.sh     # offline mirror fallback
+#   DEV=1 scripts/build-and-flash.sh           # fast dev loop (--src)
 #
 # Env overrides:
+#   MODE           clean|mirror (default: clean) - kernel source mode.
+#   DEV            1 = fast dev loop for the kernel package (--src=kernel/linux,
+#                  --lax); takes precedence over MODE for the kernel package.
+#   BUILD_ONLY     1 = stop after the build stage (no install/sign/flash);
+#                  for verification runs that only need the packages.
+#   FORCE          1 = force-rebuild the kernel package even when pmbootstrap
+#                  considers it up-to-date (e.g. after a DEV build replaced it
+#                  with a same-version apk, or to re-verify a build).
 #   PMOS_PASSWORD  password for the device user (install + SSH);
 #                  default: flow-test-dummy (the H5/H6 test value)
 #
@@ -74,7 +105,13 @@ WORK="$(sed -n 's/^work[[:space:]]*=[[:space:]]*//p' "$CFG" | head -1)"
 # TMPDIR at the roomy work dir for everything the script runs on the host.
 # Safe for chroot commands: pmbootstrap builds their environment from
 # scratch ("sudo env -i ..."), so TMPDIR does not leak inside the chroot.
+# $WORK/tmp can end up root-owned (pmbootstrap creates parts of the work dir
+# as root); fix the ownership instead of failing (same pattern as cache_git).
 mkdir -p "$WORK/tmp"
+if [ ! -w "$WORK/tmp" ]; then
+    log "making $WORK/tmp writable by $(id -un)"
+    sudo chown "$(id -un):$(id -gn)" "$WORK/tmp"
+fi
 export TMPDIR="$WORK/tmp"
 
 DEVICE=google-redfin
@@ -86,8 +123,30 @@ PASS="${PMOS_PASSWORD:-flow-test-dummy}"
 DEVICE_IP="172.16.42.1"
 KERNEL_APORT="$REPO/apkbuilds/device/testing/linux-google-redfin/APKBUILD"
 
-: "${AVB_KEY:?set AVB_KEY to the path of the AVB RSA private key (it is read in place by avbtool and never copied)}"
-[ -r "$AVB_KEY" ] || die "AVB_KEY not readable: $AVB_KEY"
+# --- mode selection ---------------------------------------------------------
+MODE="${MODE:-clean}"
+DEV="${DEV:-0}"
+BUILD_ONLY="${BUILD_ONLY:-0}"
+FORCE="${FORCE:-0}"
+case "$MODE" in
+    clean|mirror) ;;
+    *) die "MODE must be clean or mirror (got: $MODE)" ;;
+esac
+case "$DEV$BUILD_ONLY$FORCE" in
+    *[!01]*) die "DEV/BUILD_ONLY/FORCE must be 0 or 1" ;;
+esac
+# The mirror marker steers the kernel APKBUILD (tarball vs offline mirror);
+# it lives in $WORK/cache_git, which pmbootstrap bind-mounts into every chroot
+# as /mnt/pmbootstrap/git. A DEV-build marker records that the local repo's
+# kernel apk came from a DEV build (no git-describe release suffix) so that
+# reference modes rebuild it instead of reusing it.
+MIRROR_MARKER="$WORK/cache_git/redfin-linux.mirror-mode"
+DEV_MARKER="$WORK/dev-kernel-build.marker"
+
+# Default: the repo's own key (tracked; the repo must stay private — see
+# keys/README.md). AVB_KEY env overrides.
+: "${AVB_KEY:=$REPO/keys/avb.pem}"
+[ -r "$AVB_KEY" ] || die "AVB key not readable: $AVB_KEY (a clean clone ships keys/avb.pem — see keys/README.md)"
 
 mkdir -p "$WORK"
 exec > >(tee -a "$LOG") 2>&1
@@ -184,10 +243,20 @@ stage_cleanup() {
     log "cleanup done"
 }
 
-# --- stage 2: kernel source mirror ------------------------------------------
-stage_mirror() {
-    log "== stage 2/9: kernel source mirror =="
-    local commit sub_head mirror
+# --- stage 2: kernel source setup (per mode) ---------------------------------
+# Common to all modes: the submodule HEAD must equal the APKBUILD's pinned
+# _commit. Mode-specific:
+#   DEV=1   - kernel builds via --src=kernel/linux; no mirror/marker needed.
+#             Also keep a manual in-tree build dir (make O=out ...) out of git
+#             status via the submodule's .git/info/exclude (NEVER the kernel's
+#             tracked .gitignore - it belongs to the kernel repo).
+#   mirror  - bare mirror of the submodule in $WORK/cache_git + marker file;
+#             the APKBUILD clones the mirror in prepare() (git-verified).
+#   clean   - standard tarball path; remove any stale marker and verify the
+#             APKBUILD's tarball checksum is ready (post-push step).
+stage_source() {
+    log "== stage 2/9: kernel source setup (MODE=$MODE DEV=$DEV) =="
+    local commit sub_head
     commit="$(sed -n 's/^_commit=//p' "$KERNEL_APORT")"
     [ -n "$commit" ] || die "no _commit= line in $KERNEL_APORT"
     sub_head="$(git -C "$REPO/kernel/linux" rev-parse HEAD 2>/dev/null)" \
@@ -203,18 +272,82 @@ stage_mirror() {
         sudo mkdir -p "$WORK/cache_git"
         sudo chown "$(id -un):$(id -gn)" "$WORK/cache_git"
     fi
-    mirror="$WORK/cache_git/redfin-linux.git"
-    if [ ! -d "$mirror" ] || ! git -C "$mirror" cat-file -e "$commit^{commit}" 2>/dev/null; then
-        log "creating bare mirror $mirror from the submodule"
-        rm -rf "$mirror"
-        git clone --bare "$REPO/kernel/linux" "$mirror"
+
+    if [ "$DEV" = 1 ]; then
+        # DEV loop: remove a stale mirror marker so the tree state is
+        # unambiguous (the kernel package builds from the working tree via
+        # --src regardless of the mirror).
+        rm -f "$MIRROR_MARKER"
+        local gd excl
+        gd="$(git -C "$REPO/kernel/linux" rev-parse --absolute-git-dir)"
+        excl="$gd/info/exclude"
+        mkdir -p "$gd/info"
+        if ! grep -qxF 'out/' "$excl" 2>/dev/null; then
+            {
+                echo ""
+                echo "# Added by scripts/build-and-flash.sh (DEV loop): keep a manual"
+                echo "# out-of-tree build dir (make O=out ...) out of git status. The"
+                echo "# kernel's tracked .gitignore is left untouched; --src builds"
+                echo "# happen in the pmbootstrap chroot and never write here."
+                echo "out/"
+            } >> "$excl"
+            log "added out/ to the submodule's .git/info/exclude"
+        fi
+        log "DEV mode: kernel package will build via --src=$REPO/kernel/linux (--lax)"
+        return 0
     fi
-    git -C "$mirror" cat-file -e "$commit^{commit}" || die "mirror $mirror lacks the pinned commit"
-    log "mirror OK (pinned commit $commit)"
+
+    if [ "$MODE" = mirror ]; then
+        local mirror
+        mirror="$WORK/cache_git/redfin-linux.git"
+        if [ ! -d "$mirror" ] || ! git -C "$mirror" cat-file -e "$commit^{commit}" 2>/dev/null; then
+            log "creating bare mirror $mirror from the submodule"
+            rm -rf "$mirror"
+            git clone --bare "$REPO/kernel/linux" "$mirror"
+        fi
+        git -C "$mirror" cat-file -e "$commit^{commit}" || die "mirror $mirror lacks the pinned commit"
+        # The marker switches the APKBUILD to the mirror path (prepare()
+        # clones instead of the tarball being fetched - which is not
+        # fetchable offline). Content: the pinned commit (informational).
+        printf '%s\n' "$commit" > "$MIRROR_MARKER"
+        log "mirror OK (pinned commit $commit) + marker $MIRROR_MARKER"
+        return 0
+    fi
+
+    # clean/standard mode: the tarball path. Remove any stale marker and make
+    # sure the APKBUILD's tarball checksum is ready BEFORE spending hours in
+    # the build stage.
+    rm -f "$MIRROR_MARKER"
+    if grep -q '^PENDING' "$KERNEL_APORT"; then
+        die "the kernel tarball checksum is still a PENDING placeholder.
+Once the kernel repo is pushed (https://github.com/b-runz/mainline-redfin-kernel.git,
+branch redfin @ $commit), run ONCE:
+  PMB_CHANNELS_CFG=configs/channels.cfg pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin
+Or build offline/without the tarball: MODE=mirror $0  /  DEV=1 $0"
+    fi
+    if ! grep -Eq '^[0-9a-f]{128}  mainline-redfin-kernel-' "$KERNEL_APORT"; then
+        die "sha512sums has no entry for the kernel tarball (a 'pmbootstrap checksum'
+run while a mirror marker was present drops it). Regenerate:
+  rm -f $MIRROR_MARKER
+  PMB_CHANNELS_CFG=configs/channels.cfg pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin"
+    fi
+    log "clean mode: tarball checksum present (pinned commit $commit)"
 }
 
 # --- stage 3: pmbootstrap init ----------------------------------------------
+# DEV loop exception: 'pmbootstrap init' zaps ALL chroots (fresh-state
+# reproducibility), which would destroy the build chroot that --lax --src
+# builds rely on for their incremental objects. So in DEV mode, skip init
+# when the tree is already initialized for THIS checkout (chroot_native
+# present + the config's aports path is this checkout's apkbuilds).
 stage_init() {
+    local aports_line
+    aports_line="$(sed -n 's/^aports[[:space:]]*=[[:space:]]*//p' "$CFG" | head -1)"
+    if [ "$DEV" = 1 ] && [ -d "$WORK/chroot_native" ] \
+        && [ "$aports_line" = "$REPO/apkbuilds" ]; then
+        log "== stage 3/9: pmbootstrap init SKIPPED (DEV mode: already initialized for this checkout; build chroot kept for incremental --src builds) =="
+        return 0
+    fi
     log "== stage 3/9: pmbootstrap init (non-interactive) =="
     # Reset aports to the committed RELATIVE path before init. init re-saves
     # the config with the absolute path it resolved; when this checkout lives
@@ -239,7 +372,51 @@ stage_init() {
 # --- stage 4: build ----------------------------------------------------------
 stage_build() {
     log "== stage 4/9: pmbootstrap build =="
-    pmb build linux-google-redfin device-google-redfin firmware-google-redfin
+    # --lax in every mode: stage 3's init already zapped the chroots (fresh
+    # state), and pmbootstrap's strict default would zap + recreate them AGAIN
+    # at build start (double work). --lax also keeps the build chroot between
+    # runs, which the DEV loop's incremental rebuilds need.
+    if [ "$DEV" = 1 ]; then
+        # Fast dev loop: pmbootstrap's standard local-tree option. pmbootstrap
+        # rsyncs the working tree (excluding .git/ and gitignored files) into
+        # the chroot; prepare() builds from it (no mirror marker -> see the
+        # APKBUILD header). The host checkout is only READ. --src forces a
+        # rebuild every run. NOTE: --src can only build ONE package at a time.
+        pmb build --lax --src="$REPO/kernel/linux" linux-google-redfin
+        pmb build --lax device-google-redfin firmware-google-redfin
+        # Record that the local repo's kernel apk is a DEV build (same
+        # version, but no git-describe release suffix) so reference modes
+        # (clean/mirror) force a rebuild instead of reusing it.
+        date -Is > "$DEV_MARKER"
+        log "DEV kernel build done (marker: $DEV_MARKER)"
+    else
+        local kforce=""
+        # A previous DEV build (or an explicit FORCE) requires rebuilding the
+        # kernel package even though its version matches what the local repo
+        # already has - pmbootstrap would otherwise consider it up-to-date
+        # and skip it.
+        if [ -e "$DEV_MARKER" ]; then
+            log "DEV-build marker found - forcing the kernel rebuild (reference mode)"
+            kforce="--force"
+        fi
+        if [ "$FORCE" = 1 ]; then
+            log "FORCE=1 - forcing the kernel rebuild"
+            kforce="--force"
+        fi
+        if [ "$MODE" = mirror ]; then
+            # Offline fallback: --src + the mirror marker (stage 2) -> the
+            # APKBUILD's prepare() builds from the bare mirror (git clone at
+            # the pinned commit, git-verified). The rsynced working tree is
+            # not used (prepare() replaces it).
+            pmb build --lax $kforce --src="$REPO/kernel/linux" linux-google-redfin
+            pmb build --lax device-google-redfin firmware-google-redfin
+        else
+            # clean/standard: the APKBUILD's tarball source= (stage 2 verified
+            # the pushed-commit checksum step).
+            pmb build --lax $kforce linux-google-redfin device-google-redfin firmware-google-redfin
+        fi
+        rm -f "$DEV_MARKER"
+    fi
     # 4b: belt-and-braces re-index of the local repos from the packages
     # present (pmbootstrap/abuild already re-index after each successful
     # build - verified: the APKINDEX appeared right after the kernel build -
@@ -378,11 +555,16 @@ stage_boot_wait() {
     die "SSH never came up at $DEVICE_IP"
 }
 
-log "build-and-flash start (repo: $REPO, work: $WORK)"
+log "build-and-flash start (repo: $REPO, work: $WORK, MODE=$MODE DEV=$DEV BUILD_ONLY=$BUILD_ONLY FORCE=$FORCE)"
 stage_cleanup
-stage_mirror
+stage_source
 stage_init
 stage_build
+if [ "$BUILD_ONLY" = 1 ]; then
+    log "BUILD_ONLY=1 - stopping after the build stage (no install/sign/flash)"
+    log "DONE (build-only): packages in $WORK/packages"
+    exit 0
+fi
 stage_install
 stage_sign
 enter_fastboot
