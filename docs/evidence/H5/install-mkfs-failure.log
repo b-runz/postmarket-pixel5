@@ -1,0 +1,100 @@
+(1809094) [05:47:38] (native) % losetup -f -P /home/pmos/rootfs/google-redfin.img -b 4096
+(1809094) [05:47:38] (native) % losetup --json --list
+{
+   "loopdevices": [
+      {
+         "name": "/dev/loop1",
+         "sizelimit": 0,
+         "offset": 0,
+         "autoclear": false,
+         "ro": false,
+         "back-file": "/home/pmos/rootfs/google-redfin.img",
+         "dio": false,
+         "log-sec": 4096
+      },{
+         "name": "/dev/loop0",
+         "sizelimit": 0,
+         "offset": 0,
+         "autoclear": false,
+         "ro": false,
+         "back-file": "/home/pmos/rootfs/google-redfin.img (deleted)",
+         "dio": false,
+         "log-sec": 512
+      }
+   ]
+}
+(1809094) [05:47:38] (native) % losetup --json --list
+{
+   "loopdevices": [
+      {
+         "name": "/dev/loop1",
+         "sizelimit": 0,
+         "offset": 0,
+         "autoclear": false,
+         "ro": false,
+         "back-file": "/home/pmos/rootfs/google-redfin.img",
+         "dio": false,
+         "log-sec": 4096
+      },{
+         "name": "/dev/loop0",
+         "sizelimit": 0,
+         "offset": 0,
+         "autoclear": false,
+         "ro": false,
+         "back-file": "/home/pmos/rootfs/google-redfin.img (deleted)",
+         "dio": false,
+         "log-sec": 512
+      }
+   ]
+}
+(1809094) [05:47:38] % sudo mount --bind /dev/loop1 /home/brj/pmos-work/chroot_native/dev/install
+(1809094) [05:47:38] (native) partition /dev/install (boot: 512M)
+(1809094) [05:47:38] (native) % parted -s /dev/install mktable gpt
+(1809094) [05:47:38] (native) % parted -s /dev/install mkpart primary ext2 2048s 512M
+(1809094) [05:47:38] (native) % parted -s /dev/install mkpart primary 512M 100%
+(1809094) [05:47:38] (native) % parted -s /dev/install type 2 b921b045-1df0-41c3-af44-4c6f280d3fae
+(1809094) [05:47:38] (native) % parted -s /dev/install set 1 esp on
+(1809094) [05:47:38] (native) % parted -s /dev/install type 1 c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+(1809094) [05:47:38] (native) % partprobe /dev/install
+(1809094) [05:47:38] (native) % losetup --json --list
+{
+   "loopdevices": [
+      {
+         "name": "/dev/loop1",
+         "sizelimit": 0,
+         "offset": 0,
+         "autoclear": false,
+         "ro": false,
+         "back-file": "/home/pmos/rootfs/google-redfin.img",
+         "dio": false,
+         "log-sec": 4096
+      },{
+         "name": "/dev/loop0",
+         "sizelimit": 0,
+         "offset": 0,
+         "autoclear": false,
+         "ro": false,
+         "back-file": "/home/pmos/rootfs/google-redfin.img (deleted)",
+         "dio": false,
+         "log-sec": 512
+      }
+   ]
+}
+(1809094) [05:47:38] Mounting partitions of /dev/loop1 inside the chroot
+(1809094) [05:47:38] % sudo touch /home/brj/pmos-work/chroot_native/dev/loop1p2
+(1809094) [05:47:38] % sudo mount --bind /dev/loop1p2 /home/brj/pmos-work/chroot_native/dev/loop1p2
+(1809094) [05:47:38] % sudo touch /home/brj/pmos-work/chroot_native/dev/loop1p1
+(1809094) [05:47:38] % sudo mount --bind /dev/loop1p1 /home/brj/pmos-work/chroot_native/dev/loop1p1
+(1809094) [05:47:39] Attempting to build: e2fsprogs
+(1809094) [05:47:39] (native) install e2fsprogs
+(1809094) [05:47:39] % sudo mkdir -p /home/brj/pmos-work/tmp
+(1809094) [05:47:39] % sudo rm -f /home/brj/pmos-work/tmp/apk_progress_fifo
+(1809094) [05:47:39] % sudo mkfifo /home/brj/pmos-work/tmp/apk_progress_fifo
+(1809094) [05:47:39] % sudo cat /home/brj/pmos-work/tmp/apk_progress_fifo
+(1809094) [05:47:39] % sudo sh -c exec 3>/home/brj/pmos-work/tmp/apk_progress_fifo; /home/brj/pmos-work/apk.static --progress-fd 3 --no-progress --root /home/brj/pmos-work/chroot_native --arch x86_64 --cache-dir /home/brj/pmos-work/cache_apk_x86_64 --repository /home/brj/pmos-work/packages/edge add --no-interactive e2fsprogs ;
+(1809094) [05:47:39] New background process: pid=1810990, output=background
+WARNING: opening /home/brj/pmos-work/packages/edge/x86_64/APKINDEX.tar.gz: No such file or directory
+OK: 829.3 MiB in 154 packages
+(1809094) [05:47:39] (native) format /dev/installp2 (pmOS_root, ext4)
+(1809094) [05:47:39] (native) % mkfs.ext4 -F -q -L pmOS_root -i 8192 /dev/installp2
+mkfs.ext4: No such device or address while trying to determine filesystem size

@@ -1,0 +1,377 @@
+
+===== CMD: cat /proc/cmdline
+cat /proc/cmdline
+rootwait ro init=/init androidboot.bootdevice=1d84000.ufshc androidboot.baseband=msm androidboot.keymaster=1 msm_drm.dsi_display0=qcom,mdss_dsi_s6e3hc2_dvt_dsc_1080p_cmd: androidboot.force_normal_boot=1 androidboot.serialno=0A211FDD4001BN androidboot.slot_suffix=_b androidboot.slot_retry_count=0 androidboot.slot_successful=no androidboot.hardware.platform=sm7250 androidboot.hardware=redfin androidboot.revision=MP1.0 androidboot.bootloader=r3-0.3-6776358 androidboot.hardware.sku=GD1YQ androidboot.hardware.radio.subtype=0 androidboot.hardware.dsds=1 androidboot.secure_boot=PRODUCTION androidboot.cdt_hwid=0x050B2800 androidboot.hardware.majorid=0x0B androidboot.dtb_idx=0 androidboot.bootreason=reboot androidboot.hardware.ddr=8GB,Micron,LPDDR4X androidboot.ddr_info=Micron androidboot.ddr_size=8GB androidboot.hardware.ufs=128GB,Micron androidboot.cid=00000000 androidboot.boottime=0BLE:74,1BLL:31,1BLE:624,2BLL:137,2BLE:755,SW:10028,KL:0,KD:97,ODT:0,AVB:593,AFTL:0 androidboot.ramdump=disabled androidboot.blockchain=disabled usbcfg.suzyq=disabled androidboot.hardware.color=BLK androidboot.hardware.coo=CN androidboot.vbmeta.device=PARTUUID=376720e3-d256-41fd-94f7-6189e45fb863 androidboot.vbmeta.avb_version=1.1 androidboot.vbmeta.device_state=unlocked androidboot.vbmeta.hash_alg=sha256 androidboot.vbmeta.size=1728 androidboot.vbmeta.digest=97b8751bfdf9e6516d05cf3f7c3ea19b53a63b4d3f391aa3afd511851588e01f androidboot.veritymode=enforcing androidboot.verifiedbootstate=orange androidboot.aftlstate=8  quiet clk_ignore_unused pd_ignore_unused regulator_ignore_unused cpuidle.off=1 ignore_loglevel printk.time=1 panic=0 pmos_boot_uuid=a06fa8c3-d629-490e-95ff-1114372ade12 pmos_root_uuid=39953d06-75a3-45f9-81af-a968c79b6d44 pmos_rootfsopts=defaults console=null
+~ # 
+===== CMD: echo ---INITLOG---; tail -100 /pmOS_init.log 2>&1
+echo ---INITLOG---; tail -100 /pmOS_init.log 2>&1
+---INITLOG---
+tee: /dev/: Is a directory
+  ❬❬ PMOS STAGE 1 ❭❭
+initramfs version: 3.12.9-r0
+  ❬❬ PMOS STAGE 2 ❭❭
+  Setting up USB gadget through configfs
+Trying to start server with parameters: Server IP addr: 172.16.42.1:67, client IP addr: 172.16.42.2, interface: usb0
+Trying to mount subpartitions for 10 seconds...
+ERROR: failed to mount subpartitions!
+Creating logs disk
+32+0 records in
+32+0 records out
+33554432 bytes (32.0MB) copied, 0.036758 seconds, 870.6MB/s
+./_info
+./blkid.txt
+./cmdline.txt
+./dmesg.txt
+./fdt.dtb
+./partitions.txt
+./pmOS_init.txt
+Making logs available via mass storage
+Entering debug shell
+/usr/bin/buffyboard
+modprobe: FATAL: Module uinput not found in directory /lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09
+setfont: ioctl 0x4b72 failed: Function not implemented
+Ignoring invalid config file /usr/share/buffyboard/buffyboard.conf
+Ignoring invalid config file /etc/buffyboard.conf
+/dev/fb0 is not available
+~ # 
+===== CMD: echo ---PARTITIONS---; cat /proc/partitions
+echo ---PARTITIONS---; cat /proc/partitions
+---PARTITIONS---
+major minor  #blocks  name
+
+   7        0      32768 loop0
+   8        0  124846080 sda
+   8        1          8 sda1
+   8        2      32768 sda2
+   8        3       1024 sda3
+   8        4        512 sda4
+   8        5        512 sda5
+   8        6      98304 sda6
+   8        7      98304 sda7
+   8        8      98304 sda8
+   8        9      98304 sda9
+   8       10      16384 sda10
+   8       11      16384 sda11
+   8       12     199680 sda12
+   8       13     199680 sda13
+   8       14       8192 sda14
+   8       15      16384 sda15
+ 259        0         64 sda16
+ 259        2         64 sda17
+ 259        4    9527296 sda18
+ 259        6  114409452 sda19
+   8       16       8192 sdb
+   8       17       3584 sdb1
+   8       18        128 sdb2
+   8       32       8192 sdc
+   8       33       3584 sdc1
+   8       34        128 sdc2
+   8       48       8192 sdd
+   8       49        104 sdd1
+   8       50        128 sdd2
+   8       51       1024 sdd3
+   8       64      65536 sde
+   8       65        512 sde1
+   8       66       4096 sde2
+   8       67        512 sde3
+   8       68       2048 sde4
+   8       69        512 sde5
+   8       70        512 sde6
+   8       71        512 sde7
+   8       72        128 sde8
+   8       73         80 sde9
+   8       74         64 sde10
+   8       75       8192 sde11
+   8       76       2048 sde12
+   8       77       2048 sde13
+   8       78         64 sde14
+   8       79         32 sde15
+ 259        1        128 sde16
+ 259        3        512 sde17
+ 259        5       4096 sde18
+ 259        7        512 sde19
+ 259        8       2048 sde20
+ 259        9        512 sde21
+ 259       10        512 sde22
+ 259       11        512 sde23
+ 259       12        128 sde24
+ 259       13         80 sde25
+ 259       14         64 sde26
+ 259       15       8192 sde27
+ 259       16       2048 sde28
+ 259       17       2048 sde29
+ 259       18         64 sde30
+ 259       19         32 sde31
+ 259       20        128 sde32
+ 259       21          4 sde33
+ 259       22       8192 sde34
+ 259       23         32 sde35
+ 259       24          4 sde36
+ 259       25          4 sde37
+ 259       26       1024 sde38
+ 259       27       8192 sde39
+ 259       28        128 sde40
+ 259       29        512 sde41
+ 259       30         28 sde42
+   8       80      16384 sdf
+   8       81        104 sdf1
+   8       82       2560 sdf2
+   8       83       2560 sdf3
+   8       84       2560 sdf4
+   8       85        128 sdf5
+~ # 
+===== CMD: echo ---BLOCKSYS---; ls /sys/class/block/
+echo ---BLOCKSYS---; ls /sys/class/block/
+---BLOCKSYS---
+[1;36mloop0[m  [1;36msda[m    [1;36msda16[m  [1;36msda6[m   [1;36msdc1[m   [1;36msde10[m  [1;36msde18[m  [1;36msde25[m  [1;36msde32[m  [1;36msde4[m   [1;36msde9[m
+[1;36mloop1[m  [1;36msda1[m   [1;36msda17[m  [1;36msda7[m   [1;36msdc2[m   [1;36msde11[m  [1;36msde19[m  [1;36msde26[m  [1;36msde33[m  [1;36msde40[m  [1;36msdf[m
+[1;36mloop2[m  [1;36msda10[m  [1;36msda18[m  [1;36msda8[m   [1;36msdd[m    [1;36msde12[m  [1;36msde2[m   [1;36msde27[m  [1;36msde34[m  [1;36msde41[m  [1;36msdf1[m
+[1;36mloop3[m  [1;36msda11[m  [1;36msda19[m  [1;36msda9[m   [1;36msdd1[m   [1;36msde13[m  [1;36msde20[m  [1;36msde28[m  [1;36msde35[m  [1;36msde42[m  [1;36msdf2[m
+[1;36mloop4[m  [1;36msda12[m  [1;36msda2[m   [1;36msdb[m    [1;36msdd2[m   [1;36msde14[m  [1;36msde21[m  [1;36msde29[m  [1;36msde36[m  [1;36msde5[m   [1;36msdf3[m
+[1;36mloop5[m  [1;36msda13[m  [1;36msda3[m   [1;36msdb1[m   [1;36msdd3[m   [1;36msde15[m  [1;36msde22[m  [1;36msde3[m   [1;36msde37[m  [1;36msde6[m   [1;36msdf4[m
+[1;36mloop6[m  [1;36msda14[m  [1;36msda4[m   [1;36msdb2[m   [1;36msde[m    [1;36msde16[m  [1;36msde23[m  [1;36msde30[m  [1;36msde38[m  [1;36msde7[m   [1;36msdf5[m
+[1;36mloop7[m  [1;36msda15[m  [1;36msda5[m   [1;36msdc[m    [1;36msde1[m   [1;36msde17[m  [1;36msde24[m  [1;36msde31[m  [1;36msde39[m  [1;36msde8[m
+~ # 
+===== CMD: echo ---BYLABEL---; ls -la /dev/disk/by-partlabel/ 2>&1
+echo ---BYLABEL---; ls -la /dev/disk/by-partlabel/ 2>&1
+---BYLABEL---
+total 0
+drwxr-xr-x    2 0        0             1500 Jan  1 00:00 [1;34m.[m
+drwxr-xr-x   11 0        0              220 Jan  1 00:00 [1;34m..[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mALIGN_TO_128K_1[m -> [1;35m../../sdd1[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mALIGN_TO_128K_2[m -> [1;35m../../sdf1[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mabl_a[m -> [1;35m../../sde4[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mabl_b[m -> [1;35m../../sde20[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36maop_a[m -> [1;35m../../sde1[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36maop_b[m -> [1;35m../../sde17[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mapdp_a[m -> [1;35m../../sde14[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mapdp_b[m -> [1;35m../../sde30[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mboot_a[m -> [1;35m../../sda6[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mboot_b[m -> [1;35m../../sda7[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mcdt[m -> [1;35m../../sdd2[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mcmnlib64_a[m -> [1;35m../../sde7[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mcmnlib64_b[m -> [1;35m../../sde23[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mcmnlib_a[m -> [1;35m../../sde6[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mcmnlib_b[m -> [1;35m../../sde22[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mddr[m -> [1;35m../../sdd3[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mdevcfg_a[m -> [1;35m../../sde8[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mdevcfg_b[m -> [1;35m../../sde24[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mdevinfo[m -> [1;35m../../sde33[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mdtbo_a[m -> [1;35m../../sda10[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mdtbo_b[m -> [1;35m../../sda11[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mfeatenabler_a[m -> [1;35m../../sde16[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mfeatenabler_b[m -> [1;35m../../sde32[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mfrp[m -> [1;35m../../sda5[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mfsc[m -> [1;35m../../sdf5[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mfsg[m -> [1;35m../../sdf4[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mhyp_a[m -> [1;35m../../sde3[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mhyp_b[m -> [1;35m../../sde19[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mimagefv_a[m -> [1;35m../../sde13[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mimagefv_b[m -> [1;35m../../sde29[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mkeymaster_a[m -> [1;35m../../sde5[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mkeymaster_b[m -> [1;35m../../sde21[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mkeystore[m -> [1;35m../../sda4[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mklog[m -> [1;35m../../sda14[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mlimits[m -> [1;35m../../sde36[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mlimits-cdsp[m -> [1;35m../../sde37[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mlogfs[m -> [1;35m../../sde39[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mmetadata[m -> [1;35m../../sda15[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mmisc[m -> [1;35m../../sda3[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mmodem_a[m -> [1;35m../../sda12[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mmodem_b[m -> [1;35m../../sda13[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mmodemst1[m -> [1;35m../../sdf2[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mmodemst2[m -> [1;35m../../sdf3[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mmultiimgoem_a[m -> [1;35m../../sde15[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mmultiimgoem_b[m -> [1;35m../../sde31[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mpersist[m -> [1;35m../../sda2[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mqupfw_a[m -> [1;35m../../sde9[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mqupfw_b[m -> [1;35m../../sde25[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mreserve_1[m -> [1;35m../../sde11[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mreserve_2[m -> [1;35m../../sde27[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36msecdata[m -> [1;35m../../sde42[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36msplash[m -> [1;35m../../sde35[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mspunvm[m -> [1;35m../../sde34[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mssd[m -> [1;35m../../sda1[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mstorsec[m -> [1;35m../../sde40[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36msuper[m -> [1;35m../../sda18[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mtoolsfv[m -> [1;35m../../sde38[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mtz_a[m -> [1;35m../../sde2[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mtz_b[m -> [1;35m../../sde18[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36muefisecapp_a[m -> [1;35m../../sde12[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36muefisecapp_b[m -> [1;35m../../sde28[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36muefivarstore[m -> [1;35m../../sde41[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36muserdata[m -> [1;35m../../sda19[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mvbmeta_a[m -> [1;35m../../sde10[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mvbmeta_b[m -> [1;35m../../sde26[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mvbmeta_system_a[m -> [1;35m../../sda16[m
+lrwxrwxrwx    1 0        0               11 Jan  1 00:00 [1;36mvbmeta_system_b[m -> [1;35m../../sda17[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mvendor_boot_a[m -> [1;35m../../sda8[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mvendor_boot_b[m -> [1;35m../../sda9[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mxbl_a[m -> [1;35m../../sdb1[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mxbl_b[m -> [1;35m../../sdc1[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mxbl_config_a[m -> [1;35m../../sdb2[m
+lrwxrwxrwx    1 0        0               10 Jan  1 00:00 [1;36mxbl_config_b[m -> [1;35m../../sdc2[m
+~ # 
+===== CMD: echo ---BLKID---; blkid 2>&1
+echo ---BLKID---; blkid 2>&1
+---BLKID---
+/dev/sde39: SEC_TYPE="msdos" LABEL="LOGFS" UUID="D273-55EA" BLOCK_SIZE="4096" TYPE="vfat" PARTLABEL="logfs" PARTUUID="74764ce3-84f9-416e-b4d0-5bc4c1e3bd21"
+/dev/sda2: UUID="c7a58486-f1d1-459b-ae48-5c588db0cd5b" BLOCK_SIZE="4096" TYPE="ext4" PARTLABEL="persist" PARTUUID="48ae8dfc-72e5-4cfc-97b8-2462dc8f8b3a"
+/dev/sda12: SEC_TYPE="msdos" UUID="00BC-614E" BLOCK_SIZE="4096" TYPE="vfat" PARTLABEL="modem_a" PARTUUID="fc4895fe-4a6e-467e-99b7-701a27e48897"
+/dev/sda13: SEC_TYPE="msdos" UUID="00BC-614E" BLOCK_SIZE="4096" TYPE="vfat" PARTLABEL="modem_b" PARTUUID="0a3f6e8e-409e-47bf-80eb-e98fd7263468"
+/dev/loop0: LABEL_FATBOOT="PMOS_LOGS" LABEL="PMOS_LOGS" UUID="0000-0F2B" BLOCK_SIZE="512" TYPE="vfat"
+/dev/sdf5: PARTLABEL="fsc" PARTUUID="8cee66ff-769c-492a-9f2c-370a3c40b70b"
+/dev/sdf3: PARTLABEL="modemst2" PARTUUID="38779ee4-7191-40cd-87be-b0b3b39314a0"
+/dev/sdf1: PARTLABEL="ALIGN_TO_128K_2" PARTUUID="cd4d39f7-0a63-4f13-8db4-6463354ddc70"
+/dev/sdf4: PARTLABEL="fsg" PARTUUID="f20b83fb-d806-4af6-9406-b090192c6561"
+/dev/sdf2: PARTLABEL="modemst1" PARTUUID="45a4a8e0-6ddb-4010-bf39-2486aaebfbbf"
+/dev/sdd2: PARTLABEL="cdt" PARTUUID="1c6f0cb2-eabc-0833-5dd6-25fbb823cafd"
+/dev/sdd3: PARTLABEL="ddr" PARTUUID="2cfbfa90-f6d4-99ca-bbf2-1dd4bdef9fbc"
+/dev/sdd1: PARTLABEL="ALIGN_TO_128K_1" PARTUUID="18ac4518-a33f-8dd6-b93b-ab922bff1b35"
+/dev/sdb2: PARTLABEL="xbl_config_a" PARTUUID="670369e9-0462-4550-91b5-fd504e511cfd"
+/dev/sdb1: PARTLABEL="xbl_a" PARTUUID="f96b6f97-5cb8-4250-a829-e4a34d3e67e0"
+/dev/sde32: PARTLABEL="featenabler_b" PARTUUID="1b54544f-6504-4eb7-92c2-5d4489395eff"
+/dev/sde2: PARTLABEL="tz_a" PARTUUID="04f21bf2-3596-47a7-b063-4bf0bd33c5dd"
+/dev/sde22: PARTLABEL="cmnlib_b" PARTUUID="5948b1c7-96eb-4f30-8a20-57b3eebbde27"
+/dev/sde12: PARTLABEL="uefisecapp_a" PARTUUID="99f873f2-f9ea-4f78-a693-c55ad2f02e51"
+/dev/sde40: PARTLABEL="storsec" PARTUUID="b0cc46d0-b0f8-4b23-8dc6-81fa8b3b408e"
+/dev/sde30: PARTLABEL="apdp_b" PARTUUID="fbd01fbb-781c-4f7d-8e8d-8e17bdb8eafb"
+/dev/sde20: PARTLABEL="abl_b" PARTUUID="690ad755-2308-44a9-beb9-9ff4d691fda3"
+/dev/sde10: PARTLABEL="vbmeta_a" PARTUUID="4a00ee73-9196-4133-802e-054279c941ec"
+/dev/sde9: PARTLABEL="qupfw_a" PARTUUID="06562eed-74fb-414f-967f-46a55c110864"
+/dev/sde29: PARTLABEL="imagefv_b" PARTUUID="49afd44e-ec94-48c8-b148-ba3a38c59845"
+/dev/sde19: PARTLABEL="hyp_b" PARTUUID="9d8c3b79-8b82-474b-af66-65f8c0096f26"
+/dev/sde37: PARTLABEL="limits-cdsp" PARTUUID="229b6da3-281f-42cc-a02a-16f717995294"
+/dev/sde7: PARTLABEL="cmnlib64_a" PARTUUID="ca23cf86-8118-4c3a-9299-7537d2a3879f"
+/dev/sde27: PARTLABEL="reserve_2" PARTUUID="1aae1e7b-f6b9-4793-9f53-01939cf0d813"
+/dev/sde17: PARTLABEL="aop_b" PARTUUID="bb999cd1-67ab-42ed-b363-c63cba7585ab"
+/dev/sde35: PARTLABEL="splash" PARTUUID="da29e795-f5f1-4355-8bbd-98c732724f5a"
+/dev/sde5: PARTLABEL="keymaster_a" PARTUUID="0b1ee531-aac8-46e2-b96d-52a031c20cbc"
+/dev/sde25: PARTLABEL="qupfw_b" PARTUUID="0bbe9656-f589-4236-92a4-980a3b876c72"
+/dev/sde15: PARTLABEL="multiimgoem_a" PARTUUID="9f976c46-97b7-4f34-b603-6bab40485a3f"
+/dev/sde33: PARTLABEL="devinfo" PARTUUID="4505f104-058a-499c-8054-89c6333016f8"
+/dev/sde3: PARTLABEL="hyp_a" PARTUUID="070710fc-a132-47a3-9819-4ac6ff8e5572"
+/dev/sde23: PARTLABEL="cmnlib64_b" PARTUUID="9dc4b821-267a-4abd-83ba-5e3dcd9a857f"
+/dev/sde13: PARTLABEL="imagefv_a" PARTUUID="c2377695-5cfa-4f4b-b6bb-8b8eb02a908e"
+/dev/sde41: PARTLABEL="uefivarstore" PARTUUID="2281fcbb-3381-4642-b191-e22272761dce"
+/dev/sde31: PARTLABEL="multiimgoem_b" PARTUUID="907e8919-8282-42f7-890f-341d1934946f"
+/dev/sde1: PARTLABEL="aop_a" PARTUUID="09465b98-0330-420c-b5e7-801515e09e76"
+/dev/sde21: PARTLABEL="keymaster_b" PARTUUID="ea273b4a-438a-4b7f-9e28-9556676307f4"
+/dev/sde11: PARTLABEL="reserve_1" PARTUUID="8c35681f-5e5a-427d-9b1e-76d275c889b8"
+/dev/sde38: PARTLABEL="toolsfv" PARTUUID="e3dafde6-1c32-4bd6-8d76-54656a8845ca"
+/dev/sde8: PARTLABEL="devcfg_a" PARTUUID="f61c4ef6-c094-4087-96f2-1fa9f8c3a73e"
+/dev/sde28: PARTLABEL="uefisecapp_b" PARTUUID="601a23d0-d87a-4aef-bcc0-7fdd9e308158"
+/dev/sde18: PARTLABEL="tz_b" PARTUUID="321bd74f-b61e-4ecc-bcf5-236afd2aec98"
+/dev/sde36: PARTLABEL="limits" PARTUUID="f61f1a4d-a0fc-47e5-a12d-becf6b53a231"
+/dev/sde6: PARTLABEL="cmnlib_a" PARTUUID="6bd29a4b-a43b-47a3-8b9d-e83ffe10f9b3"
+/dev/sde26: PARTLABEL="vbmeta_b" PARTUUID="376720e3-d256-41fd-94f7-6189e45fb863"
+/dev/sde16: PARTLABEL="featenabler_a" PARTUUID="061fe3ba-cae5-4af7-93f2-40ee49edf0c1"
+/dev/sde34: PARTLABEL="spunvm" PARTUUID="e9ab8812-16ca-4460-8159-dddb8652a86d"
+/dev/sde4: PARTLABEL="abl_a" PARTUUID="86985c79-eb45-4f4a-85ed-9bc5fa316d54"
+/dev/sde24: PARTLABEL="devcfg_b" PARTUUID="bd82d532-9d16-4592-b69e-c2f676c8ce86"
+/dev/sde14: PARTLABEL="apdp_a" PARTUUID="6e6c07fb-7680-4f36-965f-5308728c7c9d"
+/dev/sde42: PARTLABEL="secdata" PARTUUID="986d252e-5003-4162-b318-3dc7dfb44331"
+/dev/sdc2: PARTLABEL="xbl_config_b" PARTUUID="f1aee206-847b-4636-8861-ae2252377295"
+/dev/sdc1: PARTLABEL="xbl_b" PARTUUID="f9d2fedf-db88-49b2-b199-e8e7852c6be6"
+/dev/sda4: PARTLABEL="keystore" PARTUUID="a678afc2-f8d9-4b12-9433-4d67be70a403"
+/dev/sda16: PARTLABEL="vbmeta_system_a" PARTUUID="c6a6b083-1205-4e69-84aa-d87f795e586d"
+/dev/sda14: PARTLABEL="klog" PARTUUID="c2f573d3-c5a2-45fe-ab20-c451d4b659e5"
+/dev/sda9: PARTLABEL="vendor_boot_b" PARTUUID="79e1a9ac-8f2c-492a-a2ab-51a0bcb77c08"
+/dev/sda10: PARTLABEL="dtbo_a" PARTUUID="47dccdd6-9ce7-4b04-802e-a52959d9cb68"
+/dev/sda7: PARTLABEL="boot_b" PARTUUID="dc921312-c33c-46e1-b569-63f6f417580b"
+/dev/sda19: PTTYPE="PMBR" PARTLABEL="userdata" PARTUUID="d421dd99-93a2-4753-a960-20d213912d1f"
+/dev/sda5: PARTLABEL="frp" PARTUUID="8cdf9904-3a28-4835-818e-3d6937fb2696"
+/dev/sda17: PARTLABEL="vbmeta_system_b" PARTUUID="5578a13c-3122-4909-8e39-4854619dedd0"
+/dev/sda3: PARTLABEL="misc" PARTUUID="290b184f-c732-4c9e-8b0d-985701a37ffd"
+/dev/sda15: PARTLABEL="metadata" PARTUUID="39832350-ed55-4639-aebc-f0b60b46f18f"
+/dev/sda1: PARTLABEL="ssd" PARTUUID="3dbf84a6-e8fd-4059-8127-bd149865d6b9"
+/dev/sda11: PARTLABEL="dtbo_b" PARTUUID="fb66ee0f-518c-49a7-b2f0-a9520bc12b36"
+/dev/sda8: PARTLABEL="vendor_boot_a" PARTUUID="29b83128-9f46-4c6b-a950-313d034dc746"
+/dev/sda6: PARTLABEL="boot_a" PARTUUID="877b5455-370b-4e36-a850-e185b63ee857"
+/dev/sda18: PARTLABEL="super" PARTUUID="de1e50d3-eca3-40da-b1fa-3f603aa9c4a6"
+~ # 
+===== CMD: echo ---DMESG---; dmesg 2>/dev/null | tail -70
+echo ---DMESG---; dmesg 2>/dev/null | tail -70
+---DMESG---
+[    0.874027] udevd[160]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/remoteproc/qcom_common.ko.zst error=No such file or directory
+[    0.888922] udevd[157]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/remoteproc/qcom_common.ko.zst error=No such file or directory
+[    0.891483] udevd[173]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/soc/qcom/llcc-qcom.ko.zst error=No such file or directory
+[    0.900664] udevd[172]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/pinctrl/qcom/pinctrl-lpass-lpi.ko.zst error=No such file or directory
+[    0.914400] udevd[167]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko.zst error=No such file or directory
+[    0.919589] udevd[171]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/soc/qcom/qmi_tmd.ko.zst error=No such file or directory
+[    0.927196] udevd[163]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/soc/qcom/llcc-qcom.ko.zst error=No such file or directory
+[    0.927582] udevd[153]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/soc/qcom/qmi_tmd.ko.zst error=No such file or directory
+[    0.932237] udevd[169]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/soc/qcom/qmi_tmd.ko.zst error=No such file or directory
+[    0.965080] udevd[165]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/sound/soc/qcom/snd-soc-qcom-offload-utils.ko.zst error=No such file or directory
+[    1.053201] udevd[154]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/bluetooth/btqca.ko.zst error=No such file or directory
+[    1.076448] udevd[161]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/iio/adc/qcom-vadc-common.ko.zst error=No such file or directory
+[    1.080856] udevd[168]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/usb/typec/tcpm/tcpm.ko.zst error=No such file or directory
+[    1.094328] udevd[162]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/iio/adc/qcom-vadc-common.ko.zst error=No such file or directory
+[    1.096920] udevd[171]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/leds/led-class-flash.ko.zst error=No such file or directory
+[    1.115020] udevd[163]: ctx=0xff5a2334dc60 path=/lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09/kernel/drivers/iio/adc/qcom-vadc-common.ko.zst error=No such file or directory
+[    1.187632] [pmOS-rd]:   Setting up USB gadget through configfs
+[    1.197236] configfs-gadget.g1 gadget.0: HOST MAC fe:ba:fc:d1:3d:36
+[    1.197247] configfs-gadget.g1 gadget.0: MAC 46:49:b6:4c:69:45
+[    1.220020] [pmOS-rd]: Trying to start server with parameters: Server IP addr: 172.16.42.1:67, client IP addr: 172.16.42.2, interface: usb0
+[    2.225264] [pmOS-rd]: Trying to mount subpartitions for 10 seconds...
+[    3.234575] random: crng init done
+[   11.239931] arm-smmu 3da0000.iommu: deferred probe timeout, ignoring dependency
+[   11.239952] arm-smmu 3da0000.iommu: probe with driver arm-smmu failed with error -110
+[   11.241892] qnoc-sm8250 1709000.interconnect: sync_state() pending due to 8300000.remoteproc
+[   11.241904] gcc-sm7250 100000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   11.241910] qnoc-sm8250 1740000.interconnect: sync_state() pending due to aa00000.video-codec
+[   11.241916] gcc-sm7250 100000.clock-controller: sync_state() pending due to aa00000.video-codec
+[   11.241921] gcc-sm7250 100000.clock-controller: sync_state() pending due to af00000.clock-controller
+[   11.241926] gcc-sm7250 100000.clock-controller: sync_state() pending due to ae00000.display-subsystem
+[   11.241931] gcc-sm7250 100000.clock-controller: sync_state() pending due to 3d90000.clock-controller
+[   11.241936] gcc-sm7250 100000.clock-controller: sync_state() pending due to 3da0000.iommu
+[   11.241957] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to ae00000.display-subsystem
+[   11.241961] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to af00000.clock-controller
+[   11.241966] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to aa00000.video-codec
+[   11.241970] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to ab00000.clock-controller
+[   11.241974] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 8300000.remoteproc
+[   11.241977] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 3000000.remoteproc
+[   11.241982] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 4080000.remoteproc
+[   11.241997] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 984000.i2c
+[   11.242001] gcc-sm7250 100000.clock-controller: sync_state() pending due to 984000.i2c
+[   11.242006] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 98c000.i2c
+[   11.242010] gcc-sm7250 100000.clock-controller: sync_state() pending due to 98c000.i2c
+[   11.242014] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 880000.spi
+[   11.242018] gcc-sm7250 100000.clock-controller: sync_state() pending due to 880000.spi
+[   11.242023] qcom-rpmhpd 18200000.rsc:power-controller: sync_state() pending due to 890000.spi
+[   11.242027] gcc-sm7250 100000.clock-controller: sync_state() pending due to 890000.spi
+[   12.301711] [pmOS-rd]: ERROR: failed to mount subpartitions!
+[   31.714521] regulator: Not disabling unused regulators
+[   56.964172] [pmOS-rd]: Creating logs disk
+[   57.001915] [pmOS-rd]: 32+0 records in
+[   57.001952] [pmOS-rd]: 32+0 records out
+[   57.001977] [pmOS-rd]: 33554432 bytes (32.0MB) copied, 0.036758 seconds, 870.6MB/s
+[   57.003714] loop0: detected capacity change from 0 to 65536
+[   57.430717] [pmOS-rd]: ./_info
+[   57.430739] [pmOS-rd]: ./blkid.txt
+[   57.430749] [pmOS-rd]: ./cmdline.txt
+[   57.430759] [pmOS-rd]: ./dmesg.txt
+[   57.430769] [pmOS-rd]: ./fdt.dtb
+[   57.437413] [pmOS-rd]: ./partitions.txt
+[   57.437426] [pmOS-rd]: ./pmOS_init.txt
+[   57.460554] [pmOS-rd]: Making logs available via mass storage
+[   57.468457] LUN: removable file: (no medium)
+[   57.477943] [pmOS-rd]: Entering debug shell
+[   57.503158] [pmOS-rd]: /usr/bin/buffyboard
+[   57.508380] [pmOS-rd]: modprobe: FATAL: Module uinput not found in directory /lib/modules/7.3.0-next-20261021-00075-g6ae7be967f09
+[   57.510582] [pmOS-rd]: setfont: ioctl 0x4b72 failed: Function not implemented
+[   57.513793] [pmOS-rd]: Ignoring invalid config file /usr/share/buffyboard/buffyboard.conf
+[   57.513812] [pmOS-rd]: Ignoring invalid config file /etc/buffyboard.conf
+[   57.513820] [pmOS-rd]: /dev/fb0 is not available
+~ # 
+===== CMD: echo ---PSTORE---; ls -la /sys/fs/pstore/ 2>&1
+echo ---PSTORE---; ls -la /sys/fs/pstore/ 2>&1
+---PSTORE---
+total 0
+drwxr-x---    2 0        0                0 Jan  1 00:00 [1;34m.[m
+drwxr-xr-x    8 0        0                0 Jan  1 00:00 [1;34m..[m
+~ # 
+===== CMD: echo ---ENDMARK---
+echo ---ENDMARK---
+---ENDMARK---
+~ # 

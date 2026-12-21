@@ -1,0 +1,36 @@
+Warning: Permanently added '172.16.42.1' (ED25519) to the list of known hosts.
+=== uname ===
+Linux google-redfin 7.3.0-next-20261021-00075-g6ae7be967f09 #1 SMP PREEMPT_DYNAMIC Sun Dec 20 21:46:02 CET 2026 aarch64 Linux
+=== id ===
+uid=10000(mainline) gid=10000(mainline) groups=10(wheel),27(video),28(netdev),102(plugdev),10000(mainline)
+=== cmdline pmos/slot ===
+androidboot.slot_suffix=_b
+androidboot.slot_successful=no
+androidboot.vbmeta.digest=d0934c155d048321c8e087cffacda41ae3cf4a0c50356b95cda3b64784db8ca3
+pmos_boot_uuid=0745a4c2-f24e-4322-88ef-e311b324b1be
+pmos_root_uuid=16f490ec-4ee0-471c-9235-378fcfd31349
+=== /run (must be tmpfs) ===
+run on /run type tmpfs (rw,nosuid,nodev,relatime,mode=755)
+=== root fs ===
+/dev/loop0p2 on / type ext4 (rw,relatime)
+=== df / /run ===
+Filesystem                Size      Used Available Use% Mounted on
+/dev/loop0p2            105.2G    492.6M     99.3G   0% /
+run                       3.6G    684.0K      3.6G   0% /run
+=== sshd ===
+ 1320 root      0:00 sshd.pam: /usr/sbin/sshd.pam [listener] 0 of 10-100 startups
+ 1383 root      0:00 sshd-session.pam: mainline [postauth]
+ 1575 mainline  0:00 sshd-session.pam: mainline@notty
+=== rc-status default ===
+Runlevel: default
+ postmarketos-zram-swap                                            [  stopped  ]
+ swapfile                                                          [  started  ]
+ sshd                                                              [  started  ]
+ udev-postmount                                                    [  started  ]
+ local                                                             [  started  ]
+Dynamic Runlevel: hotplugged
+ user.mainline                                                     [  stopped  ]
+Dynamic Runlevel: needed/wanted
+ sysfs                                                             [  started  ]
+ fsck                                                              [  started  ]
+ root                                                              [  started  ]

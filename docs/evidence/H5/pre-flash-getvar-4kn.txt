@@ -1,0 +1,9 @@
+# Pre-flash state (4Kn userdata reflash) — 2026-12-21T05:51:12+01:00
+current-slot: b
+Finished. Total time: 0.017s
+product: redfin
+Finished. Total time: 0.064s
+unlocked: yes
+Finished. Total time: 0.068s
+slot-retry-count:b: 0
+Finished. Total time: 0.058s

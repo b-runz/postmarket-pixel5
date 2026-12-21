@@ -1,0 +1,35 @@
+Warning: Permanently added '172.16.42.1' (ED25519) to the list of known hosts.
+=== /proc/partitions (sda + loop) ===
+   7        0  114409452 loop0
+ 259       31     491520 loop0p1
+ 259       32  113909720 loop0p2
+   8        0  124846080 sda
+   8        1          8 sda1
+   8        2      32768 sda2
+   8        3       1024 sda3
+   8        4        512 sda4
+   8        5        512 sda5
+   8        6      98304 sda6
+   8        7      98304 sda7
+   8        8      98304 sda8
+   8        9      98304 sda9
+   8       10      16384 sda10
+   8       11      16384 sda11
+   8       12     199680 sda12
+   8       13     199680 sda13
+   8       14       8192 sda14
+   8       15      16384 sda15
+ 259        0         64 sda16
+ 259        1         64 sda17
+ 259        2    9527296 sda18
+ 259        3  114409452 sda19
+=== sda sector size ===
+4096
+=== userdata subpartitions (by-partlabel) ===
+lrwxrwxrwx    1 root     root            11 Jan  1  1970 userdata -> ../../sda19
+=== root + run mounts ===
+run on /run type tmpfs (rw,nosuid,nodev,relatime,mode=755)
+/dev/loop0p2 on / type ext4 (rw,relatime)
+=== uptime ===
+ 05:53:33 up 0 min,  0 users,  load average: 0.96, 0.29, 0.10
+36.29 274.19

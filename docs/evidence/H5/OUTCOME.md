@@ -1,5 +1,16 @@
 # H5 Phase 1 — outcome report (2026-12-21 ~05:15 CET)
 
+> **RESOLVED (2026-12-21 ~05:53 CET).** The AVB blocker below was cleared by
+> signing the pmOS boot set with the pixel5-kernel AVB chain (`scripts/avb-sign.sh`,
+> see `avb-signing-and-slot-decision.md`); the kernel then booted (AVB accepted —
+> `androidboot.vbmeta.digest` matches our vbmeta). Boot then failed for a *different*
+> reason: pmbootstrap built the userdata GPT image with 512-byte sectors while the
+> Pixel 5 UFS is 4Kn (4096-byte), so the initramfs could not find the rootfs
+> subpartitions. Full root-cause analysis, the standard pmbootstrap fix
+> (`deviceinfo_rootfs_image_sector_size="4096"`), and SSH verification are in
+> `boot-failure-rootcause.md` + `ssh-verify.log`. **`ssh mainline@172.16.42.1`
+> now works** (normal tmpfs `/run`). The historical report is unchanged below.
+
 ## Result: flashing DONE and verified; boot FAILED at ABL/AVB — hard blocker, owner decision needed
 
 Exit goal (`ssh mainline@172.16.42.1`) NOT reached. Root cause identified with evidence

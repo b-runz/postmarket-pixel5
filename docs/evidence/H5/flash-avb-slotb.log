@@ -1,0 +1,40 @@
+# H5 flash of AVB-signed set to slot b — 2026-12-21T05:34:42+01:00
+# images: /home/brj/pmos-work/h5-avb (see avb-signing-and-slot-decision.md)
+e52ff40ae4dc1072a50f58fda984af65716952a3a6bf6120a67db757d09fbba8  /home/brj/pmos-work/h5-avb/boot.img
+6b0432b03a605cff4679b6fb197ac98342afa6f2ae5dc57ba6abe5e9e29b7b48  /home/brj/pmos-work/h5-avb/dtbo.img
+97b8751bfdf9e6516d05cf3f7c3ea19b53a63b4d3f391aa3afd511851588e01f  /home/brj/pmos-work/h5-avb/vbmeta.img
+3d08600aa2c81213ae6bf216e25bfcc95373bf90bdfc5c2792bb691372574fb7  /home/brj/pmos-work/h5-avb/vendor_boot.img
+
+== fastboot flash boot_b /home/brj/pmos-work/h5-avb/boot.img
+Sending 'boot_b' (98304 KB)                        OKAY [  2.270s]
+Writing 'boot_b'                                   OKAY [  0.432s]
+Finished. Total time: 3.069s
+exit=0
+== fastboot flash vendor_boot_b /home/brj/pmos-work/h5-avb/vendor_boot.img
+Sending 'vendor_boot_b' (98304 KB)                 OKAY [  2.270s]
+Writing 'vendor_boot_b'                            OKAY [  0.384s]
+Finished. Total time: 3.021s
+exit=0
+== fastboot flash dtbo_b /home/brj/pmos-work/h5-avb/dtbo.img
+Sending 'dtbo_b' (16384 KB)                        OKAY [  0.470s]
+Writing 'dtbo_b'                                   OKAY [  0.202s]
+Finished. Total time: 1.034s
+exit=0
+== fastboot flash vbmeta_b /home/brj/pmos-work/h5-avb/vbmeta.img
+Sending 'vbmeta_b' (1 KB)                          OKAY [  0.140s]
+Writing 'vbmeta_b'                                 OKAY [  0.079s]
+Finished. Total time: 0.630s
+exit=0
+== fastboot set_active b
+Setting current slot to 'b'                        OKAY [  0.089s]
+Finished. Total time: 0.142s
+exit=0
+== fastboot getvar current-slot / slot-retry-count:b
+current-slot: b
+Finished. Total time: 0.053s
+slot-retry-count:b: 3
+Finished. Total time: 0.063s
+== fastboot reboot
+Rebooting                                          OKAY [  0.060s]
+Finished. Total time: 0.111s
+exit=0

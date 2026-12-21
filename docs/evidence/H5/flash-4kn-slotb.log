@@ -1,0 +1,46 @@
+# H5 flash: 4Kn userdata image + AVB-signed boot set, slot b — 2026-12-21T05:51:18+01:00
+# userdata image sha256:
+4985a07527b100eb65fede93298e6491ae2626547f5df7df0df62d7abb268beb  /home/brj/pmos-work/chroot_native/home/pmos/rootfs/google-redfin.img
+# boot set (h5-avb2) sha256:
+e52ff40ae4dc1072a50f58fda984af65716952a3a6bf6120a67db757d09fbba8  /home/brj/pmos-work/h5-avb2/boot.img
+6b0432b03a605cff4679b6fb197ac98342afa6f2ae5dc57ba6abe5e9e29b7b48  /home/brj/pmos-work/h5-avb2/dtbo.img
+d0934c155d048321c8e087cffacda41ae3cf4a0c50356b95cda3b64784db8ca3  /home/brj/pmos-work/h5-avb2/vbmeta.img
+5266f698364cfd2098ac5a0ada26baecccad200e8d8f0abf84f731129cb6d32f  /home/brj/pmos-work/h5-avb2/vendor_boot.img
+
+== fastboot flash boot_b /home/brj/pmos-work/h5-avb2/boot.img
+Sending 'boot_b' (98304 KB)                        OKAY [  2.270s]
+Writing 'boot_b'                                   OKAY [  0.360s]
+Finished. Total time: 2.996s
+exit=0
+== fastboot flash vendor_boot_b /home/brj/pmos-work/h5-avb2/vendor_boot.img
+Sending 'vendor_boot_b' (98304 KB)                 OKAY [  2.270s]
+Writing 'vendor_boot_b'                            OKAY [  0.316s]
+Finished. Total time: 2.946s
+exit=0
+== fastboot flash dtbo_b /home/brj/pmos-work/h5-avb2/dtbo.img
+Sending 'dtbo_b' (16384 KB)                        OKAY [  0.470s]
+Writing 'dtbo_b'                                   OKAY [  0.116s]
+Finished. Total time: 0.950s
+exit=0
+== fastboot flash vbmeta_b /home/brj/pmos-work/h5-avb2/vbmeta.img
+Sending 'vbmeta_b' (1 KB)                          OKAY [  0.140s]
+Writing 'vbmeta_b'                                 OKAY [  0.079s]
+Finished. Total time: 0.631s
+exit=0
+== fastboot flash userdata (4Kn GPT image)
+Invalid sparse file format at header magic
+Sending sparse 'userdata' 1/3 (248208 KB)          OKAY [  5.741s]
+Writing 'userdata'                                 OKAY [ 25.464s]
+Sending sparse 'userdata' 2/3 (261616 KB)          OKAY [  6.022s]
+Writing 'userdata'                                 OKAY [ 12.932s]
+Sending sparse 'userdata' 3/3 (41322 KB)           OKAY [  1.048s]
+Writing 'userdata'                                 OKAY [ 10.062s]
+Finished. Total time: 67.572s
+exit=0
+== fastboot set_active b
+Setting current slot to 'b'                        OKAY [  0.161s]
+Finished. Total time: 0.174s
+== fastboot reboot
+Rebooting                                          OKAY [  0.066s]
+Finished. Total time: 0.118s
+exit=0

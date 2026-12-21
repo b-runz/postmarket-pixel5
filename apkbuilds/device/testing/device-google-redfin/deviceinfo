@@ -25,3 +25,15 @@ deviceinfo_flash_pagesize="4096"
 deviceinfo_bootimg_custom_args="--base 0x00000000 --os_version 14.0.0 --os_patch_level 2023-11"
 deviceinfo_flash_fastboot_partition_vbmeta="vbmeta"
 deviceinfo_flash_fastboot_partition_dtbo="dtbo"
+
+# Pixel 5 storage is UFS with 4096-byte logical sectors (4Kn): the running kernel
+# reports /sys/block/sda/queue/logical_block_size = 4096. The userdata GPT image
+# (pmOS_boot + pmOS_root) must therefore be built with a matching sector size.
+# With the default 512, the GPT header sits at byte 512, which 4Kn-native readers
+# (fdisk/blkid/kernel) do not look at -- they only see the protective MBR, so the
+# initramfs reports "ERROR: failed to mount subpartitions!", never finds
+# pmOS_root, and boot halts in the debug shell (no rootfs, no sshd). Setting this
+# makes pmbootstrap create the image on a 4096-byte-sector loop device, placing the
+# GPT header at byte 4096 so the subpartitions are found.
+# Root-cause evidence: docs/evidence/H5/ (2026-12-21 sector-size analysis).
+deviceinfo_rootfs_image_sector_size="4096"
