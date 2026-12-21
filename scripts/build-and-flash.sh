@@ -165,6 +165,15 @@ stage_mirror() {
 # --- stage 3: pmbootstrap init ----------------------------------------------
 stage_init() {
     log "== stage 3/9: pmbootstrap init (non-interactive) =="
+    # Reset aports to the committed RELATIVE path before init. init re-saves
+    # the config with the absolute path it resolved; when this checkout lives
+    # inside $WORK (e.g. /home/brj/pmos-work/clean-clone), pmbootstrap's init
+    # would then mistake that for its default pmaports location ("aports under
+    # work" => $WORK/cache_git/pmaports) and clone upstream pmaports instead -
+    # which has no redfin device. Found on the fourth run; the reset makes
+    # every run start from the tree's own apkbuilds/ regardless of checkout
+    # location.
+    sed -i 's|^aports[[:space:]]*=.*|aports = apkbuilds|' "$CFG"
     # Every prompt is answered with the config default (empty line):
     # work/pmaports path kept; channel edge; device google-redfin; user
     # mainline; ui none; openrc; "Change them?" n; extra packages none;
