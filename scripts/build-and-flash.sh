@@ -170,7 +170,10 @@ stage_init() {
     # mainline; ui none; openrc; "Change them?" n; extra packages none;
     # timezone/locale/hostname kept; copy SSH keys n; build outdated during
     # install y; zap chroots y (fresh state for the reproduction).
-    yes "" | pmb init
+    # Finite newline input, NOT "yes": with pipefail, an infinite writer
+    # getting SIGPIPE when pmbootstrap exits would make the pipeline exit
+    # 141 and kill the script under set -e (found on the third run).
+    printf '\n%.0s' $(seq 1 60) | pmb init
 }
 
 # --- stage 4: build ----------------------------------------------------------
