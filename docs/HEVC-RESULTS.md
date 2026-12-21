@@ -193,3 +193,28 @@ surfaced) are complete:
    vbmeta), `set_active b`, boots.
 5. **Clean clone → … → SSH, values recorded, Phase 2 repeated** — done;
    matching content values = reproduced (tables above).
+
+## Kernel re-pin (2026-12-21) — release-string reference update
+
+The kernel was re-pinned from `6ae7be967` (the original pin, never pushed to
+the GitHub remote; preserved locally as the submodule's `redfin-original`
+branch) to the pushed `redfin` tip `1afdfe0ab03e5c4251186bb0f47ff861a5a9dd02`,
+which is **content-identical** (same tree `66791e65…`, empty diff) but
+SHA-diverged (no merge-base — the local recovery clone was shallow). Recorded
+per owner decision:
+
+- **Kernel release-string git suffix changes: `g6ae7be967f09` →
+  `g1afdfe0ab03e`** (`setlocalversion` emits the first 12 SHA chars; the
+  owner's note abbreviated it `g1afdfe0ab03`). The new git-based reference
+  release string is `7.3.0-next-20261021-00075-g1afdfe0ab03e`. The values
+  above (`…-g6ae7be967f09`) are the H5/H6-era ones and recorded the old pin —
+  they stay **as-is** (historical evidence is not rewritten).
+- **The clean-mode tarball build carries no git suffix** (`7.3.0-next-20261021`):
+  GitHub tarballs contain no `.git`. That is a property of tarball builds, not
+  a content difference.
+- **Content gates unchanged** (identical tree): DTB sha256
+  `c6bf3511db79f04c2c4a82c86528daf2bf1c9643c9bd9bf6e2aa7b1b12a21da9` (77526 B),
+  module count 1734 (`.ko.zst`), vmlinuz text_offset `00 00 08 00 00 00 00 00`,
+  lz4 frame magic `04 22 4d 18`.
+- See README "Kernel re-pin" for the full record, and
+  `docs/evidence/H6/RE-PIN-ADDENDUM.md` for the note alongside the H6 evidence.

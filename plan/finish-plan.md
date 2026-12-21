@@ -114,7 +114,7 @@ pixel5-pmos-distribution/
 ├── plan/finish-plan.md      # this document
 ├── configs/pmbootstrap.cfg  # committed pmbootstrap config
 ├── apkbuilds/               # pmaports-style tree (device/testing/{linux,device,firmware}-google-redfin)
-├── kernel/linux/            # submodule -> mainline-redfin-kernel @ 1afdfe0ab (GitHub)
+├── kernel/linux/            # submodule -> mainline-redfin-kernel @ 1afdfe0ab (GitHub; re-pinned 2026-12-21, was 6ae7be967)
 ├── .github/workflows/       # build-images.yml: CI kernel + image build
 ├── docs/evidence/           # recovered H3/H4 + new H5 evidence
 └── README.md
