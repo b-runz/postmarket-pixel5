@@ -265,7 +265,10 @@ stage_sign() {
     AVB_KEY="$AVB_KEY" "$REPO/scripts/avb-sign.sh" "$BOOT_DIR" "$AVB_OUT"
     # Stage the signed set where the pmbootstrap flasher picks it up
     # ($BOOT = chroot_rootfs_google-redfin/boot inside the native chroot).
-    cp -f "$AVB_OUT"/boot.img "$AVB_OUT"/vendor_boot.img "$AVB_OUT"/dtbo.img "$BOOT_DIR"/
+    # sudo: the install generates the boot set as root (rootfs-chroot ops),
+    # so the files are not replaceable by the invoking user (run 12:
+    # "cp: cannot remove .../boot.img: Permission denied").
+    sudo cp -f "$AVB_OUT"/boot.img "$AVB_OUT"/vendor_boot.img "$AVB_OUT"/dtbo.img "$BOOT_DIR"/
     sha256sum "$AVB_OUT"/*.img > "$WORK/h6-avb-sha256.txt"
     log "signed boot set staged into $BOOT_DIR (hashes: $WORK/h6-avb-sha256.txt)"
 }
