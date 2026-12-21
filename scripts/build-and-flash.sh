@@ -1,0 +1,288 @@
+#!/bin/bash
+# build-and-flash.sh — Pixel 5 (redfin): clean clone -> USB network + SSH,
+# using the normal pmbootstrap flow plus the one documented non-standard step
+# (AVB signing with the owner's key, which this device's ABL requires).
+#
+# Stages:
+#   1. stale-state cleanup (dangling loops, stale chroot_native/dev bind
+#      mounts - see docs/evidence/H5/boot-failure-rootcause.md - the old
+#      envkernel-era kernel packages, and the old rootfs chroot, so the
+#      reproduction cannot silently reuse them)
+#   2. kernel source mirror: bare clone of the kernel/linux submodule into
+#      $WORK/cache_git/redfin-linux.git (pmbootstrap bind-mounts that dir
+#      into every chroot as /mnt/pmbootstrap/git; the kernel APKBUILD's
+#      prepare() clones from it and checks out the pinned commit)
+#   3. pmbootstrap init (non-interactive: every prompt answered with the
+#      config default; "zap chroots" = y gives the fresh state)
+#   4. pmbootstrap build linux-google-redfin device-google-redfin firmware-google-redfin
+#   5. pmbootstrap install --password <dummy>
+#   6. scripts/avb-sign.sh — the pixel5-kernel AVB chain (hash footers +
+#      SHA256_RSA2048 vbmeta, fixed salt) over the boot set from stage 5;
+#      the key is referenced via $AVB_KEY and never copied
+#   7. enter fastboot from the running system: reboot(2) RESTART2 "bootloader"
+#      via the qcom-pon reboot-mode driver (the same mechanism as
+#      pixel5-kernel's reboot2; no partition is touched)
+#   8. flash slot b — boot/vendor_boot/dtbo (pmbootstrap flasher, the staged
+#      AVB-signed images; --no-install keeps the flasher from regenerating
+#      unsigned boot images), vbmeta_b (raw fastboot: pmbootstrap's
+#      flash_vbmeta would generate a verification-DISABLED vbmeta, which is
+#      not our chain), userdata (pmbootstrap flasher flash_rootfs), then
+#      set_active b. Partitions touched: boot_b, vendor_boot_b, dtbo_b,
+#      vbmeta_b, userdata ONLY. Never: bootloader, radio, super, metadata.
+#   9. wait for the USB network (172.16.42.1) + SSH, print kernel/slot/id
+#
+# Prerequisites (README.md "Clean-clone reproduction"):
+#   - run from the root of a checkout of this repo (kernel submodule
+#     initialized; the bare mirror repo at the .gitmodules url exists)
+#   - pmbootstrap >= 3.13, fastboot, sshpass, sudo (passwordless for the
+#     cleanup stage) on the host
+#   - AVB_KEY=/path/to/avb.pem (the AVB RSA private key; read in place by
+#     avbtool, never copied or committed)
+#   - the phone either in fastboot, or running pmOS with SSH on
+#     172.16.42.1 (for the RESTART2 step). If neither: put it into fastboot
+#     manually (hold Power + Volume Down).
+#
+# Usage:
+#   AVB_KEY=/path/to/avb.pem scripts/build-and-flash.sh
+#
+# Env overrides:
+#   PMOS_PASSWORD  password for the device user (install + SSH);
+#                  default: flow-test-dummy (the H5/H6 test value)
+#
+# A full log is written to $WORK/h6-build-and-flash.log.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO"
+
+log() { printf '[build-and-flash %s] %s\n' "$(date -Is)" "$*"; }
+die() { log "ERROR: $*" >&2; exit 1; }
+
+# --- environment -----------------------------------------------------------
+# This tree's aports (apkbuilds/) has no git remote of its own, so pmbootstrap
+# cannot derive channels.cfg from a remote: point it at the committed file.
+export PMB_CHANNELS_CFG="$REPO/configs/channels.cfg"
+
+CFG="$REPO/configs/pmbootstrap.cfg"
+[ -f "$CFG" ] || die "config not found: $CFG"
+WORK="$(sed -n 's/^work[[:space:]]*=[[:space:]]*//p' "$CFG" | head -1)"
+[ -n "$WORK" ] || die "no work path in $CFG"
+
+DEVICE=google-redfin
+ROOTFS_CHROOT="$WORK/chroot_rootfs_$DEVICE"
+BOOT_DIR="$ROOTFS_CHROOT/boot"
+AVB_OUT="$WORK/h6-avb"
+LOG="$WORK/h6-build-and-flash.log"
+PASS="${PMOS_PASSWORD:-flow-test-dummy}"
+DEVICE_IP="172.16.42.1"
+KERNEL_APORT="$REPO/apkbuilds/device/testing/linux-google-redfin/APKBUILD"
+
+: "${AVB_KEY:?set AVB_KEY to the path of the AVB RSA private key (it is read in place by avbtool and never copied)}"
+[ -r "$AVB_KEY" ] || die "AVB_KEY not readable: $AVB_KEY"
+
+mkdir -p "$WORK"
+exec > >(tee -a "$LOG") 2>&1
+
+pmb() { pmbootstrap -c "$CFG" "$@"; }
+
+ssh_device() {
+    sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 \
+        "mainline@$DEVICE_IP" "$@"
+}
+
+# --- stage 1: stale-state cleanup ------------------------------------------
+stage_cleanup() {
+    log "== stage 1/9: stale-state cleanup =="
+    # 1a. dangling loop devices (back-file carries the " (deleted)" suffix;
+    #     pmbootstrap's own cleanup cannot match those - rootcause doc).
+    local lo
+    while read -r lo; do
+        [ -n "$lo" ] || continue
+        log "detaching dangling loop $lo"
+        sudo losetup -d "$lo" 2>/dev/null || true
+    done < <(sudo losetup -a 2>/dev/null | sed -n 's{^\([^:]*\):.*\(deleted\)}{\1}p')
+    # 1b. stale bind mounts inside chroot_native/dev (install/installp1/
+    #     installp2 and loop partitions of dead loops). bind_file() skips an
+    #     already-mounted destination, so a stale installp2 makes the next
+    #     mkfs.ext4 hit the dead device (ENXIO) - rootcause doc.
+    local tgt
+    while read -r tgt; do
+        [ -n "$tgt" ] || continue
+        log "unmounting stale mount $tgt"
+        sudo umount "$tgt" 2>/dev/null || true
+    done < <(findmnt -rn -o TARGET,SOURCE 2>/dev/null | awk '$2 ~ /deleted/ {print $1}')
+    for m in install installp1 installp2; do
+        sudo umount "$WORK/chroot_native/dev/$m" 2>/dev/null || true
+    done
+    # 1c. the rootfs chroot: unmount its bind inside chroot_native, then
+    #     remove it. A fresh rootfs chroot is part of the reproduction (an
+    #     old one still has envkernel-era packages installed, which apk will
+    #     not downgrade away).
+    local rmnt
+    while read -r rmnt; do
+        [ -n "$rmnt" ] || continue
+        sudo umount "$rmnt" 2>/dev/null || true
+    done < <(findmnt -rn -o TARGET 2>/dev/null | grep "chroot_native/mnt/rootfs_" || true)
+    rm -rf "$ROOTFS_CHROOT"
+    # 1d. envkernel-era kernel packages (date-stamped pkgver 7.3.0_p2026...):
+    #     they outrank the from-source package (7.3.0-r1) in apk's version
+    #     ordering and would be installed instead.
+    rm -f "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk
+    log "cleanup done"
+}
+
+# --- stage 2: kernel source mirror ------------------------------------------
+stage_mirror() {
+    log "== stage 2/9: kernel source mirror =="
+    local commit sub_head mirror
+    commit="$(sed -n 's/^_commit=//p' "$KERNEL_APORT")"
+    [ -n "$commit" ] || die "no _commit= line in $KERNEL_APORT"
+    sub_head="$(git -C "$REPO/kernel/linux" rev-parse HEAD 2>/dev/null)" \
+        || die "kernel/linux submodule not checked out (run: git submodule update --init)"
+    if [ "$sub_head" != "$commit" ]; then
+        die "submodule HEAD ($sub_head) != APKBUILD _commit ($commit) - update one of them"
+    fi
+    mirror="$WORK/cache_git/redfin-linux.git"
+    if [ ! -d "$mirror" ] || ! git -C "$mirror" cat-file -e "$commit^{commit}" 2>/dev/null; then
+        log "creating bare mirror $mirror from the submodule"
+        rm -rf "$mirror"
+        git clone --bare "$REPO/kernel/linux" "$mirror"
+    fi
+    git -C "$mirror" cat-file -e "$commit^{commit}" || die "mirror $mirror lacks the pinned commit"
+    log "mirror OK (pinned commit $commit)"
+}
+
+# --- stage 3: pmbootstrap init ----------------------------------------------
+stage_init() {
+    log "== stage 3/9: pmbootstrap init (non-interactive) =="
+    # Every prompt is answered with the config default (empty line):
+    # work/pmaports path kept; channel edge; device google-redfin; user
+    # mainline; ui none; openrc; "Change them?" n; extra packages none;
+    # timezone/locale/hostname kept; copy SSH keys n; build outdated during
+    # install y; zap chroots y (fresh state for the reproduction).
+    yes "" | pmb init
+}
+
+# --- stage 4: build ----------------------------------------------------------
+stage_build() {
+    log "== stage 4/9: pmbootstrap build =="
+    pmb build linux-google-redfin device-google-redfin firmware-google-redfin
+}
+
+# --- stage 5: install --------------------------------------------------------
+stage_install() {
+    log "== stage 5/9: pmbootstrap install =="
+    pmb install --password "$PASS"
+}
+
+# --- stage 6: AVB signing ----------------------------------------------------
+stage_sign() {
+    log "== stage 6/9: AVB signing (scripts/avb-sign.sh) =="
+    [ -f "$BOOT_DIR/boot.img" ] || die "boot set missing in $BOOT_DIR (install stage failed?)"
+    rm -rf "$AVB_OUT"
+    AVB_KEY="$AVB_KEY" "$REPO/scripts/avb-sign.sh" "$BOOT_DIR" "$AVB_OUT"
+    # Stage the signed set where the pmbootstrap flasher picks it up
+    # ($BOOT = chroot_rootfs_google-redfin/boot inside the native chroot).
+    cp -f "$AVB_OUT"/boot.img "$AVB_OUT"/vendor_boot.img "$AVB_OUT"/dtbo.img "$BOOT_DIR"/
+    sha256sum "$AVB_OUT"/*.img > "$WORK/h6-avb-sha256.txt"
+    log "signed boot set staged into $BOOT_DIR (hashes: $WORK/h6-avb-sha256.txt)"
+}
+
+# --- stage 7: enter fastboot --------------------------------------------------
+enter_fastboot() {
+    log "== stage 7/9: entering fastboot =="
+    if fastboot devices 2>/dev/null | grep -q .; then
+        log "device already in fastboot"
+        return 0
+    fi
+    # reboot(2) LINUX_REBOOT_CMD_RESTART2 "bootloader": the qcom-pon
+    # reboot-mode driver writes the PMIC magic, ABL enters fastboot on the
+    # next boot. (Same mechanism as pixel5-kernel's reboot2; arm64 syscall
+    # 142, LINUX_REBOOT_MAGIC1=0xfee1dead, MAGIC2=672274793,
+    # CMD_RESTART2=0xA1B2C3D4.) Requires pmOS running with SSH.
+    log "sending RESTART2 'bootloader' to the running device over SSH"
+    # The reboot syscall does not return when it succeeds: ssh ends when the
+    # device disappears (ServerAlive* settings above) - hence "|| true".
+    ssh_device "echo '$PASS' | sudo -S python3 -c '
+import ctypes,sys
+libc=ctypes.CDLL(None,use_errno=True)
+libc.syscall.restype=ctypes.c_long
+libc.syscall.argtypes=[ctypes.c_long,ctypes.c_long,ctypes.c_long,ctypes.c_long,ctypes.c_void_p]
+buf=ctypes.create_string_buffer(b\"bootloader\")
+rc=libc.syscall(142,0xfee1dead,672274793,0xA1B2C3D4,ctypes.byref(buf))
+sys.exit(0 if rc==0 else 1)'" || true
+    local i
+    for i in $(seq 1 60); do
+        if fastboot devices 2>/dev/null | grep -q .; then
+            log "device is in fastboot"
+            return 0
+        fi
+        sleep 3
+    done
+    die "device did not enter fastboot - is it running pmOS with SSH at $DEVICE_IP? (otherwise: hold Power+VolumeDown to enter fastboot manually)"
+}
+
+# --- stage 8: flash slot b ----------------------------------------------------
+stage_flash() {
+    log "== stage 8/9: flashing slot b (boot/vendor_boot/dtbo/vbmeta/userdata ONLY) =="
+    local product unlocked slot
+    product="$(fastboot getvar product 2>/dev/null | sed -n 's/^product: //p' | tr -d '\r')"
+    unlocked="$(fastboot getvar unlocked 2>/dev/null | sed -n 's/^unlocked: //p' | tr -d '\r')"
+    [ "$product" = "redfin" ] || die "fastboot product '$product' != redfin"
+    [ "$unlocked" = "yes" ] || die "fastboot unlocked '$unlocked' != yes"
+    # Make b the current slot so the flasher's unsuffixed partitions land on
+    # slot b (the H5 flow flashed slot b exclusively; slot a stays untouched).
+    slot="$(fastboot getvar current-slot 2>/dev/null | sed -n 's/^current-slot: //p' | tr -d '\r')"
+    log "current-slot: ${slot:-<unknown>}"
+    [ "$slot" = "b" ] || fastboot --set-active=b
+    # Kernel set: pmbootstrap flasher on the staged AVB-signed images.
+    # --no-install: without it the flasher rebuilds the initramfs and
+    # regenerates boot.img (unsigned), replacing the staged signed ones.
+    # header_version 3 => flash_kernel also flashes vendor_boot.
+    pmb flasher flash_kernel --no-install
+    pmb flasher flash_dtbo
+    # vbmeta: raw fastboot with the owner-signed vbmeta (our chain). pmbootstrap's
+    # flash_vbmeta would generate a verification-disabled vbmeta instead.
+    fastboot flash vbmeta_b "$AVB_OUT/vbmeta.img"
+    # Rootfs: the 4Kn-sector GPT image from the same install run.
+    pmb flasher flash_rootfs
+    fastboot --set-active=b
+    fastboot reboot
+    log "slot b flashed (boot_b vendor_boot_b dtbo_b vbmeta_b userdata), rebooting"
+}
+
+# --- stage 9: boot wait -------------------------------------------------------
+stage_boot_wait() {
+    log "== stage 9/9: waiting for USB network + SSH =="
+    local i
+    for i in $(seq 1 60); do
+        if ping -c 1 -W 2 "$DEVICE_IP" >/dev/null 2>&1; then
+            log "device answers ping at $DEVICE_IP"
+            break
+        fi
+        sleep 3
+    done
+    ping -c 1 -W 2 "$DEVICE_IP" >/dev/null 2>&1 || die "device never answered ping at $DEVICE_IP"
+    for i in $(seq 1 100); do
+        if ssh_device "true" >/dev/null 2>&1; then
+            log "SSH is up"
+            ssh_device 'uname -r; cat /proc/cmdline | tr " " "\n" | grep -E "slot_suffix|vbmeta.digest"; id | head -1'
+            return 0
+        fi
+        sleep 3
+    done
+    die "SSH never came up at $DEVICE_IP"
+}
+
+log "build-and-flash start (repo: $REPO, work: $WORK)"
+stage_cleanup
+stage_mirror
+stage_init
+stage_build
+stage_install
+stage_sign
+enter_fastboot
+stage_flash
+stage_boot_wait
+log "DONE: USB network + SSH reached via the normal flow"
