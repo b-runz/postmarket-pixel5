@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openrouter/anthropic/claude-sonnet-5.5",
+  "agents": {
+    "general": {
+      "model": "openrouter/qwen/qwen4-35b-a3b"
+    },
+    "explore": {
+      "model": "openrouter/qwen/qwen4-35b-a3b"
+    }
+  }
+}
