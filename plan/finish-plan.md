@@ -161,8 +161,10 @@ modes" is the reference):
   linux-google-redfin` (pmbootstrap's standard local-tree option). The
   rsync excludes `.git`, so DEV builds' release string has no git-describe
   suffix (`7.3.0-next-20261021`); DTB/modules/config content is identical.
-  A DEV-build marker makes later clean/mirror runs force-rebuild the kernel
-  instead of reusing the same-version DEV apk; `FORCE=1` forces manually.
+  Like all `--src` builds, they get a date-stamped snapshot pkgver
+  (`7.3.0_p<timestamp>`, Alpine's `_p` convention) — the official-version
+  apk is never replaced; the script's stage-1 cleanup drops `_p*` apks on
+  every run. `FORCE=1` forces a manual rebuild.
 * `BUILD_ONLY=1` — stop after the build stage (verification runs).
 
 All script builds pass `--lax` (stage 3's `pmbootstrap init` already zaps

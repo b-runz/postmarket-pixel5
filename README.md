@@ -119,12 +119,13 @@ Notes:
   kernel's tracked `.gitignore`). `pmbootstrap init` is skipped when already
   initialized for this checkout (its "zap chroots" would destroy the
   incremental objects).
-- **DEV-build staleness guard:** a DEV build replaces the local repo's
-  `linux-google-redfin-7.3.0-r1.apk` with a same-version apk (different
-  release string). pmbootstrap would consider it up-to-date afterwards — so
-  DEV runs drop a marker (`$WORK/dev-kernel-build.marker`) and clean/mirror
-  runs then `--force` the kernel rebuild instead of reusing it. `FORCE=1`
-  forces a rebuild manually.
+- **Snapshot pkgver for `--src` builds:** pmbootstrap stamps DEV/mirror
+  builds with a date-stamped snapshot pkgver (`7.3.0_p<timestamp>`, Alpine's
+  `_p` convention) — they never replace the official `7.3.0-r1` apk.
+  `pmbootstrap install` right after a DEV run therefore installs the DEV apk
+  (highest version wins — intended for the dev loop); the script's stage-1
+  cleanup drops `_p*` apks on every run, so reference (clean/mirror) runs
+  install the official package again. `FORCE=1` forces a rebuild manually.
 - **`BUILD_ONLY=1`** stops after the build stage (no install/sign/flash) —
   for verification runs that only need the packages.
 - pmbootstrap 3.13 builds **strict by default** (zaps the build chroots at

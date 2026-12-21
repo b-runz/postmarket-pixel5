@@ -137,11 +137,11 @@ case "$DEV$BUILD_ONLY$FORCE" in
 esac
 # The mirror marker steers the kernel APKBUILD (tarball vs offline mirror);
 # it lives in $WORK/cache_git, which pmbootstrap bind-mounts into every chroot
-# as /mnt/pmbootstrap/git. A DEV-build marker records that the local repo's
-# kernel apk came from a DEV build (no git-describe release suffix) so that
-# reference modes rebuild it instead of reusing it.
+# as /mnt/pmbootstrap/git. (--src builds need NO staleness marker: pmbootstrap
+# stamps them with a date-stamped snapshot pkgver - 7.3.0_p<timestamp>,
+# Alpine's _p convention - so they never replace the official-version apk,
+# and stage 1d drops _p apks on every run.)
 MIRROR_MARKER="$WORK/cache_git/redfin-linux.mirror-mode"
-DEV_MARKER="$WORK/dev-kernel-build.marker"
 
 # Default: the repo's own key (tracked; the repo must stay private — see
 # keys/README.md). AVB_KEY env overrides.
@@ -220,9 +220,11 @@ stage_cleanup() {
     fi
     # (chroots and package files are root-owned: pmbootstrap builds as root)
     sudo rm -rf "$ROOTFS_CHROOT"
-    # 1d. envkernel-era kernel packages (date-stamped pkgver 7.3.0_p2026...):
-    #     they outrank the from-source package (7.3.0-r1) in apk's version
-    #     ordering and would be installed instead.
+    # 1d. date-stamped snapshot kernel packages (pkgver 7.3.0_p<timestamp>...:
+    #     envkernel-era builds, and any DEV=1/MODE=mirror --src build - both
+    #     get the _p<timestamp> pkgver from pmbootstrap): they outrank the
+    #     official from-source package (7.3.0-r1) in apk's version ordering
+    #     and would be installed instead of it.
     local removed_stale=0 f
     for f in "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk; do
         [ -e "$f" ] || continue
@@ -381,24 +383,16 @@ stage_build() {
         # rsyncs the working tree (excluding .git/ and gitignored files) into
         # the chroot; prepare() builds from it (no mirror marker -> see the
         # APKBUILD header). The host checkout is only READ. --src forces a
-        # rebuild every run. NOTE: --src can only build ONE package at a time.
+        # rebuild every run and stamps the apk with a date-stamped snapshot
+        # pkgver (7.3.0_p<timestamp>, Alpine's _p convention) - it never
+        # replaces the official-version apk, and stage 1d drops _p apks on
+        # every run. (install picks the highest version, so 'pmbootstrap
+        # install' right after a DEV run uses the DEV apk - intended for the
+        # dev loop.) NOTE: --src can only build ONE package at a time.
         pmb build --lax --src="$REPO/kernel/linux" linux-google-redfin
         pmb build --lax device-google-redfin firmware-google-redfin
-        # Record that the local repo's kernel apk is a DEV build (same
-        # version, but no git-describe release suffix) so reference modes
-        # (clean/mirror) force a rebuild instead of reusing it.
-        date -Is > "$DEV_MARKER"
-        log "DEV kernel build done (marker: $DEV_MARKER)"
     else
         local kforce=""
-        # A previous DEV build (or an explicit FORCE) requires rebuilding the
-        # kernel package even though its version matches what the local repo
-        # already has - pmbootstrap would otherwise consider it up-to-date
-        # and skip it.
-        if [ -e "$DEV_MARKER" ]; then
-            log "DEV-build marker found - forcing the kernel rebuild (reference mode)"
-            kforce="--force"
-        fi
         if [ "$FORCE" = 1 ]; then
             log "FORCE=1 - forcing the kernel rebuild"
             kforce="--force"
@@ -407,15 +401,15 @@ stage_build() {
             # Offline fallback: --src + the mirror marker (stage 2) -> the
             # APKBUILD's prepare() builds from the bare mirror (git clone at
             # the pinned commit, git-verified). The rsynced working tree is
-            # not used (prepare() replaces it).
+            # not used (prepare() replaces it). Like any --src build, the apk
+            # gets the _p<timestamp> snapshot pkgver.
             pmb build --lax $kforce --src="$REPO/kernel/linux" linux-google-redfin
             pmb build --lax device-google-redfin firmware-google-redfin
         else
             # clean/standard: the APKBUILD's tarball source= (stage 2 verified
-            # the pushed-commit checksum step).
+            # the pushed-commit checksum step). Official-version apk.
             pmb build --lax $kforce linux-google-redfin device-google-redfin firmware-google-redfin
         fi
-        rm -f "$DEV_MARKER"
     fi
     # 4b: belt-and-braces re-index of the local repos from the packages
     # present (pmbootstrap/abuild already re-index after each successful
