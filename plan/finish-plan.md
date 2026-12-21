@@ -1,5 +1,15 @@
 # Plan: Pixel 5 (redfin) — recover, rebuild the standard pmbootstrap way
 
+> ## ⚠ WARNING (added 2026-12-21, after this plan was written)
+>
+> This repo now contains the **AVB signing private key in plaintext**
+> (`keys/avb.pem`), by explicit owner decision, so clean clones reproduce the
+> build with no external key material. **The repo must stay PRIVATE.** If the
+> key is ever exposed, rotate it (`keys/README.md`). The earlier rules below
+> ("never copy keys", "pixel5-kernel keeps the key private") are
+> **superseded** for this repo; the historical H5/H6 evidence records still
+> reflect the old reference-by-path flow.
+>
 > Purpose of this repo: **recover** the Pixel 5 postmarketOS work after the
 > `pm_os_redfin` tree was lost (2026-12-21 ~04:23), and **rebuild it with the
 > normal pmbootstrap flow**. Priority is a quick build-and-test loop on the
@@ -106,7 +116,7 @@ pixel5-pmos-distribution/
 ├── plan/finish-plan.md      # this document
 ├── configs/pmbootstrap.cfg  # committed pmbootstrap config
 ├── apkbuilds/               # pmaports-style tree (device/testing/{linux,device,firmware}-google-redfin)
-├── kernel/linux/            # submodule -> redfin-linux @ 6ae7be967
+├── kernel/linux/            # submodule -> mainline-redfin-kernel @ 6ae7be967 (GitHub)
 ├── docs/evidence/           # recovered H3/H4 + new H5 evidence
 └── README.md
 ```
@@ -114,4 +124,48 @@ pixel5-pmos-distribution/
 ## Out of scope
 
 * Remotes, tags, pushes (owner, manual).
-* `pixel5-kernel` (holds the AVB private key; keep local/private).
+* `pixel5-kernel` — read-only reference. (Its `keys/avb.pem` was copied into
+  this repo's `keys/` on 2026-12-21 by owner decision — see the warning at
+  the top of this file; the source repo itself stays untouched.)
+
+## Addendum (2026-12-21, later): real kernel remote + standard source + build modes
+
+Phase 4's "fix `.gitmodules` URL to a reachable remote" is now done against a
+real remote: the kernel lives at
+`https://github.com/b-runz/mainline-redfin-kernel.git` (branch `redfin`,
+pinned `6ae7be967f090f18504731052fcd708ebf11312a`); `.gitmodules` points
+there (`git submodule set-url` + `sync`). The local bare-repo recovery path
+(`/home/brj/source/pixel-pmos/redfin-linux`) is no longer referenced.
+
+The `linux-google-redfin` APKBUILD is now standard pmaports-style:
+`source=` = the pinned commit as a GitHub tarball (+ `sha512sums`). Because
+the tarball checksum can only be generated once the commit is reachable on
+the remote, the post-push owner step is (once):
+
+    PMB_CHANNELS_CFG=configs/channels.cfg \
+    pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin
+
+Until then the committed `PENDING` placeholder fails a clean-mode fetch
+loudly (the script's clean mode checks it up front).
+
+`scripts/build-and-flash.sh` grew three orthogonal switches (README "Build
+modes" is the reference):
+
+* `MODE=mirror` — offline fallback: bare mirror of the submodule in
+  `$WORK/cache_git` + a marker file; the APKBUILD's `prepare()` clones the
+  mirror at the pinned commit (git-verified) instead of fetching the
+  tarball. Keeps the git metadata, so the kernel release string still
+  matches the H5/H6 reference
+  (`7.3.0-next-20261021-00075-g6ae7be967f09`).
+* `DEV=1` — fast dev loop: `pmbootstrap build --lax --src=kernel/linux
+  linux-google-redfin` (pmbootstrap's standard local-tree option). The
+  rsync excludes `.git`, so DEV builds' release string has no git-describe
+  suffix (`7.3.0-next-20261021`); DTB/modules/config content is identical.
+  A DEV-build marker makes later clean/mirror runs force-rebuild the kernel
+  instead of reusing the same-version DEV apk; `FORCE=1` forces manually.
+* `BUILD_ONLY=1` — stop after the build stage (verification runs).
+
+All script builds pass `--lax` (stage 3's `pmbootstrap init` already zaps
+the chroots; pmbootstrap 3.13's strict build default would zap them a second
+time). The DEV loop skips `pmbootstrap init` when already initialized for
+the checkout (init's "zap chroots" would destroy the incremental objects).

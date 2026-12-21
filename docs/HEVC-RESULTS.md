@@ -172,10 +172,15 @@ All five Phase 4 items from `plan/finish-plan.md` (plus what H5 Phase 1-2
 surfaced) are complete:
 
 1. **Standard kernel build** — `linux-google-redfin` builds from source in
-   the chroot (submodule mirror at `/mnt/pmbootstrap/git/redfin-linux.git`,
-   pinned commit git-verified); no `--envkernel`/`/mnt/linux`. The
-   `.gitmodules` url is reachable again: `/home/brj/source/pixel-pmos/redfin-linux`
-   was restored as a bare repo from the surviving submodule git dir (README).
+   the chroot; no `--envkernel`/`/mnt/linux`. (At H6 time the source came
+   from the submodule mirror at `/mnt/pmbootstrap/git/redfin-linux.git`,
+   pinned commit git-verified; the local bare repo
+   `/home/brj/source/pixel-pmos/redfin-linux` was the restored `.gitmodules`
+   url then.) Since then the kernel has a real remote —
+   `https://github.com/b-runz/mainline-redfin-kernel.git` (branch `redfin`,
+   pinned `6ae7be967`) — and the APKBUILD's standard source is the pinned
+   commit as a GitHub tarball; `MODE=mirror` keeps the bare-mirror path as
+   the offline fallback (README "Build modes").
 2. **kconfigcheck infra** — `apkbuilds/kconfigcheck.toml` (verbatim upstream,
    one documented arch-typo fix) + `kconfig-generic.toml` (empty placeholder;
    only read for `pmb:generic-kernel` packages) → `pmbootstrap flasher
