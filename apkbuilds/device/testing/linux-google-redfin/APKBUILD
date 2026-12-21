@@ -2,15 +2,35 @@
 # building from source inside the pmbootstrap chroot - no --envkernel, no
 # /mnt/linux prebuilt paths.
 #
-# Kernel source: the pinned submodule kernel/linux @ _commit. pmbootstrap
-# bind-mounts the aports tree into every build chroot at /mnt/pmaports and
-# $WORK/cache_git at /mnt/pmbootstrap/git, and scripts/build-and-flash.sh
-# (see also README.md) keeps a bare mirror of the submodule at
-# $WORK/cache_git/redfin-linux.git - reachable inside the chroot as
-# /mnt/pmbootstrap/git/redfin-linux.git. prepare() clones that mirror and
-# checks out the pinned commit, so the build uses exactly the submodule's
-# pinned kernel (git-verified), and the kernel config below is the one this
-# aport ships.
+# Kernel source (pmaports-standard): the pinned commit as a GitHub tarball
+# (source= + sha512sums; no git mirror needed in the chroot). The tarball
+# checksum can only be generated once the commit is reachable on the remote:
+# after the owner pushed the kernel repo (github.com/b-runz/mainline-
+# redfin-kernel, branch redfin), run ONCE (clean state):
+#
+#     PMB_CHANNELS_CFG=configs/channels.cfg \
+#         pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin
+#
+# until then the committed PENDING placeholder fails the fetch loudly.
+#
+# Build modes (scripts/build-and-flash.sh; see README.md "Build modes"):
+#  - clean (default): this tarball path (plain pmbootstrap build). Needs
+#    network + the pushed commit + the checksum step above.
+#  - MODE=mirror: offline fallback. The script builds with pmbootstrap's
+#    standard local-tree option --src=kernel/linux AND drops a marker file
+#    into $WORK/cache_git (bind-mounted into every chroot as
+#    /mnt/pmbootstrap/git). With --src, pmbootstrap empties $source/
+#    $sha512sums and rsyncs the local tree into the chroot; prepare()'s
+#    mirror branch then replaces that copy with a git clone of the bare
+#    mirror at the pinned commit (git-verified). The clone keeps the git
+#    metadata, so CONFIG_LOCALVERSION_AUTO=y yields the git-describe release
+#    suffix and the release string matches the pinned-commit reference
+#    builds (7.3.0-next-20261021-00075-g6ae7be967f09, the H5/H6 values).
+#  - DEV=1: same --src mechanism WITHOUT the marker: prepare() builds from
+#    the rsynced working tree (fast incremental loop; --lax keeps the build
+#    chroot so objects persist between runs). NOTE: the rsync excludes .git,
+#    so DEV builds' release string has NO git-describe suffix
+#    (7.3.0-next-20261021); DTB/modules/config content is identical.
 maintainer="YOUR NAME (CHANGEME!) <EMAIL-ADDRESS@EXAMPLE.COM>"
 _flavor="google-redfin"
 pkgname=linux-$_flavor
@@ -26,7 +46,7 @@ options="!strip !check !tracedeps pmb:cross-native"
 # Mainline-kernel set from the pmbootstrap aportgen template (bison,
 # elfutils-dev, findutils, flex, linux-headers, openssl-dev, pahole, perl,
 # python3, clang, lld, llvm, postmarketos-installkernel, zstd) plus:
-#  - git: prepare() clones the kernel mirror
+#  - git: prepare()'s mirror branch clones the kernel mirror
 #  - lz4: package() compresses vmlinuz (lz4 FRAME for the redfin ABL)
 # elfutils-dev + linux-headers are the host-tool build deps (resolve_btfids
 # needs the host asm/types.h) - the envkernel-era list lacked them because
@@ -50,34 +70,55 @@ makedepends="
 	zstd
 "
 
-# The kernel config for the google-redfin flavor (local file source).
-source="config-google-redfin.aarch64"
-# Pinned kernel submodule commit (kernel/linux). scripts/build-and-flash.sh
-# verifies the submodule HEAD equals this and mirrors it into the chroot.
+# The pinned kernel commit (kernel/linux submodule HEAD; scripts/build-and-
+# flash.sh verifies the two are equal). The tarball source and the offline
+# mirror both resolve to exactly this commit.
 _commit=6ae7be967f090f18504731052fcd708ebf11312a
 
-builddir="$srcdir/linux"
+# The kernel config for the google-redfin flavor (local file source) plus the
+# pinned kernel tarball (GitHub archives extract to <repo>-<full-sha>/).
+source="config-google-redfin.aarch64
+	mainline-redfin-kernel-$_commit.tar.gz::https://github.com/b-runz/mainline-redfin-kernel/archive/$_commit.tar.gz"
+
+builddir="$srcdir/mainline-redfin-kernel-$_commit"
 
 # Used internally by pmbootstrap. Don't touch.
 _config="config-google-redfin.aarch64"
 
 prepare() {
+	# --src mode (pmbootstrap build --src=..., used by DEV=1 and MODE=mirror):
+	# pmbootstrap's appended override has emptied $source/$sha512sums; its
+	# fetch() rsynced the local tree to $_pmb_src_copy (excluding .git/ and
+	# gitignored files) and linked the local config into $srcdir; its
+	# unpack() symlinked $builddir to that copy.
+	if [ -n "${_pmb_src_copy:-}" ]; then
+		# Offline mirror fallback (scripts/build-and-flash.sh MODE=mirror):
+		# the marker file says to build from the bare mirror instead of the
+		# rsynced working tree. Replace the unpack() symlink with a git clone
+		# of the mirror at the pinned commit (git-verified) - the clone keeps
+		# the git metadata, so the release string carries the git-describe
+		# suffix and matches the pinned-commit reference builds. (rm -rf
+		# removes the symlink itself, not the rsync copy it pointed at.)
+		if [ -f /mnt/pmbootstrap/git/redfin-linux.mirror-mode ]; then
+			rm -rf "$builddir"
+			git clone /mnt/pmbootstrap/git/redfin-linux.git "$builddir"
+			git -C "$builddir" checkout --detach "$_commit"
+			if [ "$(git -C "$builddir" rev-parse HEAD)" != "$_commit" ]; then
+				echo "ERROR: expected $_commit, got $(git -C "$builddir" rev-parse HEAD)" >&2
+				exit 1
+			fi
+		fi
+		# DEV mode (no marker): the rsynced working tree at $builddir IS the
+		# source. (No .git in it -> no git-describe release suffix.)
+		cd "$builddir"
+		cp "$srcdir"/config-google-redfin.aarch64 .config
+		return
+	fi
+
+	# Clean/standard mode: the unpack phase already downloaded and
+	# checksum-verified the tarball and extracted it into $srcdir
+	# (GitHub archives extract to <repo>-<commit>/ == $builddir).
 	default_prepare
-
-	# Kernel source: pinned submodule via the git mirror (see header comment).
-	local mirror="/mnt/pmbootstrap/git/redfin-linux.git"
-	if [ ! -d "$mirror" ]; then
-		echo "ERROR: kernel source mirror $mirror not found." >&2
-		echo "Run scripts/build-and-flash.sh (or: git clone --bare kernel/linux $mirror)." >&2
-		exit 1
-	fi
-	git clone "$mirror" "$builddir"
-	git -C "$builddir" checkout --detach "$_commit"
-	if [ "$(git -C "$builddir" rev-parse HEAD)" != "$_commit" ]; then
-		echo "ERROR: expected $_commit, got $(git -C "$builddir" rev-parse HEAD)" >&2
-		exit 1
-	fi
-
 	cd "$builddir"
 	cp "$srcdir"/config-google-redfin.aarch64 .config
 }
@@ -125,6 +166,12 @@ package() {
 	rm "$pkgdir"/boot/vmlinuz.raw
 }
 
+# The config checksum is real. The tarball checksum is a PENDING placeholder:
+# regenerate with `pmbootstrap checksum linux-google-redfin` once the kernel
+# repo is pushed (clean state). Until then a clean-mode build fails the fetch
+# loudly; the offline mirror and DEV modes (--src empties $sha512sums) don't
+# need the tarball.
 sha512sums="
 9338f9db11eb5a093a72ad46f9bd754ed86336568f5d3a05040079225c1c98a792f7fb69694611cfc93bb5fdf5cd6c1d736f23e77cacbddec2bf709c40940957  config-google-redfin.aarch64
+PENDING-pmbootstrap-checksum-linux-google-redfin  mainline-redfin-kernel-6ae7be967f090f18504731052fcd708ebf11312a.tar.gz
 "
