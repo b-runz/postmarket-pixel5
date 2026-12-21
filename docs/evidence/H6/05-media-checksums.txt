@@ -1,0 +1,6 @@
+=== host sha256 ===
+95051d443c8a996d4de6d031cf0e7544667cdf7725c372945e48c90f0010450e  /home/brj/source/pixel5-pmos-distribution/docs/evidence/H3/hevc-720p-10s.mp4
+64fac8c632bb149d1c95a51e98803cae472622dd31144dbd8581ef599f887416  /home/brj/source/pixel5-pmos-distribution/docs/evidence/H3/hevc-720p-60s.mp4
+=== device sha256 ===
+95051d443c8a996d4de6d031cf0e7544667cdf7725c372945e48c90f0010450e  /home/mainline/h6/hevc-720p-10s.mp4
+64fac8c632bb149d1c95a51e98803cae472622dd31144dbd8581ef599f887416  /home/mainline/h6/hevc-720p-60s.mp4

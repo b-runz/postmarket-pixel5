@@ -1,0 +1,38 @@
+=== dmesg line counts ===
+before tests (boot verify, 2026-12-21T11:19): 689
+after  tests (post Phase 2, 2026-12-21T11:2x): 689
+-> NO new dmesg lines during/after the framemd5 + transcode runs.
+
+=== venus-related dmesg (all boot-time, t=0-5.3 s; none during tests) ===
+[    0.000000] OF: reserved mem: 0x000000027fc00000..0x000000027fffffff (4096 KiB) nomap non-reusable venus-non-pixel
+[    5.168544] qcom-venus aa00000.video-codec: non legacy binding
+[    5.263713] qcom-venus aa00000.video-codec: VenusLow : error reading F/W version
+[    5.266695] qcom-venus aa00000.video-codec: non-pixel bank: 4096 KiB for VM 11
+
+Notes:
+- "VenusLow : error reading F/W version" is the SAME pre-existing, non-fatal
+  boot-time note as in H3 (docs/evidence/H3/dmesg-after-decode.txt) and H5
+  (docs/evidence/H5/04-dmesg-venus.txt); decode works regardless (proven by
+  the byte-identical framemd5s and the transcode).
+- Two "Modules linked in:" lines also match a venus grep (venus_core is in
+  the module list); they belong to a boot-time display clock WARNING at
+  t=5.289-5.291 s ("DSI PLL(0) lock failed" / "dsi0_phy_pll_out_dsiclk
+  already disabled", clk_core_disable) during udevd coldplug - the identical
+  warning exists in the H3 dmesg (2 matches) and is unrelated to the codec
+  path. No new occurrences during the tests (line count unchanged).
+
+=== venus interrupts (after tests) ===
+ 168:      13766          0          0          0          0          0          0          0  GICv3      206 Level     venus
+
+(H5 after its tests: 13984 - same order; the Venus hardware executed the
+decode work.)
+
+=== thermal (video-thermal zone = thermal_zone17) ===
+before transcode: 31.9 C   (thermal.before, full snapshot)
+after  transcode: 38.9 C   (thermal.after, full snapshot)
+(H5: 34.6 -> 42.9. No throttling; cooling devices unchanged.)
+
+=== device nodes / driver (from 00-env.txt) ===
+/dev/video0: qcom-venus "Qualcomm Venus video decoder" (mplane mem2mem,
+Driver version 7.3.0), /dev/video1: encoder; root:video 0660; user mainline
+in the video group - no sudo used for any test.

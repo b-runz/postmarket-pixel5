@@ -1,0 +1,4 @@
+13e51aefab145892a08e03a6c1721c228eab424a9916d22d24baa532c572c79d  /home/brj/pmos-work/h6-avb/boot.img
+6b0432b03a605cff4679b6fb197ac98342afa6f2ae5dc57ba6abe5e9e29b7b48  /home/brj/pmos-work/h6-avb/dtbo.img
+03f993c04ca742ada700d3d17736baba446925e9ac69ca5541c4a6f1cc7cd867  /home/brj/pmos-work/h6-avb/vbmeta.img
+5340f23bee2e0608ab8ba34019da5664a2d0b38457540693437dec94cd42a8e1  /home/brj/pmos-work/h6-avb/vendor_boot.img

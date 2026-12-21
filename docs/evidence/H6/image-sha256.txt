@@ -1,0 +1,35 @@
+# H6 image hashes — clean-clone run 16 of scripts/build-and-flash.sh
+# (2026-12-21, repo /home/brj/pmos-work/clean-clone @ e734945+, work /home/brj/pmos-work)
+# Signed boot set ($WORK/h6-avb, output of scripts/avb-sign.sh, key via $AVB_KEY):
+13e51aefab145892a08e03a6c1721c228eab424a9916d22d24baa532c572c79d  boot.img        (22306816 B, -> boot_b)
+5340f23bee2e0608ab8ba34019da5664a2d0b38457540693437dec94cd42a8e1  vendor_boot.img (12279808 B, -> vendor_boot_b)
+6b0432b03a605cff4679b6fb197ac98342afa6f2ae5dc57ba6abe5e9e29b7b48  dtbo.img        (16777216 B padded, -> dtbo_b)
+03f993c04ca742ada700d3d17736baba446925e9ac69ca5541c4a6f1cc7cd867  vbmeta.img      (1728 B, -> vbmeta_b)
+# Rootfs image (userdata, 4Kn-sector GPT, from the same install run):
+dd8f583f936e732494dbe3211e0cfb2d2e2050c427915cf80b4ddf99b686e686  google-redfin.img (3278M image, -> userdata)
+#
+# Determinism notes:
+# - boot.img 13e51aef... is byte-identical across runs 12, 13 and 16 (the
+#   mkinitfs/boot-deploy generation is deterministic for identical inputs).
+# - dtbo.img 6b0432b0... is byte-identical to the H5 signed dtbo.img
+#   (docs/evidence/H5/flash-4kn-slotb.log) - the firmware-google-redfin
+#   package payload is deterministic across builds.
+# - vendor_boot.img/vbmeta.img differ per install run: the vendor_boot cmdline
+#   embeds the fresh filesystem UUIDs of that install (pmos_boot_uuid /
+#   pmos_root_uuid), and the vbmeta chains the vendor_boot hash.
+#
+# Boot set <-> rootfs image belong to the SAME install run (decisive check,
+# same method as H5 phase1-verification.md):
+#   kernel cmdline (device, boot-verify.txt):
+#     pmos_boot_uuid=48b96a08-02fd-4bf7-82fc-06648798029e
+#     pmos_root_uuid=ec68a624-24cc-4d24-8690-4971a92d514b
+#   device blkid (rootfs mounted from the flashed userdata image):
+#     /dev/loop0p1 LABEL="pmOS_boot" UUID="48b96a08-02fd-4bf7-82fc-06648798029e" ext2
+#     /dev/loop0p2 LABEL="pmOS_root" UUID="ec68a624-24cc-4d24-8690-4971a92d514b" ext4
+#   -> MATCH.
+#
+# AVB accepted by ABL (device cmdline, boot-verify.txt):
+#   androidboot.vbmeta.digest=03f993c04ca742ada700d3d17736baba446925e9ac69ca5541c4a6f1cc7cd867
+#   = sha256 of the signed vbmeta.img above (SHA256_RSA2048, owner key via
+#   $AVB_KEY; verified by scripts/avb-sign.sh: verify_image --follow_chain_partitions).
+#   androidboot.verifiedbootstate=orange (unlocked bootloader, as expected).

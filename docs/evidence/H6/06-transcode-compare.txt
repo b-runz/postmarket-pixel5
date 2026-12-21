@@ -1,0 +1,33 @@
+=== H6 vs H4: 60 s 720p transcode, HW decode (hevc_v4l2m2m) + libx264 ===
+Command (identical in both runs, modulo output name):
+  ffmpeg -hide_banner -y -benchmark -c:v hevc_v4l2m2m -i hevc-720p-60s.mp4 \
+    -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -an out.mp4
+
+H4 reference: docs/evidence/H4/run60.stderr (2026-12-20, previous build)
+H6 run:       docs/evidence/H6/h6-run60.stderr (2026-12-21, clean-clone build,
+              slot b, kernel 7.3.0-next-20261021-00075-g6ae7be967f09)
+
+Metric            H4                H6                  Delta
+frames            1800/1800         1800/1800           equal
+speed             3.74x             3.74x               equal
+rtime             16.007 s          16.035 s            +0.028 s (+0.2%)
+utime             90.843 s          91.809 s            +0.966 s
+stime             2.492 s           2.637 s             +0.145 s
+maxrss            266108 KiB        263260 KiB          -2848 KiB
+Lsize             16023 KiB         16023 KiB           equal
+output md5        9da5ffdd9e27163a4ad875de8e66ec2a
+                  9da5ffdd9e27163a4ad875de8e66ec2a      BYTE-IDENTICAL
+
+The H6 transcode output (h6-out-60s.mp4, 16407429 bytes on the device) is
+byte-identical to the committed H4 artifact (docs/evidence/H4/out-60s.mp4,
+md5 9da5ffdd9e27163a4ad875de8e66ec2a). The blob was therefore NOT duplicated
+into docs/evidence/H6/ - the md5 match against a committed artifact is the
+stronger evidence, and the run is deterministic (re-runnable from the same
+command + media).
+
+Thermal (video-thermal zone, thermal_zone17): 31.9 C before -> 38.9 C after
+the transcode (H5: 34.6 -> 42.9) - no throttling; see thermal.before/after
+(full zone snapshots) and 04-dmesg-venus.txt.
+
+Venus actually did the work: interrupt counter "venus" (IRQ 168, GICv3 206)
+reached 13766 after the runs (H5: 13984).

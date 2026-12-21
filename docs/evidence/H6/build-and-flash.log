@@ -1,0 +1,174 @@
+[build-and-flash 2026-12-21T11:09:24+01:00] build-and-flash start (repo: /home/brj/pmos-work/clean-clone, work: /home/brj/pmos-work)
+[build-and-flash 2026-12-21T11:09:24+01:00] == stage 1/9: stale-state cleanup ==
+[build-and-flash 2026-12-21T11:09:24+01:00] unmounting stale mount /home/brj/pmos-work/chroot_native/dev/installp2
+[build-and-flash 2026-12-21T11:09:24+01:00] unmounting stale mount /home/brj/pmos-work/chroot_native/dev/loop0p2
+[build-and-flash 2026-12-21T11:09:24+01:00] unmounting stale mount /home/brj/pmos-work/chroot_native/dev/installp1
+[build-and-flash 2026-12-21T11:09:24+01:00] unmounting stale mount /home/brj/pmos-work/chroot_native/dev/loop0p1
+[build-and-flash 2026-12-21T11:09:25+01:00] cleanup done
+[build-and-flash 2026-12-21T11:09:25+01:00] == stage 2/9: kernel source mirror ==
+[build-and-flash 2026-12-21T11:09:25+01:00] mirror OK (pinned commit 6ae7be967f090f18504731052fcd708ebf11312a)
+[build-and-flash 2026-12-21T11:09:25+01:00] == stage 3/9: pmbootstrap init (non-interactive) ==
+[11:09:25] Location of the 'work' path. Multiple chroots (native, device arch, device rootfs) will be created in there.[0m
+[11:09:25] [1mWork path [/home/brj/pmos-work][0m: [11:09:25] Location of the 'pmaports' path, containing package definitions.[0m
+[11:09:25] [1mpmaports path [apkbuilds][0m: [11:09:25] Choose the Nura release channel.[0m
+[11:09:25] Available (15):[0m
+[11:09:25] * edge: Rolling release / Most devices / Occasional breakage: https://nura.eco/edge[0m
+[11:09:25] * v26.12: Latest release / Recommended for best stability[0m
+[11:09:25] * v26.06: Old release (supported until 2027-01-31)[0m
+[11:09:25] [1mChannel [edge][0m: [11:09:25] Choose your target device vendor (either an existing one, or a new one for porting).[0m
+[11:09:25] Available vendors (1): google[0m
+[11:09:25] [1mVendor [google][0m: [11:09:25] Devices are categorised as follows, from best to worst:
+* [95mMain[0m: ports where mostly everything works.
+* [94mCommunity[0m: often mostly usable, but may lack important functionality.
+* [92mTesting[0m: anything from "just boots in some sense" to almost fully functioning ports.
+* [93mDownstream[0m: ports that use a downstream kernel — very limited functionality. Not recommended.
+
+Available devices by codename (1): [92mredfin[0m (testing)[0m
+[11:09:25] [1mDevice codename [redfin][0m: [11:09:25] [1mUsername [mainline][0m: [11:09:25] Available user interfaces (0): [0m
+[11:09:25] * none: Bare minimum OS image for testing and manual customization. The "console" UI should be selected if a graphical UI is not desired.[0m
+[11:09:25] [1mUser interface [none][0m: [11:09:25] Based on your UI selection, 'default' will result in choosing systemd.[0m
+[11:09:25] [1mWhich service manager should be used? (default/openrc/systemd) [openrc][0m: [11:09:25] Additional options: extra free space: 2048 MB, boot partition size: 512 MB, parallel jobs: 4, ccache per arch: 5G, sudo timer: False, mirror: http://mirror.nura.eco/postmarketos/[0m
+[11:09:25] [1mChange them? (y/n) [n][0m: [11:09:25] Additional packages that will be installed to rootfs. Specify them in a comma separated list (e.g.: vim,file) or "none"[0m
+[11:09:25] [1mExtra packages [none][0m: [11:09:25] Your host timezone: Europe/Copenhagen[0m
+[11:09:25] [1mUse this timezone instead of GMT? (y/n) [y][0m: [11:09:25] Choose your preferred locale, like e.g. en_US. Only UTF-8 is supported, it gets appended automatically. Use tab-completion if needed.[0m
+[11:09:25] [1mLocale [en_US][0m: [11:09:25] [1mDevice hostname (short form, e.g. 'foo') [google-redfin][0m: [11:09:25] SSH public keys found (5):[0m
+[11:09:25] * /home/brj/.ssh/id_rsa_private_github.pub[0m
+[11:09:25] * /home/brj/.ssh/id_ed25519.pub[0m
+[11:09:25] * /home/brj/.ssh/id_ed25519_10-0-0-58.pub[0m
+[11:09:25] * /home/brj/.ssh/id_ed25519_lenovo.pub[0m
+[11:09:25] * /home/brj/.ssh/id_ed25519_brj.pub[0m
+[11:09:25] See https://nura.eco/ssh-key-glob for more information.[0m
+[11:09:25] [1mWould you like to copy these public keys to the device? (y/n) [n][0m: [11:09:25] After pmaports are changed, the binary packages may be outdated. If you want to install Nura without changes, reply 'n' for a faster installation.[0m
+[11:09:25] [1mBuild outdated packages during 'pmbootstrap install'? (y/n) [y][0m: [11:09:25] [1mZap existing chroots to apply configuration? (y/n) [y][0m: [11:09:25] Unregister qemu binfmt (aarch64)[0m
+[11:09:25] [92mDONE![0m[0m
+[build-and-flash 2026-12-21T11:09:25+01:00] == stage 4/9: pmbootstrap build ==
+[11:09:25] Zapping buildroots (running in strict mode by default, use --lax to skip zap)[0m
+[11:09:26] [94mNOTE:[0m Package 'firmware-google-redfin' is up to date. Use 'pmbootstrap build firmware-google-redfin --force' if needed.[0m
+[11:09:26] [94mNOTE:[0m Package 'device-google-redfin' is up to date. Use 'pmbootstrap build device-google-redfin --force' if needed.[0m
+[11:09:26] [94mNOTE:[0m Package 'linux-google-redfin' is up to date. Use 'pmbootstrap build linux-google-redfin --force' if needed.[0m
+[11:09:26] [92mDONE![0m[0m
+[build-and-flash 2026-12-21T11:09:26+01:00] == stage 4b: pmbootstrap index (belt-and-braces) ==
+[11:09:26] Initializing x86_64 buildroot[0m
+[11:09:27] (native) Creating chroot[0m
+[11:09:29] (native) install abuild apk-tools build-base ccache git pigz[0m
+[11:09:31] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[11:09:31] [92mDONE![0m[0m
+[build-and-flash 2026-12-21T11:09:32+01:00] == stage 5/9: pmbootstrap install ==
+[11:09:32] [92m*** (1/4) PREPARE NATIVE CHROOT ***[0m
+[11:09:32] (native) install cryptsetup util-linux parted[0m
+[11:09:33] [92m*** (2/4) CREATE DEVICE ROOTFS ("google-redfin") ***[0m
+[11:09:34] (native) install qemu-aarch64[0m
+[11:09:34] Register qemu binfmt (aarch64)[0m
+[11:09:34] (rootfs_google-redfin) Creating chroot[0m
+[11:09:37] (rootfs_google-redfin) install postmarketos-base device-google-redfin postmarketos-base-nofde[0m
+[11:09:52] (rootfs_google-redfin) install postmarketos-mkinitfs[0m
+[11:09:52] (rootfs_google-redfin) mkinitfs[0m
+[11:10:00]  [92m*** SET LOGIN PASSWORD FOR: 'mainline' ***[0m
+[11:10:03] [92m*** (3/4) PREPARE INSTALL BLOCKDEVICE ***[0m
+[11:10:04] (native) create google-redfin.img (3278M)[0m
+[11:10:04] (native) mount /dev/install (google-redfin.img)[0m
+[11:10:04] (native) partition /dev/install (boot: 512M)[0m
+[11:10:04] Mounting partitions of /dev/loop0 inside the chroot[0m
+[11:10:04] (native) install e2fsprogs[0m
+[11:10:05] (native) format /dev/installp2 (pmOS_root, ext4)[0m
+[11:10:05] (native) mount /dev/installp2 to /mnt/install[0m
+[11:10:05] (native) install e2fsprogs[0m
+[11:10:05] (native) format /dev/installp1 (pmOS_boot, ext2)[0m
+[11:10:06] (native) create /etc/fstab[0m
+[11:10:06] (rootfs_google-redfin) mkinitfs[0m
+[11:10:16] [92m*** (4/4) FILL INSTALL BLOCKDEVICE ***[0m
+[11:10:16] (native) copy rootfs_google-redfin to /mnt/install/[0m
+[11:10:19] [0m
+[11:10:19] [92m*** FLASHING INFORMATION ***[0m
+[11:10:19] Run the following to flash your installation to the target device:[0m
+[11:10:19] * pmbootstrap flasher flash_rootfs[0m
+[11:10:19]   Flashes the generated rootfs image to your device:[0m
+[11:10:19]   /home/brj/pmos-work/chroot_native/home/pmos/rootfs/google-redfin.img[0m
+[11:10:19]   ([94mNOTE:[0m This file has a partition table, which contains /boot and / subpartitions. That way we don't need to change the partition layout on your device.)[0m
+[11:10:19] * pmbootstrap flasher flash_vbmeta[0m
+[11:10:19]   Flashes vbmeta image with verification disabled flag.[0m
+[11:10:19] * pmbootstrap flasher flash_dtbo[0m
+[11:10:19]   Flashes dtbo image.[0m
+[11:10:19] * pmbootstrap flasher flash_kernel[0m
+[11:10:19]   Flashes the kernel + initramfs to your device:[0m
+[11:10:19]   /home/brj/pmos-work/chroot_rootfs_google-redfin/boot[0m
+[11:10:19]   ([94mNOTE:[0m fastboot also supports booting the kernel/initramfs directly without flashing. Use 'pmbootstrap flasher boot' to do that.)[0m
+[11:10:19] * If the above steps do not work, you can also create symlinks to the generated files with 'pmbootstrap export' and flash outside of pmbootstrap.[0m
+[11:10:19] [0m
+[11:10:19] [92m*** SSH DAEMON INFORMATION ***[0m
+[11:10:19] SSH daemon is enabled (disable with --no-sshd).[0m
+[11:10:19] Login as 'mainline' with the password given during installation.[0m
+[11:10:19] [0m
+[11:10:19] [92m*** FIREWALL INFORMATION ***[0m
+[11:10:19] Firewall is enabled, but may not work (couldn't determine if kernel supports nftables).[0m
+[11:10:19] For more information: https://nura.eco/firewall[0m
+[11:10:19] [0m
+[11:10:19] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[11:10:19] [92mDONE![0m[0m
+[build-and-flash 2026-12-21T11:10:19+01:00] == stage 6/9: AVB signing (scripts/avb-sign.sh) ==
+Verifying image /home/brj/pmos-work/h6-avb/vbmeta.img using key at /home/brj/source/pixel5-kernel/keys/avb.pem
+vbmeta: Successfully verified SHA256_RSA2048 vbmeta struct in /home/brj/pmos-work/h6-avb/vbmeta.img
+boot: Successfully verified sha256 hash of /home/brj/pmos-work/h6-avb/boot.img for image of 22306816 bytes
+dtbo: Successfully verified sha256 hash of /home/brj/pmos-work/h6-avb/dtbo.img for image of 4140 bytes
+vendor_boot: Successfully verified sha256 hash of /home/brj/pmos-work/h6-avb/vendor_boot.img for image of 12279808 bytes
+avb-sign.sh OK: /home/brj/pmos-work/h6-avb
+13e51aefab145892a08e03a6c1721c228eab424a9916d22d24baa532c572c79d  /home/brj/pmos-work/h6-avb/boot.img
+5340f23bee2e0608ab8ba34019da5664a2d0b38457540693437dec94cd42a8e1  /home/brj/pmos-work/h6-avb/vendor_boot.img
+6b0432b03a605cff4679b6fb197ac98342afa6f2ae5dc57ba6abe5e9e29b7b48  /home/brj/pmos-work/h6-avb/dtbo.img
+03f993c04ca742ada700d3d17736baba446925e9ac69ca5541c4a6f1cc7cd867  /home/brj/pmos-work/h6-avb/vbmeta.img
+[build-and-flash 2026-12-21T11:10:22+01:00] signed boot set staged into /home/brj/pmos-work/chroot_rootfs_google-redfin/boot (hashes: /home/brj/pmos-work/h6-avb-sha256.txt)
+[build-and-flash 2026-12-21T11:10:22+01:00] == stage 7/9: entering fastboot ==
+[build-and-flash 2026-12-21T11:10:23+01:00] device already in fastboot
+[build-and-flash 2026-12-21T11:10:23+01:00] == stage 8/9: flashing slot b (boot/vendor_boot/dtbo/vbmeta/userdata ONLY) ==
+[build-and-flash 2026-12-21T11:10:23+01:00] current-slot: b
+[11:10:23] (native) flash kernel google-redfin[0m
+[11:10:24] (native) install android-tools-avbtool android-tools-fastboot android-tools-mkbootimg[0m
+Sending 'boot_b' (98304 KB)                        OKAY [  2.270s]
+Writing 'boot_b'                                   OKAY [  0.432s]
+Finished. Total time: 3.136s
+[11:10:28] (native) install android-tools-avbtool android-tools-fastboot android-tools-mkbootimg[0m
+Sending 'vendor_boot_b' (98304 KB)                 OKAY [  2.270s]
+Writing 'vendor_boot_b'                            OKAY [  0.386s]
+Finished. Total time: 3.092s
+[11:10:31] You will get an IP automatically assigned to your USB interface shortly.[0m
+[11:10:31] Then you can connect to your device using ssh after Nura has booted:[0m
+[11:10:31] ssh mainline@172.16.42.1[0m
+[11:10:31] [94mNOTE:[0m If you enabled full disk encryption, you should make sure that Unl0kr has been properly configured for your device[0m
+[11:10:31] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[11:10:31] [92mDONE![0m[0m
+[11:10:32] (native) flash dtbo image[0m
+[11:10:33] (native) install android-tools-avbtool android-tools-fastboot android-tools-mkbootimg[0m
+Sending 'dtbo_b' (16384 KB)                        OKAY [  0.470s]
+Writing 'dtbo_b'                                   OKAY [  0.189s]
+Finished. Total time: 1.095s
+[11:10:34] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[11:10:34] [92mDONE![0m[0m
+Sending 'vbmeta_b' (1 KB)                          OKAY [  0.140s]
+Writing 'vbmeta_b'                                 OKAY [  0.079s]
+Finished. Total time: 0.589s
+[11:10:35] (native) flash rootfs image[0m
+[11:10:36] (native) install android-tools-avbtool android-tools-fastboot android-tools-mkbootimg[0m
+Invalid sparse file format at header magic
+Sending sparse 'userdata' 1/3 (257593 KB)          OKAY [  6.058s]
+Writing 'userdata'                                 OKAY [ 22.193s]
+Sending sparse 'userdata' 2/3 (256860 KB)          OKAY [  5.916s]
+Writing 'userdata'                                 OKAY [ 18.371s]
+Sending sparse 'userdata' 3/3 (39680 KB)           OKAY [  0.988s]
+Writing 'userdata'                                 OKAY [  7.662s]
+Finished. Total time: 68.720s
+[11:11:45] [94mNOTE:[0m chroot is still active (use 'pmbootstrap shutdown' as necessary)[0m
+[11:11:45] [92mDONE![0m[0m
+Setting current slot to 'b'                        OKAY [  0.156s]
+Finished. Total time: 0.173s
+Rebooting                                          OKAY [  0.060s]
+Finished. Total time: 0.110s
+[build-and-flash 2026-12-21T11:11:46+01:00] slot b flashed (boot_b vendor_boot_b dtbo_b vbmeta_b userdata), rebooting
+[build-and-flash 2026-12-21T11:11:46+01:00] == stage 9/9: waiting for USB network + SSH ==
+[build-and-flash 2026-12-21T11:12:01+01:00] device answers ping at 172.16.42.1
+[build-and-flash 2026-12-21T11:12:12+01:00] SSH is up
+Warning: Permanently added '172.16.42.1' (ED25519) to the list of known hosts.
+7.3.0-next-20261021-00075-g6ae7be967f09
+androidboot.slot_suffix=_b
+androidboot.vbmeta.digest=03f993c04ca742ada700d3d17736baba446925e9ac69ca5541c4a6f1cc7cd867
+uid=10000(mainline) gid=10000(mainline) groups=10(wheel),27(video),28(netdev),102(plugdev),10000(mainline)
+[build-and-flash 2026-12-21T11:12:12+01:00] DONE: USB network + SSH reached via the normal flow

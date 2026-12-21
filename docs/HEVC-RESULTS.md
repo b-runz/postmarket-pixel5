@@ -1,7 +1,11 @@
 # HEVC hardware decode on Pixel 5 (redfin) + postmarketOS — results
 
 Status: **PROVEN** on the current standard build (H5, 2026-12-21), reproducing
-the historical H3/H4 results on the rebuilt tree.
+the historical H3/H4 results on the rebuilt tree — and **REPRODUCED from a
+clean clone** (H6, 2026-12-21): `git clone` + `git submodule update --init` +
+`scripts/build-and-flash.sh` reaches USB network + SSH + HEVC decode using the
+normal pmbootstrap flow (see the H6 section below and
+`docs/evidence/H6/REPRODUCTION.md`).
 
 * Device: Pixel 5 (redfin), serial 0A211FDD4001BN, running pmOS from **slot b**
   (`androidboot.slot_suffix=_b`, `docs/evidence/H5/ssh-verify.log`).
@@ -89,6 +93,12 @@ the historical H3/H4 results on the rebuilt tree.
 
 ## Evidence index
 
+* `docs/evidence/H6/` — **clean-clone reproduction record**:
+  `REPRODUCTION.md` (flow, commits, recorded values vs H5, quirks),
+  `PHASE2-RESULTS.md` (checks table), `build-and-flash.log` (the successful
+  run), `image-sha256.txt`/`avb-sha256.txt` (flashed images + UUID/AVB
+  cross-checks), `boot-verify.txt`, `00-env.txt` … `06-transcode-compare.txt`
+  + `h6-*`/`thermal.*` raw outputs
 * `docs/evidence/H5/PHASE2-RESULTS.md` — Phase 2 summary (checks table)
 * `docs/evidence/H5/00-env.txt` … `06-transcode-compare.txt` — env, runs,
   comparisons, dmesg, checksums (see PHASE2-RESULTS.md for the list)
@@ -113,8 +123,14 @@ the historical H3/H4 results on the rebuilt tree.
   HEVC encode test was run.
 * The boot-time dmesg note `VenusLow : error reading F/W version` is
   pre-existing (also in H3) and non-fatal; it was not investigated further.
-* Test media and outputs live under `/home/mainline/h5/` on the device —
-  runtime data, wiped by any reinstall; the repo evidence is the durable copy.
+* Test media and outputs live under `/home/mainline/h5/` (H5) and
+  `/home/mainline/h6/` (H6) on the device — runtime data, wiped by any
+  reinstall; the repo evidence is the durable copy.
+* **A/B slot confirmation quirk (H6):** pmOS does not confirm slot boots on
+  this device; after a reboot of a never-confirmed slot, ABL marks the slot
+  unbootable and drops to fastboot. Recovery = reflash the signed boot set +
+  `set_active b` + `reboot` (verified). The flash flow is unaffected (it
+  flashes and boots in one pass). Details: `docs/evidence/H6/REPRODUCTION.md`.
 * The H5 transcode output blob was not duplicated into `docs/evidence/H5/`
   because it is byte-identical (md5) to the committed `H4/out-60s.mp4`; the
   run is deterministic and re-runnable.
@@ -122,19 +138,53 @@ the historical H3/H4 results on the rebuilt tree.
   (`scripts/avb-sign.sh` + flashing the slot-b boot set and vbmeta_b, per
   `avb-signing-and-slot-decision.md`) — see Phase 4 below.
 
-## Remaining for Phase 4 (clean-clone reproduction)
+## H6 — clean-clone reproduction (2026-12-21): REPRODUCED
 
-Per `plan/finish-plan.md` Phase 4, plus what H5 Phase 1-2 surfaced:
+From a clean clone (`/home/brj/pmos-work/clean-clone`): `git submodule
+update --init` (kernel @ `6ae7be967` from the restored bare repo at the
+`.gitmodules` url) + `AVB_KEY=… scripts/build-and-flash.sh` — the documented
+normal flow (pmbootstrap init/build/install + flasher, plus the AVB signing
+step) — reached **USB network + SSH + HEVC decode**. Full record:
+`docs/evidence/H6/REPRODUCTION.md`; Phase 2 checks:
+`docs/evidence/H6/PHASE2-RESULTS.md`.
 
-1. Standardize the kernel build: `linux-google-redfin` from source in the
-   chroot (no `--envkernel` `/mnt/linux`); fix the `.gitmodules` URL.
-2. Add `kconfigcheck.toml` (+ `kconfig-generic.toml`) to the aports tree so
-   `pmbootstrap flasher flash_kernel` works (currently unusable on this tree).
-3. `PMB_CHANNELS_CFG=configs/channels.cfg` is required for pmbootstrap on this
-   tree (apkbuilds has no git remote) — document it or give the tree a remote.
-4. Fold the AVB-signing + slot-b flash step into the documented standard flow
-   (`scripts/avb-sign.sh` exists; the flasher path is blocked by item 2).
-5. Clean clone → `pmbootstrap init/build/install` → flash → boot → SSH, then
-   record kernel release, DTB sha256, module count, vmlinuz `text_offset`
-   (`00 00 08 00 …`), lz4 frame magic (`04 22 4d 18`), and repeat the Phase 2
-   checks above; matching content values = reproduced.
+Recorded values vs H5 (task item 4) — **all match** (extracted from the H6
+kernel apk built from source in the chroot + the booted device):
+
+| Value | H5 | H6 | Match |
+|---|---|---|---|
+| kernel release | `7.3.0-next-20261021-00075-g6ae7be967f09` | same | YES |
+| DTB sha256 | `c6bf3511…21da9` (77526 B) | same | YES |
+| module count | 1734 | 1734 | YES |
+| vmlinuz text_offset (offset 8, decompressed) | `00 00 08 00 00 00 00 00` | same | YES |
+| vmlinuz lz4 frame magic | `04 22 4d 18` | same | YES |
+
+Phase 2 on the H6 build: HW framemd5 **byte-identical** to the H3 reference
+(300/300 frame MD5s; HW==SW on this build); 60 s transcode **1800/1800**
+frames at **3.74x**, output md5 `9da5ffdd…ec2a` **byte-identical to the
+committed H4 artifact**; no new dmesg lines / no Venus errors during the
+tests; Venus IRQ counter 13766. (Compressed vmlinuz size differs from H5 —
+different build environment; not a content gate, per the plan.)
+
+## Phase 4 status — DONE (H6, 2026-12-21)
+
+All five Phase 4 items from `plan/finish-plan.md` (plus what H5 Phase 1-2
+surfaced) are complete:
+
+1. **Standard kernel build** — `linux-google-redfin` builds from source in
+   the chroot (submodule mirror at `/mnt/pmbootstrap/git/redfin-linux.git`,
+   pinned commit git-verified); no `--envkernel`/`/mnt/linux`. The
+   `.gitmodules` url is reachable again: `/home/brj/source/pixel-pmos/redfin-linux`
+   was restored as a bare repo from the surviving submodule git dir (README).
+2. **kconfigcheck infra** — `apkbuilds/kconfigcheck.toml` (verbatim upstream,
+   one documented arch-typo fix) + `kconfig-generic.toml` (empty placeholder;
+   only read for `pmb:generic-kernel` packages) → `pmbootstrap flasher
+   flash_kernel`/`flash_rootfs` work (used for the H6 flash).
+3. **PMB_CHANNELS_CFG** — required on this tree (`apkbuilds/` has no git
+   remote); exported by `scripts/build-and-flash.sh` and documented (README).
+4. **AVB + slot-b flash in the documented flow** — `scripts/build-and-flash.sh`
+   integrates `scripts/avb-sign.sh` (key via `$AVB_KEY`, never copied),
+   flashes slot b via the pmbootstrap flasher (+ raw fastboot for the signed
+   vbmeta), `set_active b`, boots.
+5. **Clean clone → … → SSH, values recorded, Phase 2 repeated** — done;
+   matching content values = reproduced (tables above).

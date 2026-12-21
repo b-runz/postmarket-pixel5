@@ -1,0 +1,13 @@
+2026-12-21T11:19:52+01:00
+Linux google-redfin 7.3.0-next-20261021-00075-g6ae7be967f09 #1 SMP PREEMPT_DYNAMIC Mon Dec 21 08:34:39 UTC 2026 aarch64 Linux
+473.18 3752.20
+---CMDLINE
+rootwait ro init=/init androidboot.bootdevice=1d84000.ufshc androidboot.baseband=msm androidboot.keymaster=1 msm_drm.dsi_display0=qcom,mdss_dsi_s6e3hc2_dvt_dsc_1080p_cmd: androidboot.force_normal_boot=1 androidboot.serialno=0A211FDD4001BN androidboot.slot_suffix=_b androidboot.slot_retry_count=0 androidboot.slot_successful=no androidboot.hardware.platform=sm7250 androidboot.hardware=redfin androidboot.revision=MP1.0 androidboot.bootloader=r3-0.3-6776358 androidboot.hardware.sku=GD1YQ androidboot.hardware.radio.subtype=0 androidboot.hardware.dsds=1 androidboot.secure_boot=PRODUCTION androidboot.cdt_hwid=0x050B2800 androidboot.hardware.majorid=0x0B androidboot.dtb_idx=0 androidboot.bootreason=reboot androidboot.hardware.ddr=8GB,Micron,LPDDR4X androidboot.ddr_info=Micron androidboot.ddr_size=8GB androidboot.hardware.ufs=128GB,Micron androidboot.cid=00000000 androidboot.boottime=0BLE:74,1BLL:31,1BLE:624,2BLL:138,2BLE:741,SW:10022,KL:0,KD:98,ODT:0,AVB:594,AFTL:0 androidboot.ramdump=disabled androidboot.blockchain=disabled usbcfg.suzyq=disabled androidboot.hardware.color=BLK androidboot.hardware.coo=CN androidboot.vbmeta.device=PARTUUID=376720e3-d256-41fd-94f7-6189e45fb863 androidboot.vbmeta.avb_version=1.1 androidboot.vbmeta.device_state=unlocked androidboot.vbmeta.hash_alg=sha256 androidboot.vbmeta.size=1728 androidboot.vbmeta.digest=03f993c04ca742ada700d3d17736baba446925e9ac69ca5541c4a6f1cc7cd867 androidboot.veritymode=enforcing androidboot.verifiedbootstate=orange androidboot.aftlstate=8  quiet clk_ignore_unused pd_ignore_unused regulator_ignore_unused cpuidle.off=1 ignore_loglevel printk.time=1 panic=0 pmos_boot_uuid=48b96a08-02fd-4bf7-82fc-06648798029e pmos_root_uuid=ec68a624-24cc-4d24-8690-4971a92d514b pmos_rootfsopts=defaults console=null
+---MOUNTS
+run on /run type tmpfs (rw,nosuid,nodev,relatime,mode=755)
+/dev/loop0p2 on / type ext4 (rw,relatime)
+/dev/loop0p2            105.2G    495.3M     99.2G   0% /
+---SSHD
+ sshd                                                              [  started  ]
+---DMESG-LINES
+689

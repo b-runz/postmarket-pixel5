@@ -1,0 +1,51 @@
+=== H6 hw vs H3 sw.framemd5 (full file diff) ===
+FULL-IDENTICAL
+
+=== H6 hw vs H3 sw.framemd5 (data lines only) ===
+DATA-IDENTICAL (300 frame MD5s equal)
+
+=== H6 hw vs H3 hw-yuv420p.framemd5 (data lines only) ===
+DATA-IDENTICAL (300 frame MD5s equal)
+
+=== H6 hw vs H6 sw (full) ===
+FULL-IDENTICAL (HW==SW on this build)
+
+All three framemd5 files (H6 hw, H6 sw, H3 reference sw.framemd5) are
+310 lines / 24216 bytes with md5 79f21c9de8a2c9a8f86860a0a140b0c9 -
+byte-identical to each other INCLUDING the headers.
+
+Commands (device, as mainline, no sudo; media copied from docs/evidence/H3/
+to /home/mainline/h6/, sha256-verified - see 05-media-checksums.txt):
+  ffmpeg -hide_banner -c:v hevc_v4l2m2m -i hevc-720p-10s.mp4 -an -pix_fmt yuv420p -f framemd5 - > h6-hw.framemd5 2> h6-hw.stderr
+  ffmpeg -hide_banner -c:v hevc         -i hevc-720p-10s.mp4 -an -pix_fmt yuv420p -f framemd5 - > h6-sw.framemd5 2> h6-sw.stderr
+
+Speeds (from the stderr files): HW 300 frames, speed=8.16x, elapsed 1.22 s;
+SW 300 frames, speed=6.82x, elapsed 1.46 s (H5: 8.08x / 6.88x; H3: 8.16x /
+6.84x - equal within noise).
+
+=== headers: H3 reference ===
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf63.16.100
+#tb 0: 1/30
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 1280x720
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+
+=== headers: H6 device run (h6-hw.framemd5) ===
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf63.16.100
+#tb 0: 1/30
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 1280x720
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+
+(The lib tag Lavf63.16.100 matches the H3/H4/H5 reference runs - ffmpeg 9.1
+from the same edge channel - so the byte-identical comparison is valid.)
