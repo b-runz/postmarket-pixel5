@@ -144,6 +144,14 @@ stage_mirror() {
     if [ "$sub_head" != "$commit" ]; then
         die "submodule HEAD ($sub_head) != APKBUILD _commit ($commit) - update one of them"
     fi
+    # $WORK/cache_git can be root-owned (pmbootstrap creates parts of the work
+    # dir as root); pmbootstrap's own intent is that it is owned by the host
+    # user, so fix the ownership instead of failing.
+    if [ ! -w "$WORK/cache_git" ]; then
+        log "making $WORK/cache_git writable by $(id -un)"
+        sudo mkdir -p "$WORK/cache_git"
+        sudo chown "$(id -un):$(id -gn)" "$WORK/cache_git"
+    fi
     mirror="$WORK/cache_git/redfin-linux.git"
     if [ ! -d "$mirror" ] || ! git -C "$mirror" cat-file -e "$commit^{commit}" 2>/dev/null; then
         log "creating bare mirror $mirror from the submodule"
