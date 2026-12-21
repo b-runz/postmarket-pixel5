@@ -211,7 +211,12 @@ CHECKPOINT_RESTORE = true  # Needed for lxc
 MEMCG = true
 DM_THIN_PROVISIONING = true  # Storage Drivers
 SWAP = true
-["category:containers".">=3.6"."x86 x64_64"]
+# DEVIATION from upstream (pmaports master, fetched 2026-12-21): upstream has
+# "x86 x64_64" here - a typo for "x86 x86_64". pmbootstrap's
+# kconfigcheck.sanity_check validates every arch token against its Arch enum
+# and rejects "x64_64" ("Invalid architecture: 'x64_64'"), which broke
+# 'pmbootstrap flasher flash_kernel'. Fixed to the obviously intended value.
+["category:containers".">=3.6"."x86 x86_64"]
 HUGETLB_PAGE = true
 CGROUP_HUGETLB = true  # Optional section
 ["category:containers".">=3.6 <6.1_rc1"."all"]
