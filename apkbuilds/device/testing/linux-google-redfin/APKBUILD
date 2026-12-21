@@ -73,7 +73,7 @@ makedepends="
 # The pinned kernel commit (kernel/linux submodule HEAD; scripts/build-and-
 # flash.sh verifies the two are equal). The tarball source and the offline
 # mirror both resolve to exactly this commit.
-_commit=6ae7be967f090f18504731052fcd708ebf11312a
+_commit=1afdfe0ab03e5c4251186bb0f47ff861a5a9dd02
 
 # The kernel config for the google-redfin flavor (local file source) plus the
 # pinned kernel tarball (GitHub archives extract to <repo>-<full-sha>/).
