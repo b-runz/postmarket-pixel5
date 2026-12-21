@@ -23,14 +23,24 @@ _carch="arm64"
 url="https://github.com/b-runz/mainline-redfin-kernel"
 license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native"
+# Mainline-kernel set from the pmbootstrap aportgen template (bison,
+# elfutils-dev, findutils, flex, linux-headers, openssl-dev, pahole, perl,
+# python3, clang, lld, llvm, postmarketos-installkernel, zstd) plus:
+#  - git: prepare() clones the kernel mirror
+#  - lz4: package() compresses vmlinuz (lz4 FRAME for the redfin ABL)
+# elfutils-dev + linux-headers are the host-tool build deps (resolve_btfids
+# needs the host asm/types.h) - the envkernel-era list lacked them because
+# it never compiled anything in the chroot; found on the clean-clone run.
 makedepends="
 	bison
 	clang
+	elfutils-dev
 	findutils
 	flex
 	git
 	lld
 	llvm
+	linux-headers
 	lz4
 	openssl-dev
 	perl
