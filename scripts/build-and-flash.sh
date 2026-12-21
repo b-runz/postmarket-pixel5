@@ -165,12 +165,18 @@ stage_cleanup() {
     #     they outrank the from-source package (7.3.0-r1) in apk's version
     #     ordering and would be installed instead.
     sudo rm -f "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk
-    # 1e. the local repo APKINDEX files: a stale index still lists the deleted
-    #     packages (and their too-high versions), which makes pmbootstrap
-    #     consider the kernel "up to date" (skipping the from-source build) and
-    #     makes install fail with "package mentioned in index not found".
-    #     Remove them; stage 4b re-indexes from the packages present.
-    sudo find "$WORK/packages" -name APKINDEX.tar.gz -delete 2>/dev/null || true
+    # 1e. local repo APKINDEXes: regenerate them from the packages present.
+    #     A stale index (still listing the deleted envkernel packages, or
+    #     missing fresh ones) makes pmbootstrap skip builds it should run
+    #     ("up to date" on a too-high stale version) and makes install fail
+    #     with "package mentioned in index not found". Regenerating (not
+    #     deleting) also keeps reruns fast: packages whose apk is present and
+    #     matches the aport stay "up to date" and are NOT rebuilt (the kernel
+    #     build takes ~2.5 h). Stage 4b re-indexes after the build.
+    if [ -d "$WORK/packages" ]; then
+        log "regenerating local package indexes"
+        pmb index
+    fi
     log "cleanup done"
 }
 
