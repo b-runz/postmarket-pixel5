@@ -115,15 +115,24 @@ stage_cleanup() {
     for m in install installp1 installp2; do
         sudo umount "$WORK/chroot_native/dev/$m" 2>/dev/null || true
     done
-    # 1c. the rootfs chroot: unmount its bind inside chroot_native, then
-    #     remove it. A fresh rootfs chroot is part of the reproduction (an
-    #     old one still has envkernel-era packages installed, which apk will
-    #     not downgrade away).
-    local rmnt
-    while read -r rmnt; do
-        [ -n "$rmnt" ] || continue
-        sudo umount "$rmnt" 2>/dev/null || true
-    done < <(findmnt -rn -o TARGET 2>/dev/null | grep "chroot_native/mnt/rootfs_" || true)
+    # 1c. the rootfs chroot: unmount EVERYTHING still mounted inside it (a
+    #     failed/interrupted run leaves /proc, /sys, the /dev tmpfs and the
+    #     cache bind mounts behind; rm -rf into a mounted /proc spews
+    #     thousands of errors and fails), plus the chroot_native-side bind of
+    #     it, then remove it. A fresh rootfs chroot is part of the
+    #     reproduction (an old one still has envkernel-era packages
+    #     installed, which apk will not downgrade away). Stale mounts inside
+    #     chroot_native are cleared the same way (pmbootstrap re-mounts what
+    #     it needs on the next command; its ismount check would otherwise
+    #     keep a stale bind, e.g. of /mnt/pmaports).
+    local ch m
+    for ch in "$WORK/chroot_native" "$ROOTFS_CHROOT"; do
+        [ -d "$ch" ] || continue
+        while read -r m; do
+            [ -n "$m" ] || continue
+            sudo umount "$m" 2>/dev/null || sudo umount -l "$m" 2>/dev/null || true
+        done < <(findmnt -rn -o TARGET 2>/dev/null | grep "^$ch/" | tac)
+    done
     # (chroots and package files are root-owned: pmbootstrap builds as root)
     sudo rm -rf "$ROOTFS_CHROOT"
     # 1d. envkernel-era kernel packages (date-stamped pkgver 7.3.0_p2026...):
