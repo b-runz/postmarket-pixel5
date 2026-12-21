@@ -68,6 +68,15 @@ CFG="$REPO/configs/pmbootstrap.cfg"
 WORK="$(sed -n 's/^work[[:space:]]*=[[:space:]]*//p' "$CFG" | head -1)"
 [ -n "$WORK" ] || die "no work path in $CFG"
 
+# The host /tmp is a quota-limited tmpfs on this machine: small writes fail
+# with EDQUOT (this broke 'tac' in early runs, and would break avbtool's RSA
+# signing tempfiles and pmbootstrap's own host-side tempfile use). Point
+# TMPDIR at the roomy work dir for everything the script runs on the host.
+# Safe for chroot commands: pmbootstrap builds their environment from
+# scratch ("sudo env -i ..."), so TMPDIR does not leak inside the chroot.
+mkdir -p "$WORK/tmp"
+export TMPDIR="$WORK/tmp"
+
 DEVICE=google-redfin
 ROOTFS_CHROOT="$WORK/chroot_rootfs_$DEVICE"
 BOOT_DIR="$ROOTFS_CHROOT/boot"
@@ -128,11 +137,28 @@ stage_cleanup() {
     local ch m
     for ch in "$WORK/chroot_native" "$ROOTFS_CHROOT"; do
         [ -d "$ch" ] || continue
+        # Reverse the findmnt order (deepest mounts first) with awk - NOT
+        # "tac": tac buffers through /tmp, which is a quota-limited tmpfs on
+        # this host and made the pipeline silently produce nothing (runs 6/7
+        # then rm -rf'd into a still-mounted /proc).
         while read -r m; do
             [ -n "$m" ] || continue
             sudo umount "$m" 2>/dev/null || sudo umount -l "$m" 2>/dev/null || true
-        done < <(findmnt -rn -o TARGET 2>/dev/null | grep "^$ch/" | tac)
+        done < <(findmnt -rn -o TARGET 2>/dev/null | grep "^$ch/" |
+            awk '{l[NR]=$0} END {for (i=NR; i>0; i--) print l[i]}')
     done
+    # Safety guard: never rm -rf into anything still mounted.
+    if findmnt -rn -o TARGET 2>/dev/null | grep -q "^$ROOTFS_CHROOT/"; then
+        log "mounts remain under $ROOTFS_CHROOT after cleanup - lazy-unmount pass"
+        findmnt -rn -o TARGET 2>/dev/null | grep "^$ROOTFS_CHROOT/" |
+            awk '{l[NR]=$0} END {for (i=NR; i>0; i--) print l[i]}' |
+            while read -r m; do
+                sudo umount -l "$m" 2>/dev/null || true
+            done
+    fi
+    if findmnt -rn -o TARGET 2>/dev/null | grep -q "^$ROOTFS_CHROOT/"; then
+        die "cannot unmount everything under $ROOTFS_CHROOT - refusing to rm -rf into mounts; clean up manually"
+    fi
     # (chroots and package files are root-owned: pmbootstrap builds as root)
     sudo rm -rf "$ROOTFS_CHROOT"
     # 1d. envkernel-era kernel packages (date-stamped pkgver 7.3.0_p2026...):
