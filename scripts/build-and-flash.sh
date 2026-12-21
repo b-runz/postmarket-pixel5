@@ -164,18 +164,22 @@ stage_cleanup() {
     # 1d. envkernel-era kernel packages (date-stamped pkgver 7.3.0_p2026...):
     #     they outrank the from-source package (7.3.0-r1) in apk's version
     #     ordering and would be installed instead.
-    sudo rm -f "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk
-    # 1e. local repo APKINDEXes: regenerate them from the packages present.
-    #     A stale index (still listing the deleted envkernel packages, or
-    #     missing fresh ones) makes pmbootstrap skip builds it should run
-    #     ("up to date" on a too-high stale version) and makes install fail
-    #     with "package mentioned in index not found". Regenerating (not
-    #     deleting) also keeps reruns fast: packages whose apk is present and
-    #     matches the aport stay "up to date" and are NOT rebuilt (the kernel
-    #     build takes ~2.5 h). Stage 4b re-indexes after the build.
-    if [ -d "$WORK/packages" ]; then
-        log "regenerating local package indexes"
-        pmb index
+    local removed_stale=0 f
+    for f in "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk; do
+        [ -e "$f" ] || continue
+        sudo rm -f "$f" && removed_stale=1
+    done
+    # 1e. if stale packages were removed, the local repo indexes are stale by
+    #     definition (they still list the removed files: pmbootstrap would
+    #     then skip needed builds - "up to date" on a too-high stale version -
+    #     and install would fail with "package mentioned in index not
+    #     found"). Drop them; the build stage rebuilds what is missing and
+    #     pmbootstrap re-indexes after each successful build. On reruns with
+    #     no stale packages the indexes are left ALONE - they are current, so
+    #     up-to-date packages are NOT rebuilt (the kernel build takes ~2.5 h).
+    if [ "$removed_stale" = 1 ]; then
+        log "stale packages removed - dropping local repo indexes"
+        sudo find "$WORK/packages" -name APKINDEX.tar.gz -delete 2>/dev/null || true
     fi
     log "cleanup done"
 }
@@ -236,11 +240,15 @@ stage_init() {
 stage_build() {
     log "== stage 4/9: pmbootstrap build =="
     pmb build linux-google-redfin device-google-redfin firmware-google-redfin
-    # 4b: re-index the local package repos from the packages present (the new
-    # kernel apk + the pre-existing device/firmware apks), so the install stage
-    # resolves exactly these. (Stage 1 removed the stale indexes.)
-    log "== stage 4b: pmbootstrap index =="
-    pmb index
+    # 4b: belt-and-braces re-index of the local repos from the packages
+    # present (pmbootstrap/abuild already re-index after each successful
+    # build - verified: the APKINDEX appeared right after the kernel build -
+    # so this only matters if that ever changes). Non-fatal: it needs the
+    # chroot's /mnt/pmbootstrap/packages mount, which the build just set up;
+    # if it ever fails, the install stage still resolves the built apks
+    # because the builds re-indexed themselves.
+    log "== stage 4b: pmbootstrap index (belt-and-braces) =="
+    pmb index || log "WARNING: 'pmbootstrap index' failed (non-fatal; builds re-index themselves)"
 }
 
 # --- stage 5: install --------------------------------------------------------
