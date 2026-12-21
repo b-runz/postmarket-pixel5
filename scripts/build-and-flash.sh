@@ -130,6 +130,12 @@ stage_cleanup() {
     #     they outrank the from-source package (7.3.0-r1) in apk's version
     #     ordering and would be installed instead.
     sudo rm -f "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk
+    # 1e. the local repo APKINDEX files: a stale index still lists the deleted
+    #     packages (and their too-high versions), which makes pmbootstrap
+    #     consider the kernel "up to date" (skipping the from-source build) and
+    #     makes install fail with "package mentioned in index not found".
+    #     Remove them; stage 4b re-indexes from the packages present.
+    sudo find "$WORK/packages" -name APKINDEX.tar.gz -delete 2>/dev/null || true
     log "cleanup done"
 }
 
@@ -189,6 +195,11 @@ stage_init() {
 stage_build() {
     log "== stage 4/9: pmbootstrap build =="
     pmb build linux-google-redfin device-google-redfin firmware-google-redfin
+    # 4b: re-index the local package repos from the packages present (the new
+    # kernel apk + the pre-existing device/firmware apks), so the install stage
+    # resolves exactly these. (Stage 1 removed the stale indexes.)
+    log "== stage 4b: pmbootstrap index =="
+    pmb index
 }
 
 # --- stage 5: install --------------------------------------------------------
