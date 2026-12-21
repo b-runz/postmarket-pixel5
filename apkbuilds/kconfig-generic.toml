@@ -1,0 +1,20 @@
+# kconfig-generic.toml — placeholder, intentionally contains no rules.
+#
+# pmbootstrap (>= 3.13) reads this file only for APKBUILDs that set
+# options="pmb:generic-kernel" (pmb.parse.kconfigcheck.get_generic_kconfig ->
+# create_generic_fragment). No package in this tree sets that option, so the
+# file is never read by any command used here (build/install/flasher), and an
+# empty rule set is the correct content.
+#
+# Upstream pmaports (postmarketOS/pmaports, master as of 2026-12) does not
+# ship a kconfig-generic.toml either (the file does not exist at the repo
+# root on any branch), so there is nothing upstream to copy. If a
+# pmb:generic-kernel package is ever added to this tree, populate this file
+# from the upstream source pmbootstrap documents at
+# <https://postmarketos.org/kconfig> (or the pmaports checkout of the
+# matching pmbootstrap version) instead of leaving it empty.
+#
+# The kconfigcheck.toml next to this file IS required (pmbootstrap flasher
+# flash_kernel and "pmbootstrap kconfig check" read it unconditionally via
+# pmb.parse.kconfigcheck.get_path); it is the verbatim upstream pmaports
+# file.
