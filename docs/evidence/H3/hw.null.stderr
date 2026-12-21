@@ -1,0 +1,30 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/home/mainline/hevc-720p-10s.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf63.16.100
+  Duration: 00:00:10.00, start: 0.000000, bitrate: 2090 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hev1 / 0x31766568), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], 2085 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.24.100 libx265
+[hevc_v4l2m2m @ 0xff7d1e679860] Using device /dev/video0
+[hevc_v4l2m2m @ 0xff7d1e679860] driver 'qcom-venus' on card 'Qualcomm Venus video decoder' in mplane mode
+[hevc_v4l2m2m @ 0xff7d1e679860] requesting formats: output=HEVC/none capture=NV12/yuv420p
+Stream mapping:
+  Stream #0:0 -> #0:0 (hevc (hevc_v4l2m2m) -> wrapped_avframe (native))
+Press [q] to stop, [?] for help
+[hevc_v4l2m2m @ 0xff7d1e679860] VIDIOC_G_FMT ioctl
+    Last message repeated 7 times
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf63.16.100
+  Stream #0:0(und): Video: wrapped_avframe, yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], q=2-31, 200 kb/s, 30 fps, 30 tbn (default)
+    Metadata:
+      encoder         : Lavc63.24.100 wrapped_avframe
+      handler_name    : VideoHandler
+frame=  198 fps=0.0 q=-0.0 size=N/A time=00:00:06.60 bitrate=N/A speed=13.2x elapsed=0:00:00.50    [out#0/null @ 0xff7d22a9eed0] video:124KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=  300 fps=0.0 q=-0.0 Lsize=N/A time=00:00:10.00 bitrate=N/A speed=13.2x elapsed=0:00:00.75    
+bench: utime=3.478s stime=0.148s rtime=0.756s
+bench: maxrss=88204KiB

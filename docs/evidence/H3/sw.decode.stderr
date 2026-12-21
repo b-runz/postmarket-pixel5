@@ -1,0 +1,25 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/home/mainline/hevc-720p-10s.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf63.16.100
+  Duration: 00:00:10.00, start: 0.000000, bitrate: 2090 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hev1 / 0x31766568), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], 2085 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.24.100 libx265
+Stream mapping:
+  Stream #0:0 -> #0:0 (hevc (native) -> rawvideo (native))
+Press [q] to stop, [?] for help
+Output #0, framemd5, to 'sw.framemd5':
+  Metadata:
+    encoder         : Lavf63.16.100
+  Stream #0:0(und): Video: rawvideo (I420 / 0x30323449), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], q=2-31, 331776 kb/s, 30 fps, 30 tbn (default)
+    Metadata:
+      encoder         : Lavc63.24.100 rawvideo
+      handler_name    : VideoHandler
+frame=   83 fps=0.0 q=-0.0 size=       7KiB time=00:00:02.80 bitrate=  19.4kbits/s speed= 5.6x elapsed=0:00:00.50    frame=  194 fps=194 q=-0.0 size=      15KiB time=00:00:06.53 bitrate=  19.2kbits/s speed=6.53x elapsed=0:00:01.00    [out#0/framemd5 @ 0xffe7cc5a9ed0] video:405000KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=  300 fps=205 q=-0.0 Lsize=      24KiB time=00:00:10.00 bitrate=  19.4kbits/s speed=6.84x elapsed=0:00:01.46    
+bench: utime=6.211s stime=0.549s rtime=1.461s
+bench: maxrss=108732KiB

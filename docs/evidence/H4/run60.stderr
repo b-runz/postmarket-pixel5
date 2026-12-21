@@ -1,0 +1,76 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/home/mainline/hevc-720p-60s.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf63.16.100
+  Duration: 00:01:00.00, start: 0.000000, bitrate: 2111 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hev1 / 0x31766568), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], 2107 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.24.100 libx265
+[hevc_v4l2m2m @ 0xff6d2016dba0] Using device /dev/video0
+[hevc_v4l2m2m @ 0xff6d2016dba0] driver 'qcom-venus' on card 'Qualcomm Venus video decoder' in mplane mode
+[hevc_v4l2m2m @ 0xff6d2016dba0] requesting formats: output=HEVC/none capture=NV12/yuv420p
+Stream mapping:
+  Stream #0:0 -> #0:0 (hevc (hevc_v4l2m2m) -> h264 (libx264))
+Press [q] to stop, [?] for help
+[hevc_v4l2m2m @ 0xff6d2016dba0] VIDIOC_G_FMT ioctl
+    Last message repeated 6 times
+[libx264 @ 0xff6d1f79ba00] using SAR=1/1
+[libx264 @ 0xff6d1f79ba00] using cpu capabilities: ARMv8 NEON
+[libx264 @ 0xff6d1f79ba00] profile High, level 3.1, 4:2:0, 8-bit
+[libx264 @ 0xff6d1f79ba00] 264 - core 164 r3108 - H.264/MPEG-4 AVC codec - Copyleft 2003-2023 - http://www.videolan.org/x264.html - options: cabac=1 ref=1 deblock=1:0:0 analyse=0x3:0x113 me=hex subme=2 psy=1 psy_rd=1.00:0.00 mixed_ref=0 me_range=16 chroma_me=1 trellis=0 8x8dct=1 cqm=0 deadzone=21,11 fast_pskip=1 chroma_qp_offset=0 threads=12 lookahead_threads=4 sliced_threads=0 nr=0 decimate=1 interlaced=0 bluray_compat=0 constrained_intra=0 bframes=3 b_pyramid=2 b_adapt=1 b_bias=0 direct=1 weightb=1 open_gop=0 weightp=1 keyint=250 keyint_min=25 scenecut=40 intra_refresh=0 rc_lookahead=10 rc=crf mbtree=1 crf=23.0 qcomp=0.60 qpmin=0 qpmax=69 qpstep=4 ip_ratio=1.40 aq=1:1.00
+Output #0, mp4, to 'out-60s.mp4':
+  Metadata:
+    encoder         : Lavf63.16.100
+  Stream #0:0(und): Video: h264 (avc1 / 0x31637661), yuv420p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], q=2-31, 30 fps, 15360 tbn (default)
+    Metadata:
+      encoder         : Lavc63.24.100 libx264
+      handler_name    : VideoHandler
+    Side data:
+      CPB properties: bitrate max/min/avg: 0/0/0 buffer size: 0 vbv_delay: N/A
+frame=   32 fps=0.0 q=29.0 size=     256KiB time=00:00:00.96 bitrate=2169.9kbits/s speed=1.93x elapsed=0:00:00.50    frame=   90 fps= 90 q=29.0 size=     768KiB time=00:00:02.93 bitrate=2144.9kbits/s speed=2.93x elapsed=0:00:01.00    frame=  146 fps= 97 q=29.0 size=    1024KiB time=00:00:04.80 bitrate=1747.7kbits/s speed=3.19x elapsed=0:00:01.50    frame=  208 fps=104 q=29.0 size=    1792KiB time=00:00:06.86 bitrate=2137.9kbits/s speed=3.43x elapsed=0:00:02.00    frame=  263 fps=105 q=29.0 size=    2304KiB time=00:00:08.70 bitrate=2169.5kbits/s speed=3.47x elapsed=0:00:02.50    frame=  317 fps=105 q=29.0 size=    2560KiB time=00:00:10.50 bitrate=1997.3kbits/s speed=3.49x elapsed=0:00:03.00    frame=  376 fps=107 q=29.0 size=    3328KiB time=00:00:12.46 bitrate=2186.9kbits/s speed=3.55x elapsed=0:00:03.50    frame=  436 fps=109 q=29.0 size=    3840KiB time=00:00:14.46 bitrate=2174.5kbits/s speed=3.61x elapsed=0:00:04.01    frame=  490 fps=109 q=26.0 size=    4096KiB time=00:00:16.26 bitrate=2062.8kbits/s speed=3.61x elapsed=0:00:04.51    frame=  549 fps=110 q=29.0 size=    4864KiB time=00:00:18.30 bitrate=2177.4kbits/s speed=3.65x elapsed=0:00:05.01    frame=  606 fps=110 q=29.0 size=    5376KiB time=00:00:20.13 bitrate=2187.4kbits/s speed=3.65x elapsed=0:00:05.51    frame=  665 fps=111 q=29.0 size=    5888KiB time=00:00:22.10 bitrate=2182.6kbits/s speed=3.68x elapsed=0:00:06.01    frame=  721 fps=111 q=29.0 size=    6400KiB time=00:00:23.96 bitrate=2187.6kbits/s speed=3.68x elapsed=0:00:06.51    frame=  777 fps=111 q=29.0 size=    6656KiB time=00:00:25.83 bitrate=2110.7kbits/s speed=3.68x elapsed=0:00:07.01    frame=  835 fps=111 q=29.0 size=    7424KiB time=00:00:27.76 bitrate=2190.3kbits/s speed= 3.7x elapsed=0:00:07.51    frame=  889 fps=111 q=29.0 size=    7680KiB time=00:00:29.56 bitrate=2127.9kbits/s speed=3.69x elapsed=0:00:08.01    frame=  942 fps=111 q=29.0 size=    8192KiB time=00:00:31.33 bitrate=2141.8kbits/s speed=3.68x elapsed=0:00:08.51    frame= 1002 fps=111 q=29.0 size=    8704KiB time=00:00:33.33 bitrate=2139.1kbits/s speed= 3.7x elapsed=0:00:09.01    frame= 1053 fps=111 q=29.0 size=    9216KiB time=00:00:35.03 bitrate=2155.0kbits/s speed=3.68x elapsed=0:00:09.51    frame= 1114 fps=111 q=29.0 size=    9728KiB time=00:00:37.06 bitrate=2150.0kbits/s speed= 3.7x elapsed=0:00:10.01    frame= 1169 fps=111 q=29.0 size=   10240KiB time=00:00:38.90 bitrate=2156.5kbits/s speed= 3.7x elapsed=0:00:10.51    frame= 1224 fps=111 q=29.0 size=   10752KiB time=00:00:40.80 bitrate=2158.8kbits/s speed= 3.7x elapsed=0:00:11.01    frame= 1282 fps=111 q=29.0 size=   11264KiB time=00:00:42.66 bitrate=2162.7kbits/s speed= 3.7x elapsed=0:00:11.51    frame= 1337 fps=111 q=29.0 size=   11776KiB time=00:00:44.50 bitrate=2167.9kbits/s speed= 3.7x elapsed=0:00:12.01    frame= 1394 fps=111 q=29.0 size=   12288KiB time=00:00:46.40 bitrate=2169.5kbits/s speed=3.71x elapsed=0:00:12.51    frame= 1452 fps=112 q=29.0 size=   12800KiB time=00:00:48.33 bitrate=2169.5kbits/s speed=3.71x elapsed=0:00:13.01    frame= 1515 fps=112 q=29.0 size=   13312KiB time=00:00:50.43 bitrate=2162.3kbits/s speed=3.73x elapsed=0:00:13.51    frame= 1570 fps=112 q=29.0 size=   13824KiB time=00:00:52.30 bitrate=2165.3kbits/s speed=3.73x elapsed=0:00:14.02    frame= 1627 fps=112 q=29.0 size=   14336KiB time=00:00:54.16 bitrate=2168.1kbits/s speed=3.73x elapsed=0:00:14.52    frame= 1682 fps=112 q=29.0 size=   14848KiB time=00:00:56.00 bitrate=2172.1kbits/s speed=3.73x elapsed=0:00:15.02    frame= 1738 fps=112 q=29.0 size=   15360KiB time=00:00:57.86 bitrate=2174.5kbits/s speed=3.73x elapsed=0:00:15.52    [out#0/mp4 @ 0xff6d23a9ee30] video:16003KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.124116%
+frame= 1800 fps=112 q=-1.0 Lsize=   16023KiB time=00:00:59.93 bitrate=2190.1kbits/s speed=3.74x elapsed=0:00:16.00    
+bench: utime=90.843s stime=2.492s rtime=16.007s
+bench: maxrss=266108KiB
+[libx264 @ 0xff6d1f79ba00] frame I:8     Avg QP:10.77  size: 27801
+[libx264 @ 0xff6d1f79ba00] frame P:693   Avg QP:18.69  size: 13053
+[libx264 @ 0xff6d1f79ba00] frame B:1099  Avg QP:27.00  size:  6477
+[libx264 @ 0xff6d1f79ba00] consecutive B-frames:  5.2% 25.7% 43.8% 25.3%
+[libx264 @ 0xff6d1f79ba00] mb I  I16..4: 87.6%  2.8%  9.6%
+[libx264 @ 0xff6d1f79ba00] mb P  I16..4:  7.8%  1.4%  1.4%  P16..4:  4.8%  2.5%  1.7%  0.0%  0.0%    skip:80.5%
+[libx264 @ 0xff6d1f79ba00] mb B  I16..4:  0.5%  0.1%  0.0%  B16..8:  6.6%  2.3%  0.5%  direct: 2.5%  skip:87.5%  L0:43.1% L1:39.7% BI:17.2%
+[libx264 @ 0xff6d1f79ba00] 8x8 transform intra:11.7% inter:27.2%
+[libx264 @ 0xff6d1f79ba00] coded y,uvDC,uvAC intra: 18.1% 36.8% 31.0% inter: 2.8% 6.7% 5.3%
+[libx264 @ 0xff6d1f79ba00] i16 v,h,dc,p: 85% 12%  2%  0%
+[libx264 @ 0xff6d1f79ba00] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 11% 25% 35%  6%  3%  1%  4%  4% 10%
+[libx264 @ 0xff6d1f79ba00] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu: 21% 32% 32%  3%  2%  1%  2%  2%  6%
+[libx264 @ 0xff6d1f79ba00] i8c dc,h,v,p: 61% 18% 17%  4%
+[libx264 @ 0xff6d1f79ba00] Weighted P-Frames: Y:0.0% UV:0.0%
+[libx264 @ 0xff6d1f79ba00] kb/s:2184.85
+	Command being timed: "ffmpeg -hide_banner -y -benchmark -c:v hevc_v4l2m2m -i /home/mainline/hevc-720p-60s.mp4 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -an out-60s.mp4"
+	User time (seconds): 90.89
+	System time (seconds): 2.59
+	Percent of CPU this job got: 578%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0m 16.16s
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 266108
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 30960
+	Voluntary context switches: 100128
+	Involuntary context switches: 26861
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 32064
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+TRANSCODE_EXIT=0
+WALL_CLOCK_S=16.000
