@@ -127,21 +127,17 @@ jobs:
 
           cat > "$OUT/README.txt" <<'EOF'
           Pixel 5 (redfin) postmarketOS images — AVB-signed boot set + rootfs
-          from the same pmbootstrap install run. Bootloader must be UNLOCKED
-          (verifiedbootstate=orange); never relock it.
+          from the same pmbootstrap install run. Images only: this workflow
+          does not flash or touch a device.
 
-          Flash (slot b, leaving slot a untouched):
-            fastboot flash boot_b boot.img
-            fastboot flash vendor_boot_b vendor_boot.img
-            fastboot flash dtbo_b dtbo.img
-            fastboot flash vbmeta_b vbmeta.img
-            zstd -d google-redfin.img.zst        # 4Kn-sector ext4 rootfs image
-            fastboot flash userdata google-redfin.img
-            fastboot --set-active=b
-            fastboot reboot
+          - boot.img, vendor_boot.img, dtbo.img, vbmeta.img: AVB-signed boot set
+          - google-redfin.img.zst: compressed 4Kn-sector ext4 rootfs image
+          - rootfs.sha256: SHA256 of the uncompressed rootfs image
+          - linux-google-redfin-*.apk: built kernel package
+          - build.log, SHA256SUMS
 
           Verify: sha256sum -c SHA256SUMS
-          For the unsigned boot set / alternative flashing, see build.log.
+          The boot set requires an UNLOCKED bootloader (verifiedbootstate=orange).
           EOF
           ls -lh "$OUT"
 
