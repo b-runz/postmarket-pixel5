@@ -155,12 +155,21 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - name: Upload build log (also on failure)
+      - name: Print pmbootstrap log tail on failure
+        if: failure()
+        run: |
+          if [ -f /mnt/pmos-work/log.txt ]; then
+            tail -n 120 /mnt/pmos-work/log.txt
+          fi
+
+      - name: Upload build logs (also on failure)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.run_id }}
-          path: /mnt/pmos-work/h6-build-and-flash.log
+          path: |
+            /mnt/pmos-work/h6-build-and-flash.log
+            /mnt/pmos-work/log.txt
           retention-days: 14
           compression-level: 0
           if-no-files-found: ignore
