@@ -3,15 +3,11 @@
 # /mnt/linux prebuilt paths.
 #
 # Kernel source (pmaports-standard): the pinned commit as a GitHub tarball
-# (source= + sha512sums; no git mirror needed in the chroot). The tarball
-# checksum can only be generated once the commit is reachable on the remote:
-# after the owner pushed the kernel repo (github.com/b-runz/mainline-
-# redfin-kernel, branch redfin), run ONCE (clean state):
+# (source= + sha512sums; no git mirror needed in the chroot). The committed
+# sha512sum is for the public GitHub archive of $_commit; regenerate with:
 #
 #     PMB_CHANNELS_CFG=configs/channels.cfg \
 #         pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin
-#
-# until then the committed PENDING placeholder fails the fetch loudly.
 #
 # Build modes (scripts/build-and-flash.sh; see README.md "Build modes"):
 #  - clean (default): this tarball path (plain pmbootstrap build). Needs
@@ -166,12 +162,8 @@ package() {
 	rm "$pkgdir"/boot/vmlinuz.raw
 }
 
-# The config checksum is real. The tarball checksum is a PENDING placeholder:
-# regenerate with `pmbootstrap checksum linux-google-redfin` once the kernel
-# repo is pushed (clean state). Until then a clean-mode build fails the fetch
-# loudly; the offline mirror and DEV modes (--src empties $sha512sums) don't
-# need the tarball.
+# Config checksum + GitHub tarball checksum for the pinned $_commit.
 sha512sums="
 9338f9db11eb5a093a72ad46f9bd754ed86336568f5d3a05040079225c1c98a792f7fb69694611cfc93bb5fdf5cd6c1d736f23e77cacbddec2bf709c40940957  config-google-redfin.aarch64
-PENDING-pmbootstrap-checksum-linux-google-redfin  mainline-redfin-kernel-6ae7be967f090f18504731052fcd708ebf11312a.tar.gz
+c2b03091f7a2b4d2a3ff6a9e62a7741df775b053fe72bff32f4c41021d4375b07315aca1de4ead06329321210e336bd5f6cb4d6efa70e13fd95c6417faad71b8  mainline-redfin-kernel-1afdfe0ab03e5c4251186bb0f47ff861a5a9dd02.tar.gz
 "

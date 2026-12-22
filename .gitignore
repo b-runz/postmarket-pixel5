@@ -19,3 +19,18 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# --- secrets guard ---
+# Never commit the AVB signing key or other secret material: the AVB key is
+# passed externally via $AVB_KEY (or the AVB_KEY GitHub Actions secret).
+keys/
+*.pem
+id_rsa
+id_ed25519
+id_ecdsa
+*.p12
+*.pfx
+*.key
+.env
+.env.*
+credentials.json

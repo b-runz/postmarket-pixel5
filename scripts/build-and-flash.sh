@@ -5,9 +5,8 @@
 #
 # Build modes (kernel source for linux-google-redfin; see README.md):
 #   clean (default): the APKBUILD's standard pmaports source — the GitHub
-#       tarball pinned to _commit (source= + sha512sums). Requires the kernel
-#       repo to be pushed AND the tarball checksum generated once with
-#       'pmbootstrap checksum linux-google-redfin' (see the APKBUILD header).
+#       tarball pinned to _commit (source= + sha512sums). Needs no local
+#       kernel checkout/submodule; only the pinned tarball checksum.
 #   MODE=mirror: offline fallback. Creates the bare mirror of the submodule in
 #       $WORK/cache_git/redfin-linux.git and drops a marker file next to it;
 #       the kernel APKBUILD then clones the mirror in prepare() (git-verified
@@ -36,8 +35,7 @@
 #   5. pmbootstrap install --password <dummy>
 #   6. scripts/avb-sign.sh — the pixel5-kernel AVB chain (hash footers +
 #      SHA256_RSA2048 vbmeta, fixed salt) over the boot set from stage 5;
-#      the key is the repo's own keys/avb.pem (owner decision 2026-12-21:
-#      plaintext key in-repo for reproducible builds; repo must stay private)
+#      the key is supplied via AVB_KEY (never committed)
 #   7. enter fastboot from the running system: reboot(2) RESTART2 "bootloader"
 #      via the qcom-pon reboot-mode driver (the same mechanism as
 #      pixel5-kernel's reboot2; no partition is touched)
@@ -51,34 +49,38 @@
 #   9. wait for the USB network (172.16.42.1) + SSH, print kernel/slot/id
 #
 # Prerequisites (README.md "Clean-clone reproduction"):
-#   - run from the root of a checkout of this repo (kernel submodule
-#     initialized: git submodule update --init fetches it from
-#     https://github.com/b-runz/mainline-redfin-kernel.git — if that repo is
-#     private, use the SSH url or credentials; README "Build modes")
+#   - run from the root of a checkout of this repo (mirror/DEV modes need the
+#     kernel submodule initialized: git submodule update --init fetches it from
+#     https://github.com/b-runz/mainline-redfin-kernel.git; clean mode does not)
 #   - pmbootstrap >= 3.13, fastboot, sshpass, avbtool, sudo (passwordless for
 #     the cleanup stage) on the host
-#   - the AVB signing key ships in this repo (keys/avb.pem — tracked; the repo
-#     must stay PRIVATE, see keys/README.md). AVB_KEY env overrides the path.
+#   - AVB_KEY=/path/to/avb.pem (the AVB RSA private key, read in place by
+#     avbtool, never copied or committed)
 #   - the phone either in fastboot, or running pmOS with SSH on
-#     172.16.42.1 (for the RESTART2 step). If neither: put it into fastboot
-#     manually (hold Power + Volume Down).
+#     172.16.42.1 (for the RESTART2 step; not needed with IMAGES_ONLY=1). If
+#     neither: put it into fastboot manually (hold Power + Volume Down).
 #
 # Usage:
-#   scripts/build-and-flash.sh                 # clean mode (standard tarball)
-#   MODE=mirror scripts/build-and-flash.sh     # offline mirror fallback
-#   DEV=1 scripts/build-and-flash.sh           # fast dev loop (--src)
+#   AVB_KEY=/path/to/avb.pem scripts/build-and-flash.sh
+#   IMAGES_ONLY=1 AVB_KEY=... scripts/build-and-flash.sh  # build + sign, no device
+#   MODE=mirror AVB_KEY=... scripts/build-and-flash.sh    # offline mirror fallback
+#   DEV=1 AVB_KEY=... scripts/build-and-flash.sh          # fast dev loop (--src)
 #
 # Env overrides:
+#   AVB_KEY        path to the AVB RSA private key (required).
 #   MODE           clean|mirror (default: clean) - kernel source mode.
 #   DEV            1 = fast dev loop for the kernel package (--src=kernel/linux,
 #                  --lax); takes precedence over MODE for the kernel package.
 #   BUILD_ONLY     1 = stop after the build stage (no install/sign/flash);
 #                  for verification runs that only need the packages.
+#   IMAGES_ONLY    1 = stop after AVB signing (no fastboot/device stage); for
+#                  CI builds that output the boot set + rootfs image.
 #   FORCE          1 = force-rebuild the kernel package even when pmbootstrap
 #                  considers it up-to-date (e.g. after a DEV build replaced it
 #                  with a same-version apk, or to re-verify a build).
 #   PMOS_PASSWORD  password for the device user (install + SSH);
 #                  default: flow-test-dummy (the H5/H6 test value)
+#   PMB_CONFIG     pmbootstrap config file (default: configs/pmbootstrap.cfg)
 #
 # A full log is written to $WORK/h6-build-and-flash.log.
 set -euo pipefail
@@ -94,7 +96,7 @@ die() { log "ERROR: $*" >&2; exit 1; }
 # cannot derive channels.cfg from a remote: point it at the committed file.
 export PMB_CHANNELS_CFG="$REPO/configs/channels.cfg"
 
-CFG="$REPO/configs/pmbootstrap.cfg"
+CFG="${PMB_CONFIG:-$REPO/configs/pmbootstrap.cfg}"
 [ -f "$CFG" ] || die "config not found: $CFG"
 WORK="$(sed -n 's/^work[[:space:]]*=[[:space:]]*//p' "$CFG" | head -1)"
 [ -n "$WORK" ] || die "no work path in $CFG"
@@ -127,13 +129,14 @@ KERNEL_APORT="$REPO/apkbuilds/device/testing/linux-google-redfin/APKBUILD"
 MODE="${MODE:-clean}"
 DEV="${DEV:-0}"
 BUILD_ONLY="${BUILD_ONLY:-0}"
+IMAGES_ONLY="${IMAGES_ONLY:-0}"
 FORCE="${FORCE:-0}"
 case "$MODE" in
     clean|mirror) ;;
     *) die "MODE must be clean or mirror (got: $MODE)" ;;
 esac
-case "$DEV$BUILD_ONLY$FORCE" in
-    *[!01]*) die "DEV/BUILD_ONLY/FORCE must be 0 or 1" ;;
+case "$DEV$BUILD_ONLY$IMAGES_ONLY$FORCE" in
+    *[!01]*) die "DEV/BUILD_ONLY/IMAGES_ONLY/FORCE must be 0 or 1" ;;
 esac
 # The mirror marker steers the kernel APKBUILD (tarball vs offline mirror);
 # it lives in $WORK/cache_git, which pmbootstrap bind-mounts into every chroot
@@ -143,10 +146,8 @@ esac
 # and stage 1d drops _p apks on every run.)
 MIRROR_MARKER="$WORK/cache_git/redfin-linux.mirror-mode"
 
-# Default: the repo's own key (tracked; the repo must stay private — see
-# keys/README.md). AVB_KEY env overrides.
-: "${AVB_KEY:=$REPO/keys/avb.pem}"
-[ -r "$AVB_KEY" ] || die "AVB key not readable: $AVB_KEY (a clean clone ships keys/avb.pem — see keys/README.md)"
+: "${AVB_KEY:?set AVB_KEY to the path of the AVB RSA private key (never commit the key)}"
+[ -r "$AVB_KEY" ] || die "AVB_KEY not readable: $AVB_KEY"
 
 mkdir -p "$WORK"
 exec > >(tee -a "$LOG") 2>&1
@@ -254,17 +255,23 @@ stage_cleanup() {
 #             tracked .gitignore - it belongs to the kernel repo).
 #   mirror  - bare mirror of the submodule in $WORK/cache_git + marker file;
 #             the APKBUILD clones the mirror in prepare() (git-verified).
-#   clean   - standard tarball path; remove any stale marker and verify the
-#             APKBUILD's tarball checksum is ready (post-push step).
+#   clean   - standard tarball path; no local submodule needed (the APKBUILD
+#             pins _commit and verifies the tarball's sha512sum). Remove any
+#             stale marker and verify the checksum is ready.
 stage_source() {
     log "== stage 2/9: kernel source setup (MODE=$MODE DEV=$DEV) =="
     local commit sub_head
     commit="$(sed -n 's/^_commit=//p' "$KERNEL_APORT")"
     [ -n "$commit" ] || die "no _commit= line in $KERNEL_APORT"
-    sub_head="$(git -C "$REPO/kernel/linux" rev-parse HEAD 2>/dev/null)" \
-        || die "kernel/linux submodule not checked out (run: git submodule update --init)"
-    if [ "$sub_head" != "$commit" ]; then
-        die "submodule HEAD ($sub_head) != APKBUILD _commit ($commit) - update one of them"
+    # Only mirror/DEV modes read the local submodule; clean mode fetches the
+    # pinned tarball from GitHub, so it works from a checkout with no kernel
+    # checkout at all (e.g. GitHub Actions).
+    if [ "$DEV" = 1 ] || [ "$MODE" = mirror ]; then
+        sub_head="$(git -C "$REPO/kernel/linux" rev-parse HEAD 2>/dev/null)" \
+            || die "kernel/linux submodule not checked out (run: git submodule update --init)"
+        if [ "$sub_head" != "$commit" ]; then
+            die "submodule HEAD ($sub_head) != APKBUILD _commit ($commit) - update one of them"
+        fi
     fi
     # $WORK/cache_git can be root-owned (pmbootstrap creates parts of the work
     # dir as root); pmbootstrap's own intent is that it is owned by the host
@@ -549,7 +556,7 @@ stage_boot_wait() {
     die "SSH never came up at $DEVICE_IP"
 }
 
-log "build-and-flash start (repo: $REPO, work: $WORK, MODE=$MODE DEV=$DEV BUILD_ONLY=$BUILD_ONLY FORCE=$FORCE)"
+log "build-and-flash start (repo: $REPO, work: $WORK, MODE=$MODE DEV=$DEV BUILD_ONLY=$BUILD_ONLY IMAGES_ONLY=$IMAGES_ONLY FORCE=$FORCE)"
 stage_cleanup
 stage_source
 stage_init
@@ -561,6 +568,14 @@ if [ "$BUILD_ONLY" = 1 ]; then
 fi
 stage_install
 stage_sign
+if [ "$IMAGES_ONLY" = 1 ]; then
+    log "IMAGES_ONLY=1 - stopping after AVB signing (no fastboot/device stage)"
+    log "signed boot set: $AVB_OUT"
+    log "rootfs image: $WORK/chroot_native/home/pmos/rootfs/$DEVICE.img"
+    log "packages: $WORK/packages"
+    log "DONE (images-only)"
+    exit 0
+fi
 enter_fastboot
 stage_flash
 stage_boot_wait

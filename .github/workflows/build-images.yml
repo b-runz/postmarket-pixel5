@@ -1,0 +1,166 @@
+name: Build Pixel 5 images
+
+# Builds the kernel + postmarketOS rootfs/boot set from source with pmbootstrap,
+# AVB-signs the boot set with the AVB_KEY repository secret, and uploads the
+# resulting images as a workflow artifact. No device, no kernel checkout, no
+# secrets in git.
+#
+# Trigger manually (Actions -> "Build Pixel 5 images" -> Run workflow) or by
+# pushing a v* tag. Required repository secret: AVB_KEY (the AVB RSA-2048
+# private key in PEM format; passed to scripts/avb-sign.sh via $AVB_KEY).
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: build-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360  # GitHub Actions maximum; full kernel build ~2.5 h
+    steps:
+      - name: Check out repository (no kernel submodule)
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /usr/lib/jvm
+          df -h
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          DEBIAN_FRONTEND=noninteractive sudo apt-get install -y --no-install-recommends \
+            ca-certificates \
+            coreutils \
+            curl \
+            e2fsprogs \
+            git \
+            lz4 \
+            multipath-tools \
+            openssl \
+            procps \
+            python3 \
+            python3-pip \
+            pipx \
+            qemu-user-static \
+            sudo \
+            util-linux \
+            vim-common \
+            zstd
+          pipx install 'git+https://gitlab.nura.eco/nura/pmbootstrap.git@3.13.0'
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          pmbootstrap --version
+
+      - name: Install avbtool (AOSP external/avb)
+        run: |
+          # avbtool 1.3.0 from AOSP main: supports add_hash_footer /
+          # make_vbmeta_image / verify_image with the same vbmeta struct v1.0
+          # used by the documented flow.
+          curl -fsSL \
+            'https://android.googlesource.com/platform/external/avb/+/refs/heads/main/avbtool.py?format=TEXT' \
+            | base64 -d > "$RUNNER_TEMP/avbtool"
+          chmod +x "$RUNNER_TEMP/avbtool"
+          "$RUNNER_TEMP/avbtool" version
+          echo "AVBTOOL=$RUNNER_TEMP/avbtool" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Prepare AVB signing key from secret
+        env:
+          AVB_KEY_PEM: ${{ secrets.AVB_KEY }}
+        run: |
+          if [ -z "${AVB_KEY_PEM:-}" ]; then
+            echo "::error::Repository secret AVB_KEY is missing (set it to the AVB RSA private key in PEM format)"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$AVB_KEY_PEM" > "$RUNNER_TEMP/avb.pem"
+          # Hash only: never print or persist the key material itself.
+          echo "AVB_KEY sha256: $(sha256sum "$RUNNER_TEMP/avb.pem" | cut -d' ' -f1)"
+          echo "AVB_KEY=$RUNNER_TEMP/avb.pem" >> "$GITHUB_ENV"
+
+      - name: Configure pmbootstrap work dir
+        run: |
+          sudo mkdir -p /mnt/pmos-work
+          sudo chown "$(id -un):$(id -gn)" /mnt/pmos-work
+          sed 's|^work[[:space:]]*=.*|work = /mnt/pmos-work|' \
+            configs/pmbootstrap.cfg > "$RUNNER_TEMP/pmbootstrap-ci.cfg"
+          echo "PMB_CONFIG=$RUNNER_TEMP/pmbootstrap-ci.cfg" >> "$GITHUB_ENV"
+
+      - name: Build kernel and images, AVB-sign boot set
+        env:
+          IMAGES_ONLY: '1'
+          MODE: clean
+        run: scripts/build-and-flash.sh
+
+      - name: Collect images for artifact
+        if: success()
+        env:
+          OUT: ${{ github.workspace }}/images-out
+        run: |
+          set -euo pipefail
+          WORK=/mnt/pmos-work
+          mkdir -p "$OUT"
+          cp -f "$WORK"/h6-avb/{boot.img,vendor_boot.img,dtbo.img,vbmeta.img} "$OUT"/
+          cp -f "$WORK"/chroot_native/home/pmos/rootfs/google-redfin.img "$OUT"/
+          cp -f "$WORK"/packages/*/aarch64/linux-google-redfin-*.apk "$OUT"/
+          cp -f "$WORK"/h6-build-and-flash.log "$OUT"/build.log
+
+          # Record the uncompressed rootfs hash, then compress for upload.
+          (cd "$OUT" && sha256sum google-redfin.img > rootfs.sha256)
+          zstd -T0 -f "$OUT/google-redfin.img" -o "$OUT/google-redfin.img.zst"
+          rm -f "$OUT/google-redfin.img"
+          (cd "$OUT" && sha256sum *.img *.apk *.zst > SHA256SUMS)
+
+          cat > "$OUT/README.txt" <<'EOF'
+          Pixel 5 (redfin) postmarketOS images — AVB-signed boot set + rootfs
+          from the same pmbootstrap install run. Bootloader must be UNLOCKED
+          (verifiedbootstate=orange); never relock it.
+
+          Flash (slot b, leaving slot a untouched):
+            fastboot flash boot_b boot.img
+            fastboot flash vendor_boot_b vendor_boot.img
+            fastboot flash dtbo_b dtbo.img
+            fastboot flash vbmeta_b vbmeta.img
+            zstd -d google-redfin.img.zst        # 4Kn-sector ext4 rootfs image
+            fastboot flash userdata google-redfin.img
+            fastboot --set-active=b
+            fastboot reboot
+
+          Verify: sha256sum -c SHA256SUMS
+          For the unsigned boot set / alternative flashing, see build.log.
+          EOF
+          ls -lh "$OUT"
+
+      - name: Upload images
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redfin-images-${{ github.run_id }}
+          path: ${{ github.workspace }}/images-out
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload build log (also on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_id }}
+          path: /mnt/pmos-work/h6-build-and-flash.log
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: ignore

@@ -20,59 +20,51 @@ documented below.
   (`device/testing/{linux,device,firmware}-google-redfin`) plus the pmaports
   infrastructure files pmbootstrap needs from the aports root
   (`pmaports.cfg`, `kconfigcheck.toml`, `kconfig-generic.toml`).
-- `kernel/linux/` — git submodule → `mainline-redfin-kernel` @ `6ae7be967`
-  (`https://github.com/b-runz/mainline-redfin-kernel.git`, branch `redfin` —
-  the pinned kernel the `linux-google-redfin` APKBUILD builds from).
-- `keys/` — **the AVB signing key, in plaintext, by owner decision** (plus the
-  derived public key, the vbmeta descriptor reference, the device test
-  credentials, and `verify.sh`). **This repo must stay private.** See
-  `keys/README.md` for the security warning, fingerprints, trust model and
-  rotation procedure.
+- `kernel/linux/` — git submodule → `mainline-redfin-kernel` @ `1afdfe0ab`
+  (`https://github.com/b-runz/mainline-redfin-kernel.git`, branch `redfin`);
+  clean builds use the pinned GitHub tarball and need no kernel checkout.
 - `scripts/avb-sign.sh` — applies the pixel5-kernel AVB chain (hash footers +
-  SHA256_RSA2048 vbmeta, fixed salt) to a pmOS header-v3 boot set. The key
-  defaults to the repo's `keys/avb.pem` (`$AVB_KEY` overrides).
+  SHA256_RSA2048 vbmeta, fixed salt) to a pmOS header-v3 boot set. The key is
+  passed via `AVB_KEY=/path/to/avb.pem` and is never committed.
 - `scripts/build-and-flash.sh` — the documented clean-clone flow (see below).
+- `.github/workflows/build-images.yml` — GitHub Actions build: compiles the
+  kernel + rootfs from source, AVB-signs the boot set with the `AVB_KEY`
+  repository secret, and uploads the images as a workflow artifact.
 - `docs/evidence/` — H3/H4 reference runs and the H5/H6 reproduction records.
 
 ## Reproducibility chain & security note
 
-The build is fully reproducible from a clean clone: every key/credential
-artifact needed is committed (owner decision 2026-12-21, overriding the
-earlier "never copy keys" rule):
+The build is reproducible from a clean clone with **no secrets in git**:
 
-- `keys/avb.pem` — the AVB RSA-2048 private key that signs the vbmeta chaining
-  boot/vendor_boot/dtbo (SHA256_RSA2048, rollback index 1699142400, fixed zero
-  salt, redfin GPT partition sizes — all recorded in `keys/README.md` and
-  baked into `scripts/avb-sign.sh`).
-- `keys/device-credentials.txt` — the `mainline`/`flow-test-dummy` device user
-  (dummy test values; SSH is password-only, no keys baked in).
+- The AVB RSA-2048 private key that signs the vbmeta chaining
+  boot/vendor_boot/dtbo is supplied externally via `AVB_KEY` (or, in CI, the
+  `AVB_KEY` GitHub Actions secret). Signing parameters (SHA256_RSA2048,
+  rollback index 1699142400, fixed zero salt, redfin GPT partition sizes) are
+  baked into `scripts/avb-sign.sh`.
+- The device user is `mainline` / `flow-test-dummy` (dummy test values; SSH is
+  password-only, no keys baked in).
 - The phone trusts the key because its bootloader is **unlocked** (ABL accepts
   owner-signed vbmeta, `verifiedbootstate=orange`; no `avb_custom_key`/pkmd).
   Never relock the bootloader.
-- Verified 2026-12-21: re-signing with the in-repo key reproduces every
-  flashed set byte-identically, and the vbmeta digests equal the device's
-  recorded `androidboot.vbmeta.digest` values (dry-run record in
-  `keys/README.md`).
+- Verified 2026-12-21: re-signing with that key reproduces every flashed set
+  byte-identically, and the vbmeta digests equal the device's recorded
+  `androidboot.vbmeta.digest` values (recorded in `docs/evidence/H6/`).
 
-**Consequence: the repo must remain PRIVATE.** If the key ever leaks, rotate
-it (procedure in `keys/README.md`). No pushes/tags from automation — the owner
-controls remotes.
+**Key hygiene:** never commit the AVB private key; keep it in the `AVB_KEY`
+Actions secret / a local file outside the repo. If the key ever leaks, rotate
+it (generate a new RSA-2048 key, update the `AVB_KEY` secret, re-sign and
+reflash). No pushes/tags from automation — the owner controls remotes.
 
 ## Original repos (keep untouched)
 
 This repo references, but does not own, the following source-of-truth repos:
 
 - Kernel source: **`https://github.com/b-runz/mainline-redfin-kernel.git`**
-  (branch `redfin`, pinned at `6ae7be967f090f18504731052fcd708ebf11312a`) —
-  this is the `.gitmodules` URL and the source the `linux-google-redfin`
-  APKBUILD builds from (see "Build modes" below). The owner pushes it
-  manually (no pushes/tags from automation). Note: while the repo is still
-  PRIVATE, `git submodule update --init` over the https URL needs credentials
-  (use the SSH form `git@github.com:b-runz/mainline-redfin-kernel.git` or a
-  credential helper); once it is pushed, making it PUBLIC is recommended —
-  it contains only kernel source (linux-next + the redfin branch commits),
-  no keys — which also lets the tarball fetch + `pmbootstrap checksum` work
-  without credentials.
+  (branch `redfin`, pinned at `1afdfe0ab03e5c4251186bb0f47ff861a5a9dd02`) —
+  public repo; this is the `.gitmodules` URL and the source the
+  `linux-google-redfin` APKBUILD builds from (see "Build modes" below). The
+  owner pushes it manually (no pushes/tags from automation). Its tarball is
+  fetched anonymously by the clean-mode build (and by GitHub Actions).
 - `/home/brj/source/pixel-pmos/pm_os_redfin` — APKBUILD package sources
   (historical; this repo's `apkbuilds/` is now self-contained)
 - `/home/brj/source/pixel-pmos/redfin-vpu` — Venus VPU static-analysis report
@@ -95,21 +87,17 @@ kernel source reaches the build chroot:
 
 | Mode | Invocation | Kernel source in the chroot | Network for the kernel | Release string |
 |---|---|---|---|---|
-| **clean** (default) | `scripts/build-and-flash.sh` | tarball via `source=` (abuild fetch + checksum verify) | yes | `7.3.0-next-20261021` (no git suffix — tarballs carry no `.git`) |
-| **mirror** (offline fallback) | `MODE=mirror scripts/build-and-flash.sh` | bare mirror `$WORK/cache_git/redfin-linux.git`, `git clone`d by `prepare()` at the pinned commit (git-verified; marker file in `$WORK/cache_git`) | no | `7.3.0-next-20261021-00075-g6ae7be967f09` — **matches the H5/H6 reference** (the clone keeps the git metadata for `CONFIG_LOCALVERSION_AUTO=y`) |
-| **DEV** (fast loop) | `DEV=1 scripts/build-and-flash.sh` | `pmbootstrap build --lax --src=kernel/linux` — pmbootstrap's standard local-tree option; rsync of the working tree (excludes `.git/` + gitignored files) | no | `7.3.0-next-20261021` (the rsync has no `.git`, so no git-describe suffix) |
+| **clean** (default) | `AVB_KEY=... scripts/build-and-flash.sh` | tarball via `source=` (abuild fetch + checksum verify); no local kernel checkout | yes | `7.3.0-next-20261021` (no git suffix — tarballs carry no `.git`) |
+| **mirror** (offline fallback) | `MODE=mirror AVB_KEY=... scripts/build-and-flash.sh` | bare mirror `$WORK/cache_git/redfin-linux.git`, `git clone`d by `prepare()` at the pinned commit (git-verified; marker file in `$WORK/cache_git`) | no | `7.3.0-next-20261021-00075-g6ae7be967f09` — **matches the H5/H6 reference** (the clone keeps the git metadata for `CONFIG_LOCALVERSION_AUTO=y`) |
+| **DEV** (fast loop) | `DEV=1 AVB_KEY=... scripts/build-and-flash.sh` | `pmbootstrap build --lax --src=kernel/linux` — pmbootstrap's standard local-tree option; rsync of the working tree (excludes `.git/` + gitignored files) | no | `7.3.0-next-20261021` (the rsync has no `.git`, so no git-describe suffix) |
 
 Notes:
 
-- **Clean mode prerequisites (one-time, owner):** push the kernel repo, then
-  generate the tarball checksum ONCE:
+- **Clean mode** uses the committed `sha512sums` for the pinned GitHub tarball;
+  regenerate with
   `PMB_CHANNELS_CFG=configs/channels.cfg pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin`
-  (the committed `sha512sums` carries a `PENDING` placeholder until then; the
-  script's clean mode refuses to start with a clear message instead of
-  failing hours into the build). If the kernel repo is private, the checksum
-  step (and any tarball fetch) needs credentials — prefer making the kernel
-  repo public (kernel source only, no secrets; the distribution repo with the
-  AVB key stays private).
+  if `_commit` is changed. No local `kernel/linux` submodule checkout is
+  needed (mirror/DEV modes do use it).
 - **DEV loop:** `--lax` keeps the build chroot between runs, so the rsynced
   source copy (`/tmp/pmbootstrap-local-source-copy` in the chroot) and the
   build objects persist — edit a kernel file, re-run, and only the changed
@@ -128,6 +116,8 @@ Notes:
   install the official package again. `FORCE=1` forces a rebuild manually.
 - **`BUILD_ONLY=1`** stops after the build stage (no install/sign/flash) —
   for verification runs that only need the packages.
+- **`IMAGES_ONLY=1`** stops after AVB signing (no fastboot/device stage) —
+  used by GitHub Actions to produce downloadable images.
 - pmbootstrap 3.13 builds **strict by default** (zaps the build chroots at
   build start). The script passes `--lax` because stage 3's `pmbootstrap init`
   already zapped everything (fresh state) — the build-time zap would only
@@ -149,14 +139,11 @@ values).
 - `pmbootstrap` ≥ 3.13, `fastboot`, `sshpass`, `avbtool` (1.4.0), passwordless
   `sudo` (only for the stale-loop/mount cleanup stage), ~10 GiB free in the
   work dir.
-- The kernel repo at the `.gitmodules` URL
-  (`https://github.com/b-runz/mainline-redfin-kernel.git`, branch `redfin`)
-  so `git submodule update --init` works. If it is still private, use the SSH
-  form or a credential helper (see "Original repos").
-- No external key material: the AVB signing key ships in this repo
-  (`keys/avb.pem`, `AVB_KEY` env overrides) — **the clone must stay private**
-  (owner decision 2026-12-21; see the security note above and
-  `keys/README.md`).
+- The public kernel repo at the `.gitmodules` URL
+  (`https://github.com/b-runz/mainline-redfin-kernel.git`, branch `redfin`);
+  `git submodule update --init` is only needed for mirror/DEV modes.
+- The AVB signing key as a local PEM file passed via `AVB_KEY` (never
+  committed; see the security note above).
 - The phone: either already in fastboot, or running pmOS with SSH reachable at
   `172.16.42.1` (the script reboots it into fastboot itself — see step 4). If
   neither, put it into fastboot manually (hold Power + Volume Down).
@@ -166,14 +153,12 @@ values).
 ```sh
 git clone <this repo> /home/brj/pmos-work/clean-clone
 cd /home/brj/pmos-work/clean-clone
-git submodule update --init          # kernel @ 6ae7be967 from the GitHub kernel repo
-keys/verify.sh                       # optional: check the in-repo key fingerprints
-scripts/build-and-flash.sh           # full log: /home/brj/pmos-work/h6-build-and-flash.log
+AVB_KEY=/path/to/avb.pem scripts/build-and-flash.sh   # full log: /home/brj/pmos-work/h6-build-and-flash.log
 ```
 
-Modes (`MODE=mirror`, `DEV=1`, `BUILD_ONLY=1`, `FORCE=1`) are documented in
-"Build modes" above; the default run below is clean mode (standard tarball
-source — needs the pushed kernel repo + the one-time checksum step).
+Modes (`MODE=mirror`, `DEV=1`, `BUILD_ONLY=1`, `IMAGES_ONLY=1`, `FORCE=1`) are
+documented in "Build modes" above; the default run below is clean mode
+(standard tarball source — no kernel checkout needed).
 
 `scripts/build-and-flash.sh` runs, in order (run it from the repo root):
 
@@ -183,10 +168,10 @@ source — needs the pushed kernel repo + the one-time checksum step).
    `docs/evidence/H5/boot-failure-rootcause.md`), removes the old rootfs
    chroot, and deletes envkernel-era kernel packages (`7.3.0_p2026...`) that
    would otherwise outrank the from-source package.
-2. **Kernel source setup** (per mode — see "Build modes") — common: verifies
-   submodule HEAD == APKBUILD `_commit`. clean: removes any stale mirror
-   marker and checks the tarball checksum is ready (dies early with the
-   `pmbootstrap checksum` instructions otherwise). mirror: bare-clones the
+2. **Kernel source setup** (per mode — see "Build modes") — clean: checks the
+   tarball checksum is ready (dies early with the `pmbootstrap checksum`
+   instructions otherwise); no submodule needed. mirror: verifies submodule
+   HEAD == APKBUILD `_commit`, bare-clones the
    submodule into `$WORK/cache_git/redfin-linux.git` (pmbootstrap bind-mounts
    that dir into every chroot as `/mnt/pmbootstrap/git`) and drops the marker
    file that switches the APKBUILD to the mirror path. DEV: sets up the
@@ -210,10 +195,8 @@ source — needs the pushed kernel repo + the one-time checksum step).
    (`deviceinfo_rootfs_image_sector_size="4096"`; root cause:
    `docs/evidence/H5/boot-failure-rootcause.md`).
 6. **AVB signing** — `scripts/avb-sign.sh` over the install's boot set with
-   the repo's in-tree key (`keys/avb.pem`; fixed salt → deterministic), signed
-   copies staged back into the chroot's `boot/` dir. Run `keys/verify.sh
-   <output-dir>` afterwards to check the chain against the recorded
-   device-accepted digests.
+   `$AVB_KEY` (fixed salt → deterministic), signed copies staged back into the
+   chroot's `boot/` dir. `avbtool verify_image` checks the whole chain.
 7. **Enter fastboot** — if the phone is running pmOS: `reboot(2)`
    `RESTART2 "bootloader"` over SSH (the qcom-pon reboot-mode mechanism, the
    same one pixel5-kernel's `reboot2` uses — no partition is touched).
@@ -250,8 +233,21 @@ reference values in `docs/HEVC-RESULTS.md` and `docs/evidence/H6/`).
   `reboot` (proven 2026-12-21, `docs/evidence/H6/`).
 - The device user password for the test image is the dummy
   `flow-test-dummy` (`PMOS_PASSWORD` env override); SSH auth is
-  password-only, no keys are baked in. Recorded in
-  `keys/device-credentials.txt` (dummy values, not secrets).
-- **The AVB key is committed in plaintext** (`keys/avb.pem`) by owner decision
-  for reproducible builds — **keep this repo private**; rotate the key if it
-  is ever exposed (procedure + fingerprints in `keys/README.md`).
+  password-only, no keys are baked in.
+
+## GitHub Actions image builds
+
+`.github/workflows/build-images.yml` builds the kernel and postmarketOS images
+on every `workflow_dispatch` and on `v*` tags, then uploads the artifacts:
+
+- `redfin-images-<run-id>`: AVB-signed `boot.img`, `vendor_boot.img`,
+  `dtbo.img`, `vbmeta.img`; compressed rootfs `google-redfin.img.zst`
+  (4Kn-sector ext4, from the same install run); the kernel `.apk`;
+  `SHA256SUMS`, `rootfs.sha256`, `README.txt` (flash commands) and `build.log`.
+- `build-log-<run-id>`: full build log (also uploaded on failure).
+
+Setup required once: add the AVB RSA-2048 private key (PEM) as the repository
+secret **`AVB_KEY`** (Settings → Secrets and variables → Actions). The workflow
+writes it to a mode-600 temp file and passes its path via the `AVB_KEY` env
+var to `scripts/build-and-flash.sh` / `scripts/avb-sign.sh`; it is never
+committed or printed. To rotate the key, replace the secret and rebuild.
