@@ -374,6 +374,46 @@ up an IP interface; EFS persists across reboots.
   pmbootstrap release carries the fix). Consequence: the workflow edit flips
   this run's cache key, so it is a full rebuild (~1.2 h) instead of minutes.
 
+- 2026-12-23 (late): phase-1 on-device test of pkgrel-14 (CI run
+  51412896150, ser@1b70b88): COMPOSITION WORKS, CONSOLE STILL DEAD — and
+  the deliberately-left-open question ("does moving the cycle earlier avoid
+  the wedge?") is ANSWERED: **NO**. Two independent fresh boots (flash-boot
+  ~22:54 and power-cycle boot ~23:00 local), identical outcome: the gadget
+  enumerates with the intended full composition (4 ifaces = rndis + real
+  CDC-ACM pair, ctrl 2 / data 3), the EP0/control path stays healthy
+  indefinitely (descriptor dumps succeed minutes later), but EVERY bulk
+  endpoint is dead composite-wide FROM BIRTH — ACM bulk-IN and bulk-OUT
+  timeouts (UDC refuses OUT), SET_LINE_CODING -> EPIPE, and a well-formed
+  RNDIS REMOTE_NDIS_INITIALIZE times out on OUT *and* IN; zero bytes
+  received across four scripted DTR-asserted sessions. This fits the prior
+  evidence exactly: no-cycle single-bind gadgets (the rndis-only initfs
+  stage) are perfectly healthy, while ANY unbind -> add-function -> rebind
+  cycle wedges. Verdict: on this port (DWC3, pinned kernel
+  7.3.0-next-20261021) the CYCLE ITSELF is fatal regardless of when or
+  where it runs — userspace reshuffling cannot fix it. Fix leads (owner
+  decision): (a) kernel-side investigation of DWC3/composite endpoint
+  realloc across rebind (kernel repo b-runz/mainline-redfin-kernel); (b)
+  compose acm.gs0 into the FIRST bind so no cycle ever runs — currently
+  blocked by init_2nd.sh ordering (setup_usb_network creates g1, links
+  rndis.usb0 and BINDS the UDC before run_hooks /hooks, where the 50-* hook
+  lives; verified in the extracted initfs) — needs an initfs-level
+  injection point; (c) phase-2 pivot (Wi-Fi/ssh first) requires a
+  policy-safe credential-provisioning mechanism, else chicken-and-egg;
+  (d) rndis-as-host-ethernet is BLOCKED on the unrooted host (host
+  sysfs//proc/modules unreadable from Termux, and f_rndis presents
+  class-unbindable 02/02-proto-FF descriptors, so no autobind either).
+  Missing evidence: the hook/service kmsg decision trace (/var/log/redfin-
+  *.log via the logdump hook) is unreachable while USB is wedged — there is
+  no offline read path (fastboot cannot fetch userdata; slot-a Android
+  cannot see slot-b partitions) — so whether the final cycle came from the
+  hook or from a rootfs-service skip-check failure stays ambiguous pending
+  a clean multi-boot enumeration trace (.tmp/boot_trace.sh: non-blocking
+  record + fire-and-forget per-transition descriptor capture; an earlier
+  blocking-probe harvester was found to hide transitions). Tooling note for
+  future sessions: `termux-usb -e` black-holes the child's STDOUT (it
+  inherits stderr) — hence the capture harnesses .tmp/ser_wrap.sh and
+  .tmp/cap_wrap.sh.
+
 ## Risks / open items
 
 - ACM gadget reconfigure at boot may race the initfs gadget setup → under
