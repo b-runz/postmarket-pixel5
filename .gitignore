@@ -24,6 +24,9 @@ Thumbs.db
 # Never commit the AVB signing key or other secret material: the AVB key is
 # passed externally via $AVB_KEY (or the AVB_KEY GitHub Actions secret).
 keys/
+# Wi-Fi credentials for device builds - the CI carries them as
+# workflow_dispatch inputs (wifi_ssid/wifi_passphrase), never via git.
+wifi.txt
 *.pem
 id_rsa
 id_ed25519

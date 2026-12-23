@@ -246,6 +246,17 @@ on every `workflow_dispatch` and on `v*` tags, then uploads the artifacts:
   `SHA256SUMS`, `rootfs.sha256`, `README.txt` (flash commands) and `build.log`.
 - `build-log-<run-id>`: full build log (also uploaded on failure).
 
+Optional Wi-Fi provisioning (dispatch inputs): dispatch the workflow with
+`wifi_ssid` + `wifi_passphrase` and the run bakes a connman provisioning file
+(`/var/lib/connman/wifi.config`, `Security = psk`) into the rootfs image before
+zipping it. The device package enables `connman` at boot and carries
+`wpa_supplicant` in depends (connman 2.0 on Alpine edge has no runtime dep on
+it, but connman spawns it as its WPA backend), so the phone associates to that
+AP unattended after flashing the image. Credentials travel as dispatch inputs
+only — never committed (`wifi.txt` is gitignored); they are visible in the run
+UI to anyone who can read the repo. The injection step touches only the
+finished image — no aport, cache key, or boot-set byte is affected.
+
 Setup required once: add the AVB RSA-2048 private key (PEM) as the repository
 secret **`AVB_KEY`** (Settings → Secrets and variables → Actions). The workflow
 writes it to a mode-600 temp file and passes its path via the `AVB_KEY` env

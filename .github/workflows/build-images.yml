@@ -26,6 +26,17 @@ name: Build Pixel 5 images
 # private key in PEM format; passed to scripts/avb-sign.sh via $AVB_KEY).
 on:
   workflow_dispatch:
+    inputs:
+      wifi_ssid:
+        description: 'Wi-Fi SSID to bake into the rootfs (connman provisioning). Empty = no Wi-Fi config in the image.'
+        required: false
+        type: string
+        default: ''
+      wifi_passphrase:
+        description: 'WPA passphrase for wifi_ssid. Dispatch input, never committed to git (visible in the run UI to repo readers).'
+        required: false
+        type: string
+        default: ''
   push:
     tags:
       - 'v*'
@@ -243,6 +254,68 @@ jobs:
           MODE: clean
         run: scripts/build-and-flash.sh
 
+      - name: Inject Wi-Fi provisioning into the rootfs image (optional)
+        # Dispatch with wifi_ssid + wifi_passphrase and a connman provisioning
+        # file (/var/lib/connman/wifi.config, doc/config-format.txt format)
+        # is written into the rootfs image's pmOS_root partition BEFORE the
+        # artifact is collected: the device package enables connman at boot
+        # and carries wpa_supplicant in depends, so the phone associates to
+        # that AP unattended. Credentials travel as dispatch inputs only --
+        # never committed. The step touches only the finished image: no
+        # aport/cache key is affected (kernel cache entry still hits).
+        if: success()
+        env:
+          WIFI_SSID: ${{ github.event.inputs.wifi_ssid }}
+          WIFI_PASSPHRASE: ${{ github.event.inputs.wifi_passphrase }}
+        run: |
+          set -eu
+          if [ -z "${WIFI_SSID:-}" ] || [ -z "${WIFI_PASSPHRASE:-}" ]; then
+            echo "No wifi_ssid/wifi_passphrase inputs - rootfs image left without Wi-Fi provisioning"
+            exit 0
+          fi
+          IMG=/mnt/pmos-work/chroot_native/home/pmos/rootfs/google-redfin.img
+          [ -f "$IMG" ] || { echo "::error::rootfs image not found: $IMG"; exit 1; }
+          # GPT image: pmOS_boot + pmOS_root (ext4). kpartx (multipath-tools,
+          # installed in host deps) maps the partitions off a loop device.
+          LOOP=$(sudo losetup --find --show "$IMG")
+          sudo kpartx -av "$LOOP"
+          base=$(basename "$LOOP")
+          root=""
+          for p in /dev/mapper/${base}p*; do
+            [ -b "$p" ] || continue
+            if [ "$(sudo blkid -o value -s TYPE "$p" 2>/dev/null || true)" = "ext4" ]; then
+              root="$p"
+            fi
+          done
+          if [ -z "$root" ]; then
+            echo "::error::no ext4 rootfs partition found in $IMG"
+            sudo kpartx -d "$LOOP" || true
+            sudo losetup -d "$LOOP" || true
+            exit 1
+          fi
+          sudo mkdir -p /mnt/redfin-rootfs
+          sudo mount "$root" /mnt/redfin-rootfs
+          # Filename: alphanumerics + .config only (connman config-format).
+          # Name = plain SSID (no SSID hex field needed for printable SSIDs);
+          # Security = psk explicit (WPA/WPA2-PSK), Passphrase = the PSK.
+          sudo install -d -m 755 /mnt/redfin-rootfs/var/lib/connman
+          sudo tee /mnt/redfin-rootfs/var/lib/connman/wifi.config >/dev/null <<EOF
+          [global]
+          Name = ${WIFI_SSID}
+
+          [service_home_wifi]
+          Type = wifi
+          Name = ${WIFI_SSID}
+          Security = psk
+          Passphrase = ${WIFI_PASSPHRASE}
+          EOF
+          sync
+          sudo umount /mnt/redfin-rootfs
+          sudo rmdir /mnt/redfin-rootfs
+          sudo kpartx -d "$LOOP"
+          sudo losetup -d "$LOOP"
+          echo "Injected /var/lib/connman/wifi.config for SSID '${WIFI_SSID}' into $IMG"
+
       - name: Pack package caches for the next run
         # NOT success()-gated (run 51384679221: the stage-5 install died on a
         # transient DNS error AFTER the ~2 h kernel build, and a success-only
@@ -363,6 +436,11 @@ jobs:
 
           - boot.img, vendor_boot.img, dtbo.img, vbmeta.img: AVB-signed boot set
           - google-redfin.img.zst: compressed 4Kn-sector ext4 rootfs image
+            (when dispatched with wifi_ssid/wifi_passphrase, a connman
+            provisioning file /var/lib/connman/wifi.config for that AP is
+            baked into the rootfs image; the device package enables connman
+            at boot and carries wpa_supplicant, so the phone associates
+            unattended)
           - rootfs.sha256: SHA256 of the uncompressed rootfs image
           - linux-google-redfin-*.apk: built kernel package
           - build.log, SHA256SUMS

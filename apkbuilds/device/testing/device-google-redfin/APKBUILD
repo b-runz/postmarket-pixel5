@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=14
+pkgrel=15
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -20,6 +20,7 @@ depends="
 	unudhcpd
 	unudhcpd-openrc
 	v4l-utils
+	wpa_supplicant
 	x264
 "
 options="!check !archcheck !strip !tracedeps pmb:cross-native"
@@ -113,10 +114,15 @@ package() {
 
 	# --- etc/runlevels/boot/connman (Wi-Fi: plan/serial.md phase 2) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
-	# associates from stored credentials unattended. One-time provisioning of
-	# SSID/PSK happens over the serial console (connmanctl) or by dropping a
-	# /var/lib/connman/*.config; credentials are device-local, never committed.
-	ln -sf /etc/init.d/connman "$pkgdir"/etc/runlevels/boot/connman
+	# associates from stored credentials unattended. connman 2.0 on Alpine
+	# edge has NO runtime dependency on wpa_supplicant (depends="dbus" only,
+	# the supplicant is makedepends-only), but connman spawns wpa_supplicant
+	# as its WPA backend - without it every psk association fails, hence the
+	# explicit depends entry above (pkgrel 15). Provisioning of SSID/PSK:
+	# over the serial console (connmanctl), by dropping a /var/lib/connman/
+	# *.config device-local, or by the CI-time injection into the rootfs
+	# image (build-images.yml workflow_dispatch wifi_ssid/wifi_passphrase
+	# inputs). Credentials are never committed to this repo.
 }
 
 sha512sums="
