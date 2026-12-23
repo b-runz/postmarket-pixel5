@@ -1,15 +1,18 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=12
+pkgrel=13
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
 license="MIT"
 depends="
 	android-tools-mkbootimg
+	connman
+	connman-openrc
 	firmware-google-redfin-dtbo
 	firmware-google-redfin-venus
+	firmware-google-redfin-wlan
 	ffmpeg
 	linux-google-redfin
 	postmarketos-base
@@ -92,6 +95,13 @@ package() {
 	install -Dm755 "$srcdir"/serial-console.initd "$pkgdir"/etc/init.d/serial-console
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/serial-console "$pkgdir"/etc/runlevels/boot/serial-console
+
+	# --- etc/runlevels/boot/connman (Wi-Fi: plan/serial.md phase 2) ---
+	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
+	# associates from stored credentials unattended. One-time provisioning of
+	# SSID/PSK happens over the serial console (connmanctl) or by dropping a
+	# /var/lib/connman/*.config; credentials are device-local, never committed.
+	ln -sf /etc/init.d/connman "$pkgdir"/etc/runlevels/boot/connman
 }
 
 sha512sums="

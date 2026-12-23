@@ -1,10 +1,15 @@
 # serial.md — spec: USB serial console (A) + Wi-Fi/SSH (D), modem follow-up
 
-Status: phases 2–3 SPEC ONLY; phase 1 implemented on branch `ser` (target side:
-`device-google-redfin` pkgrel 12 with the serial-console service, host side:
-`../fastboot` `ser` wrapper + `scripts/serial_console.py`), pending one CI run
-and the on-device test list. Covers the two access paths for the redfin pmOS
-image plus the pm-convention plan for modem bring-up.
+Status: phases 1+2 implemented (branch `ser`, merged to master): phase 1 =
+serial-console service (device pkgrel 12) + `../fastboot` `ser` wrapper;
+phase 2 = `firmware-google-redfin-wlan` subpackage (board-2.bin built in
+build() from Alpine's linux-firmware-ath10k base + bdwlan-redfin.bin under the
+PoC-proven names, wlanmdsp.mbn at the qcom path) + connman(+openrc) in the boot
+runlevel via the device package (pkgrel 13). Both ride in ONE image/dispatch
+(the in-flight serial-only build was cancelled to get there sooner — the v2
+per-artifact cache made that free). Pending: the single CI run + on-device
+test lists. Phase 3 remains SPEC ONLY. Covers the two access paths for the
+redfin pmOS image plus the pm-convention plan for modem bring-up.
 
 ## Build & iteration strategy (read first)
 
