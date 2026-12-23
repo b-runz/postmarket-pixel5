@@ -1,0 +1,288 @@
+# serial.md — spec: USB serial console (A) + Wi-Fi/SSH (D), modem follow-up
+
+Status: SPEC ONLY — no code yet. Covers the two access paths for the redfin pmOS
+image plus the pm-convention plan for modem bring-up.
+
+## Build & iteration strategy (read first)
+
+Iteration is asymmetric, so the work is split accordingly:
+
+- **Termux (this host) — minor parts only.** File edits, `sh -n`/shellcheck on
+  service scripts, YAML/workflow validation, `sha512sum` regeneration for
+  aport checksums, fetching input blobs with `gh api` (firmware from
+  pixel5-kernel), reading logs/artifacts with `gh run view`. Nothing large is
+  compiled or packaged here; no pmbootstrap build on this host.
+- **GitHub Actions — all big bins and full packaging.** Every image (kernel,
+  firmware aports incl. board-2.bin build, device package, rootfs, AVB set)
+  builds in `build-images.yml`. Local flashing/testing uses the resulting
+  artifact via `../fastboot/fb` (slot b, only-what's-needed, as established).
+- **One-shot, try-all.** A CI run costs ≥1 h (full kernel rebuild whenever the
+  cache key changes; ~10–15 min on a cache hit), so we do NOT iterate through
+  tight gate sequences. Instead:
+  - all changes for a phase land in ONE commit and ONE dispatch;
+  - CI steps for a phase's new functionality are written to COLLECT EVIDENCE
+    WITHOUT FAILING the run (diagnostic steps: list installed files, dump
+    gadget configfs state, `modinfo`/`ls /sys/class`, board-2.bin hash compare
+    against the PoC reference, tail of dmesg-equivalents from the build log) —
+    a phase run should teach us everything even if a feature misbehaves;
+  - real feature validation happens on-device after the single run, against
+    the phase test list; a failed test does not trigger another CI loop until
+    we have diagnosed it from the collected evidence + device state (serial
+    console from phase 1 makes this cheap — that's why phase 1 goes first);
+  - strict gates are deferred: we accept "builds + evidence collected" as the
+    CI pass condition for a phase, and treat test failures as diagnose-then-
+    fix-in-next-single-run.
+
+Cache-key consequence to plan around: the package cache key includes
+`linux-google-redfin/**` AND `firmware-google-redfin/APKBUILD`. Phase 2 edits
+the firmware APKBUILD (new `-wlan` subpackage) → cache miss → one full kernel
+rebuild. That cost is unavoidable once per phase; it is exactly why phase 2
+must be one commit / one dispatch containing EVERYTHING (firmware + device dep
+bump + any stack config), never a sequence of half-phases. Phase 1 touches only
+the device aport (not in the key) → cache-hit run, minutes.
+
+---
+
+## Background / constraints (measured, not assumed)
+
+Host = unrooted Android phone running Termux (the CI/flashing host):
+
+- `termux-usb` + Termux:API work: raw usbfs fd via `termux-usb -e/-E`
+  (proven by `../fastboot/fb`, the fastboot-over-termux-usb wrapper).
+- Host kernel cannot bind USB network functions: `CONFIG_USB_NET_RNDIS_HOST`
+  not set in the pmOS kernel config and the host side has no netlink access
+  from apps anyway (`ip link` → "Cannot bind netlink socket: Permission
+  denied"; `/sys/class/net`, `/proc/net/*` unreadable). Same story for CDC-ACM
+  in-kernel binding. **Conclusion: anything over USB must be a userspace
+  client on the usbfs fd — exactly what `fb` already does for fastboot.**
+- Host TCP/IP works fine (curl/ping to the internet succeed). So anything
+  IP-based only needs the *phone* to be reachable on an IP network — not USB.
+
+Target = Pixel 5 (redfin) running this repo's pmOS image, currently:
+- gadget composed by pmbootstrap initfs from `deviceinfo_usb_network_function`
+  (= `rndis.usb0`), usb0 at 172.16.42.1, `unudhcpd` in the boot runlevel.
+- kernel already carries the PoC's patches incl. the pd_mapper fix that lets
+  the modem power domain start the WLAN PD (pixel5-kernel kernel commit B).
+
+Non-goals: no root on either side; no changes to the pmbootstrap fork if a
+rootfs-side solution works; USB/RNDIS path stays as-is (additive changes only);
+no personal EFS/IMEI material committed to this repo.
+
+---
+
+## Phase 1 — CDC-ACM serial console (option A)
+
+Goal: a login shell on the phone over the existing USB cable, from Termux,
+with no host kernel driver and no root.
+
+Build split: ALL of the image change is small files (service units, APKBUILD
+edit) — but the image itself builds on GH. Local work ends at
+`sh -n`-clean files + regenerated checksums + one dispatch. Kernel is ready:
+`CONFIG_USB_CONFIGFS_ACM=y`; the ACM function appears as `ttyGS0`.
+
+### 1.1 Target side (this repo, `device-google-redfin`)
+
+Approach (preferred): rootfs-side configfs reconfiguration — no pmbootstrap
+fork change needed.
+
+- New openrc service (device package, boot runlevel, ordered early) that:
+  1. reads the current gadget dir (e.g. `/sys/kernel/config/usb_gadget/g1`),
+  2. unbinds the UDC (`echo "" > UDC`),
+  3. creates `functions/acm.usb0` (or `acm.GS0`) and symlinks it into the
+     existing composite config, **keeping the existing rndis function**,
+  4. rebinds the UDC.
+  Expected side effect: a brief USB disconnect/reconnect at boot; usb0 and
+  unudhcpd come back unchanged.
+- New openrc service: `agetty 115200 ttyGS0` (busybox agetty; verify the base
+  image's agetty variant at implementation time — check locally against the
+  last artifact's apk contents if needed, cheap `gh run`/apk inspection).
+- Fallback if rootfs reconfiguration proves racy against the initfs gadget
+  setup: do the same in an initfs hook shipped by the device package
+  (`files-initfs` mechanism), or a pmbootstrap-fork gadget change — last
+  resort, since it leaves this repo. NOTE: under one-shot rules we do not
+  pre-decide this; the CI evidence step (below) tells us which path the
+  gadget actually took, and the fallback is a second single run only if the
+  evidence says so.
+
+Deliverables: APKBUILD changes (pkgrel bump, new service files, checksums via
+`sha512sum` locally — pmbootstrap not needed here), device package installs
+the service units into `/etc/init.d/` + runlevel symlinks (same pattern as
+`unudhcpd.usb0` already in the APKBUILD).
+
+CI evidence step (added to the workflow, non-fatal, runs after build): dump
+the built device package contents (`tar tzf`/apk info) so the artifact review
+confirms the services are installed — zero extra runs spent discovering a
+packaging miss.
+
+### 1.2 Host side (`../fastboot` repo, new `ser` wrapper)
+
+Pure host-side Python — testable HERE, no CI involved (this is exactly the
+"minor parts" category):
+
+- enumerate interfaces, find the ACM function (control iface class `0x02`
+  subclass `0x02` + its CDC-Data `0x0A` iface), claim it;
+- control requests: `SET_LINE_CODING` (115200 8N1), `SET_CONTROL_LINE_STATE`
+  with DTR|RTS (the phone's getty waits for DTR);
+- data loop: bulk-OUT stdin → endpoint, bulk-IN endpoint → stdout, raw termios
+  on the local tty; local echo on; quit key (e.g. `~.`);
+- no shell interpolation of arguments (termux-usb callback constraint, same as
+  `fb`).
+
+Develop/test `ser` against the CURRENT image first (it won't find an ACM
+iface — that itself is a clean negative test of the enumerator), then against
+the phase-1 image.
+
+### 1.3 Tests (phase 1) — run on-device after the single CI run
+
+1. `./fb detect` on the booted phone shows an additional interface pair
+   (02/02 control + 0A data) next to the existing rndis pair.
+2. `./ser` reaches a `login:` prompt; logging in with the device user works;
+   `uname -r` and `id` return.
+3. Regression: unudhcpd path unaffected (from a Linux host, since this Termux
+   host can't do USB-net anyway); ssh over usb0 still works from the Linux
+   host.
+4. Reboot the phone: both services come up unattended, `./ser` works again
+   after a single cable re-enumeration.
+
+---
+
+## Phase 2 — Wi-Fi + SSH (option D), the daily driver
+
+Goal: phone associates to home Wi-Fi on boot; Termux reaches it over plain
+TCP/IP (`ssh`), no USB involved. Termux's normal network stack works.
+
+This phase is THE one-shot: firmware APKBUILD change ⇒ cache-key change ⇒
+full kernel rebuild anyway, so everything below lands in one commit/dispatch:
+firmware subpackage, device-package dependency bump, stack config, evidence
+steps.
+
+### 2.1 Firmware (this repo, `firmware-google-redfin`) — big bins, built on GH
+
+Inputs are the semi-confirmed PoC files from `b-runz/pixel5-kernel`, fetched
+locally with `gh api` (small files, fine here) and committed as aport sources:
+`bdwlan-redfin.bin`, `wlanmdsp.mbn` (acceptance passed in the PoC:
+`iw dev wlan0 scan` lists SSIDs from a fresh boot — association/DHCP still to
+be verified on this image, hence "semi").
+
+The board-2.bin build (ath10k-bdencoder run) happens in the aport `build()`
+ON THE CI RUNNER, never locally. pm convention (NOT the PoC's
+`firmware.sh` cpio-into-initramfs):
+
+- extend `firmware-google-redfin` with a `$pkgname-wlan` subpackage (the
+  APKBUILD already reserves this: "modem, EFS and ath10k firmware come with
+  the Wi-Fi plan"):
+  - vendor `bdwlan-redfin.bin` + `board-2.json` + `ath10k-bdencoder`
+    (qca-swiss-army-knife, commit as recorded in pixel5-kernel provenance);
+  - `build()` runs ath10k-bdencoder to produce `board-2.bin` with the
+    proven names (`bus=snoc,qmi-board-id=0,qmi-chip-id=320,variant=google_redfin`
+    + the two fallback ids);
+  - install layout:
+    - `/lib/firmware/ath10k/WCN3990/hw1.0/board-2.bin`
+    - `/lib/firmware/qcom/sm7250/redfin/wlanmdsp.mbn`
+- `device-google-redfin` depends on `firmware-google-redfin-wlan`.
+
+CI evidence step (non-fatal): after build, print `sha256sum` of the built
+board-2.bin and of every installed firmware file, and (if the PoC reference
+is fetchable as an artifact) diff against it — the byte-compare the old plan
+wanted as a local gate becomes a one-line log entry in the same run.
+
+### 2.2 Kernel
+
+Nothing to change: `CONFIG_ATH10K_SNOC=m`, `CONFIG_ATH10K_CE=m`,
+`CONFIG_ATH10K=m`, cfg80211 present; modules ship in `linux-google-redfin`.
+The pd_mapper (WLAN PD) patch is already in the pinned kernel commit.
+Loading is normal udev/modprobe-on-ifup; no modules-initfs entry needed
+(the interface is probed when the stack brings wlan0 up — if evidence says
+otherwise, the modules-load.d fix rides the next single run).
+
+### 2.3 Network stack + SSH server (target)
+
+- Use the pmOS base's standard stack (connman on this base — confirm what
+  `postmarketos-base` pulls at implementation time by inspecting the last
+  artifact's package list locally; iwd/NetworkManager are acceptable
+  substitutes, but stay with the base default).
+- One-time provisioning: SSID/PSK via the standard stack config
+  (connman: `/var/lib/connman/*.config` or `connmanctl`); credentials are
+  device-local, never committed. Enter them over the phase-1 serial console
+  (that's the payoff of phase 1 going first: provisioning never needs another
+  CI cycle or a Linux host).
+- SSH server: dropbear (pmOS default) — ensure it's in the boot runlevel;
+  optionally install an authorized_keys for the `mainline` user (public key
+  only).
+- Address: DHCP from the home router. Discovery without a router UI: note the
+  lease via serial (`ip -4 addr show wlan0`) or enable avahi/mDNS if the base
+  makes it trivial — optional, not required.
+
+### 2.4 Host side
+
+Nothing new: Termux `ssh mainline@<phone-ip>`. Optionally `~/.ssh/config`
+alias. This replaces USB for daily use; USB (fastboot/`ser`) remains for
+rescue and flashing.
+
+### 2.5 Tests (phase 2) — on-device after the single CI run
+
+1. On phone (via serial): `iw dev wlan0 scan` lists ≥1 SSID (PoC acceptance
+   criterion, reproduced on this image).
+2. `iw`/stack assoc succeeds; `ip -4 addr show wlan0` has a router-DHCP
+   address; default route present.
+3. From Termux: `ssh mainline@<ip>` logs in; `apk` works over it (outbound
+   NAT via the router).
+4. Reboot: association and sshd come up unattended, no serial needed.
+5. Regression: USB rndis + unudhcpd + `fb` flashing all still work.
+
+Failure handling: diagnose over serial (dmesg, stack logs, firmware load
+errors), fix, and re-run ONCE with the full corrected set — no per-fix CI
+pings.
+
+---
+
+## Phase 3 — modem bring-up, linux/pm convention (spec only, later)
+
+The PoC (`pixel5-kernel`) brought the modem up with a non-standard layout:
+firmware + EFS packed into an initramfs cpio (`firmware.sh`), manual
+`qrtr-lookup` checks. **This repo does not copy that.** pm convention:
+
+- Firmware: `$pkgname-modem` subpackage of `firmware-google-redfin`
+  (`modem.mdt`, `modem.b00..b34`, `modemr.jsn` from pixel5-kernel
+  `firmware/modem/`, fetched via `gh api`) installed under the standard
+  firmware path (`/lib/firmware/qcom/sm7250/redfin/`, matching where the
+  kernel's qcom/qrtr loader looks — confirm path against pmaports qcom
+  devices). Built/packaged on GH like phase 2.
+- EFS: **rmtfs** as a boot-runlevel service (the pattern pmaports' qcom
+  devices use), sourcing EFS from the `modemst1/2` partitions when present
+  and generating sane defaults otherwise. No committed personal EFS in this
+  repo (the PoC repo's "IMEI/EFS may be committed" decision does not carry
+  over here).
+- Userspace: ModemManager (Alpine/pmaports standard) for modem
+  management/registration; ofono only if voice/SMS is ever wanted. Kernel
+  side is already staged: `CONFIG_MHI_BUS=m`, `CONFIG_MHI_NET=m`,
+  `CONFIG_RMNET=m`, qrtr support in the pinned kernel (PoC acceptance saw
+  `qrtr-lookup` service 69). No `qmi_wwan` (USB-only, irrelevant for the
+  integrated modem).
+- Open question to resolve before implementation: exact QMI transport on
+  sm7250 (mhi_net/qmi channel vs qrtr-based) — settle by reading how current
+  pmaports qcom devices (e.g. sdm845-family) wire ModemManager, then mirror
+  that. Resolvable locally (reading pmaports via `gh`/git), no CI needed.
+
+Phase 3 also rides as one single commit/dispatch (firmware APKBUILD change ⇒
+cache miss ⇒ full rebuild anyway). Phase 3 test (when implemented):
+ModemManager reports the modem, SIM registration succeeds, a data call brings
+up an IP interface; EFS persists across reboots.
+
+---
+
+## Risks / open items
+
+- ACM gadget reconfigure at boot may race the initfs gadget setup → under
+  one-shot rules the CI evidence dump decides whether the fallback hook
+  location is needed; at most two single runs for phase 1.
+- "Semi-confirmed" Wi-Fi firmware: scan proven in the PoC, association/DHCP
+  not yet — phase 2 test 2 is the real gate; if assoc fails, diagnose over
+  serial, fix once, re-run once.
+- board-2.bin reproducibility: bdencoder version pinned in the aport; the
+  byte-compare lives in the CI evidence step, not as a local gate.
+- Termux host can never validate the USB-net path itself; USB-network tests
+  run from the Linux host only.
+- One-shot trade-off accepted explicitly: slower feedback per change, but
+  each run yields maximal evidence; gates degrade to "builds + evidence
+  collected + on-device test list".
