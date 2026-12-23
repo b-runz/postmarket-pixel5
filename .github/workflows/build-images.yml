@@ -17,6 +17,9 @@ name: Build Pixel 5 images
 # group - can therefore never cost a kernel rebuild; e.g. a firmware
 # subpackage or deviceinfo edit rebuilds only the fast packages. Weekly
 # epoch rotation and bumping pkgrel on aport changes work as before.
+# Entries are banked even when the BUILD ITSELF fails (run 51384679221 lost
+# a ~2 h kernel build to a transient DNS error in a later stage because
+# actions/cache only saves on success) - see the pack + failure-save steps.
 #
 # Trigger manually (Actions -> "Build Pixel 5 images" -> Run workflow) or by
 # pushing a v* tag. Required repository secret: AVB_KEY (the AVB RSA-2048
@@ -241,7 +244,13 @@ jobs:
         run: scripts/build-and-flash.sh
 
       - name: Pack package caches for the next run
-        if: success()
+        # NOT success()-gated (run 51384679221: the stage-5 install died on a
+        # transient DNS error AFTER the ~2 h kernel build, and a success-only
+        # pack step threw that build away with the ephemeral runner). find-
+        # based copies so a package missing from a PARTIAL build cannot fail
+        # the step (an unmatched glob under set -e would: the literal pattern
+        # reaches cp). The failure-only save steps below bank what was packed.
+        if: '!cancelled()'
         run: |
           set -eu
           # Each actions/cache step's post-job hook archives its declared path
@@ -250,9 +259,10 @@ jobs:
           # else pmbootstrap built locally (firmware + device subpackages).
           rm -rf pkgs-cache/kernel pkgs-cache/fwdev
           mkdir -p pkgs-cache/kernel pkgs-cache/fwdev
-          sudo cp /mnt/pmos-work/packages/*/aarch64/linux-google-redfin-*.apk pkgs-cache/kernel/
+          find /mnt/pmos-work/packages -name 'linux-google-redfin-*.apk' \
+            -exec sudo cp -f {} pkgs-cache/kernel/ \;
           find /mnt/pmos-work/packages -name '*.apk' \
-            ! -name 'linux-google-redfin-*' \
+            ! -name 'linux-google-redfin-*.apk' \
             -exec sudo cp -f {} pkgs-cache/fwdev/ \;
           # Third entry: the abuild signing key itself, so the NEXT run's
           # restored APKs verify against it (see the restore step above).
@@ -263,6 +273,45 @@ jobs:
           fi
           sudo chown -R "$(id -un):$(id -gn)" pkgs-cache
           find pkgs-cache -type f -exec ls -lh {} +
+
+      # Failed-run insurance: actions/cache@v4 saves ONLY via its post hook,
+      # which is post-if: success() - a failed job persists nothing (confirmed
+      # by run 51384679221). These explicit saves run on failure() only (the
+      # post hook covers success), with the same paths/keys as the restore
+      # steps, so a failed run still banks its built APKs + signing key and
+      # the next dispatch is a cache HIT (~15 min) instead of a full rebuild.
+      # continue-on-error: a key already filled by an earlier run, or a
+      # cache-service hiccup, must not mask the original failure - this is
+      # best-effort insurance, and on success the post hook does the saving.
+      - name: Save kernel package cache (failed-run insurance)
+        if: failure()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: pkgs-cache/kernel
+          key: >-
+            redfin-kernel-v2-${{ runner.os }}-w${{ env.PKGS_EPOCH }}-${{
+            hashFiles('apkbuilds/device/testing/linux-google-redfin/**') }}
+
+      - name: Save firmware/device package cache (failed-run insurance)
+        if: failure()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: pkgs-cache/fwdev
+          key: >-
+            redfin-fwdev-v2-${{ runner.os }}-w${{ env.PKGS_EPOCH }}-${{
+            hashFiles('apkbuilds/device/testing/firmware-google-redfin/**',
+            'apkbuilds/device/testing/device-google-redfin/**') }}
+
+      - name: Save abuild signing key cache (failed-run insurance)
+        if: failure()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: pkgs-cache/key
+          key: >-
+            redfin-abuild-key-v1-${{ runner.os }}
 
       - name: Collect firmware/device evidence (non-fatal)
         # plan/serial.md phase 1+2 packaging evidence, collected post-build so

@@ -91,6 +91,34 @@ cd "$REPO"
 log() { printf '[build-and-flash %s] %s\n' "$(date -Is)" "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
 
+# Retry a whole command on transient failure. run 51384679221 died in the
+# install stage on "apk: DNS: transient error" (a GitHub-hosted-runner DNS
+# blip during a package download) AFTER the ~2 h kernel build. Retrying the
+# WHOLE command is safe for the resumable stages: pmbootstrap skips
+# already-installed packages and never redoes built APKs, so a retry costs
+# only the unfinished part. NOT used for the build stage: its failure modes
+# are deterministic compile errors (a retry would burn hours and the 360-min
+# job timeout - a timed-out job is 'cancelled', so no package cache is
+# banked at all, unlike a plain failure).
+retry() {
+    local attempts=$1 delay=$2 rc=0 i=1
+    shift 2
+    while :; do
+        rc=0
+        "$@" || rc=$?
+        if [ "$rc" -eq 0 ]; then
+            return 0
+        fi
+        if [ "$i" -ge "$attempts" ]; then
+            log "command failed (exit $rc) after $attempts attempt(s): $*"
+            return "$rc"
+        fi
+        log "command failed (attempt $i/$attempts, exit $rc) - retrying in ${delay}s: $*"
+        sleep "$delay"
+        i=$((i + 1))
+    done
+}
+
 # --- environment -----------------------------------------------------------
 # This tree's aports (apkbuilds/) has no git remote of its own, so pmbootstrap
 # cannot derive channels.cfg from a remote: point it at the committed file.
@@ -432,7 +460,13 @@ stage_build() {
 # --- stage 5: install --------------------------------------------------------
 stage_install() {
     log "== stage 5/9: pmbootstrap install =="
-    pmb install --password "$PASS"
+    # 3 attempts, 20 s apart: this is the flow's biggest network phase
+    # (native-chroot + device-chroot package installs from the Alpine edge
+    # mirrors); run 51384679221 died here on a transient DNS error after the
+    # kernel build. install is resumable - a retry redoes only what is
+    # missing (apk skips installed packages; the boot-set/image steps
+    # regenerate cleanly over a partial rootfs chroot).
+    retry 3 20 pmb install --password "$PASS"
 }
 
 # --- stage 6: AVB signing ----------------------------------------------------
