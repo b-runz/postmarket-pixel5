@@ -285,6 +285,20 @@ up an IP interface; EFS persists across reboots.
 
 ---
 
+## Incident log
+
+- 2026-12-23: first phase-1 dispatch failed in dependency resolution with
+  `ERROR: Key provides specified twice in block` (ocaml-compiler-libs). Root
+  cause: pmbootstrap 3.13.0's APKINDEX parser rejects repeated keys, but the
+  apk format allows multiple `p:` lines and Alpine edge community currently
+  ships ocaml-compiler-libs with two `p:` groups. Only cache-hit runs hit the
+  code path (packages_get_locally_built_apks -> full index parse), which is why
+  master's cache-miss run succeeded the same morning. Fixed by patching
+  from_apkindex_block to merge repeated provides/depends (workflow step "Patch
+  pmbootstrap APKINDEX parser", marker `merged-by-redfin-ci`; drop when a
+  pmbootstrap release carries the fix). Consequence: the workflow edit flips
+  this run's cache key, so it is a full rebuild (~1.2 h) instead of minutes.
+
 ## Risks / open items
 
 - ACM gadget reconfigure at boot may race the initfs gadget setup → under

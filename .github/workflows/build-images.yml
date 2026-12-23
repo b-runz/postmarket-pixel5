@@ -72,6 +72,43 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           pmbootstrap --version
 
+      - name: Patch pmbootstrap APKINDEX parser (legal multi-provides entries)
+        # pmbootstrap 3.13.0's pmb/core/apk_package.py rejects ANY repeated key
+        # in an APKINDEX block, but the apk format legitimately allows multiple
+        # p:/D: lines. Alpine edge community currently ships ocaml-compiler-libs
+        # with two p: groups (ocaml4-impl:* + ocaml4-intf:*), so every run that
+        # restores a non-empty package cache dies with
+        # "ERROR: Key provides specified twice in block" during dependency
+        # resolution (cache-miss runs dodge the code path and still succeed).
+        # Merge repeats of list-valued keys instead of raising. Drop this step
+        # once a pmbootstrap release carries the fix upstream.
+        run: |
+          set -eu
+          sp=$(ls -d "$(pipx environment --value PIPX_LOCAL_VENVS)"/pmbootstrap/lib/python3.*/site-packages)
+          f="$sp/pmb/core/apk_package.py"
+          python3 - "$f" <<'PYEOF'
+          import sys
+          path = sys.argv[1]
+          src = open(path).read()
+          if "merged-by-redfin-ci" in src:
+              print("patch already applied")
+              sys.exit(0)
+          old = ("            if key in ret:\n"
+                 "                raise RuntimeError(f\"Key {key} specified twice in block: {ret}\")\n")
+          new = ("            if key in ret and key in (\"provides\", \"depends\"):\n"
+                 "                # merged-by-redfin-ci: APKINDEX may repeat p:/D: lines (legal\n"
+                 "                # multi-provides packages); merge instead of rejecting.\n"
+                 "                ret[key] = ret[key] + \" \" + line[2:]\n"
+                 "                continue\n"
+                 "            if key in ret:\n"
+                 "                raise RuntimeError(f\"Key {key} specified twice in block: {ret}\")\n")
+          if old not in src:
+              sys.exit("ERROR: expected pattern not found in " + path + "; pmbootstrap layout changed?")
+          open(path, "w").write(src.replace(old, new, 1))
+          print("patched", path)
+          PYEOF
+          grep -n "merged-by-redfin-ci" "$f"
+
       - name: Install avbtool (AOSP external/avb)
         run: |
           # avbtool 1.3.0 from AOSP main: supports add_hash_footer /
