@@ -5,6 +5,13 @@ name: Build Pixel 5 images
 # resulting images as a workflow artifact. No device, no kernel checkout, no
 # secrets in git.
 #
+# Fast reruns: the built packages ($WORK/packages) are persisted in an
+# actions/cache keyed on the kernel/firmware/channels inputs. When those are
+# untouched (e.g. a deviceinfo tweak), the cache restores and pmbootstrap
+# finds the kernel APK up-to-date and skips the ~2.5 h kernel build; only the
+# changed aport (device-*) is rebuilt. Bumping pkgrel on any change forces
+# that package's rebuild even if its inputs are not in the cache key.
+#
 # Trigger manually (Actions -> "Build Pixel 5 images" -> Run workflow) or by
 # pushing a v* tag. Required repository secret: AVB_KEY (the AVB RSA-2048
 # private key in PEM format; passed to scripts/avb-sign.sh via $AVB_KEY).
@@ -100,11 +107,53 @@ jobs:
             configs/pmbootstrap.cfg > "$RUNNER_TEMP/pmbootstrap-ci.cfg"
           echo "PMB_CONFIG=$RUNNER_TEMP/pmbootstrap-ci.cfg" >> "$GITHUB_ENV"
 
+      - name: Compute package-cache epoch (weekly rotation)
+        # Cached APKS were linked against Alpine edge as of their build date.
+        # Rotating the key weekly bounds how stale a restored kernel APK can
+        # get relative to moving edge libraries. Strict key only (no loose
+        # restore-keys): a partial hit would mix a cached kernel APK with
+        # freshly rebuilt companions inconsistently.
+        run: echo "PKGS_EPOCH=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+
+      - name: Restore prebuilt package cache (skips unchanged kernel rebuild)
+        uses: actions/cache@v4
+        with:
+          path: packages-cache.tar.gz
+          key: >-
+            redfin-pkgs-v1-${{ runner.os }}-w${{ env.PKGS_EPOCH }}-${{
+            hashFiles('apkbuilds/device/testing/linux-google-redfin/**',
+            'apkbuilds/device/testing/firmware-google-redfin/APKBUILD',
+            'configs/channels.cfg', 'configs/pmbootstrap.cfg',
+            '.github/workflows/build-images.yml',
+            'scripts/build-and-flash.sh') }}
+
+      - name: Unpack package cache into pmbootstrap work dir
+        run: |
+          if [ -f packages-cache.tar.gz ]; then
+            sudo tar -xzf packages-cache.tar.gz -C /mnt/pmos-work
+            sudo chown -R "$(id -un):$(id -gn)" /mnt/pmos-work/packages
+            echo "Package cache restored - pmbootstrap will skip every package"
+            echo "whose APK version is already in /mnt/pmos-work/packages."
+            ls -1 /mnt/pmos-work/packages/*/aarch64/*.apk 2>/dev/null | head
+          else
+            echo "No package cache (key miss) - full build expected (~2.5 h kernel)."
+          fi
+
       - name: Build kernel and images, AVB-sign boot set
         env:
           IMAGES_ONLY: '1'
           MODE: clean
         run: scripts/build-and-flash.sh
+
+      - name: Pack package cache for the next run
+        if: success()
+        run: |
+          # Saved by the actions/cache step above (its post-job hook archives
+          # packages-cache.tar.gz from the workspace).
+          sudo tar -czf "$GITHUB_WORKSPACE/packages-cache.tar.gz" \
+            -C /mnt/pmos-work packages
+          sudo chown "$(id -un):$(id -gn)" "$GITHUB_WORKSPACE/packages-cache.tar.gz"
+          ls -lh "$GITHUB_WORKSPACE/packages-cache.tar.gz"
 
       - name: Collect images for artifact
         if: success()
