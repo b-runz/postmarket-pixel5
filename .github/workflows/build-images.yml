@@ -12,7 +12,11 @@ name: Build Pixel 5 images
 # pmbootstrap generates its local signing key only when
 # $WORK/config_abuild/abuild.conf is absent (pmb/build/init.py), i.e. a NEW
 # key every fresh runner, which made previously cached APKs UNTRUSTED at
-# abuild's index stage (runs 51381377270/51383278575). Editing anything
+# abuild's index stage (runs 51381377270/51383278575). The restore step also
+# copies the local PUB key into config_apk_keys (the chroot's /etc/apk/keys):
+# pmbootstrap only does that cp on its generate-fresh-key path, so with a
+# restored abuild.conf the index stage rejected every APK "UNTRUSTED
+# signature" (run 51455719145) until the pub key was restored alongside. Editing anything
 # outside a tree - configs, this workflow, scripts, or the other artifact
 # group - can therefore never cost a kernel rebuild; e.g. a firmware
 # subpackage or deviceinfo edit rebuilds only the fast packages. Weekly
@@ -218,6 +222,23 @@ jobs:
             sudo mkdir -p /mnt/pmos-work/config_abuild
             sudo cp -a pkgs-cache/key/. /mnt/pmos-work/config_abuild/
             echo "Restored abuild signing key cache"
+            # ...but the LOCAL PUB KEY must also land in the chroot's
+            # /etc/apk/keys (= bind of $WORK/config_apk_keys), the trust
+            # store abuild's index stage verifies against. pmbootstrap only
+            # does that cp on its generate-fresh-key path (abuild-keygen +
+            # "cp mnt/pmbootstrap/abuild-config/<key>.rsa.pub /etc/apk/keys/",
+            # run 51412896150 log); with a restored abuild.conf that path is
+            # skipped and EVERY apk (restored + freshly built) dies "UNTRUSTED
+            # signature" at "Updating the repository index" (run 51455719145).
+            # Copy it here instead; config_apk_keys is only mkdir -p'd +
+            # topped up with the Alpine keys by pmbootstrap, never wiped.
+            for pub in /mnt/pmos-work/config_abuild/*.rsa.pub; do
+              [ -f "$pub" ] || continue
+              sudo mkdir -p /mnt/pmos-work/config_apk_keys
+              sudo cp -f "$pub" /mnt/pmos-work/config_apk_keys/
+              sudo chmod 644 "/mnt/pmos-work/config_apk_keys/$(basename "$pub")"
+              echo "Restored local abuild pub key: $(basename "$pub")"
+            done
           fi
           for d in pkgs-cache/kernel pkgs-cache/fwdev; do
             if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
