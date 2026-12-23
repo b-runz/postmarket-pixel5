@@ -5,13 +5,18 @@ name: Build Pixel 5 images
 # resulting images as a workflow artifact. No device, no kernel checkout, no
 # secrets in git.
 #
-# Fast reruns: built packages are persisted in TWO per-artifact actions/cache
-# entries (v2): a kernel entry (keyed on linux-google-redfin/** alone) and a
-# firmware/device entry (keyed on those aport trees). Editing anything outside
-# a tree - configs, this workflow, scripts, or the other artifact group - can
-# therefore never cost a kernel rebuild; e.g. a firmware subpackage or
-# deviceinfo edit rebuilds only the fast packages. Weekly epoch rotation and
-# bumping pkgrel on aport changes work as before.
+# Fast reruns: built packages are persisted in THREE actions/cache entries:
+# a kernel entry (keyed on linux-google-redfin/** alone), a firmware/device
+# entry (keyed on those aport trees), and the abuild signing-key dir (fixed
+# key) so locally built APKs stay verifiable across ephemeral runners --
+# pmbootstrap generates its local signing key only when
+# $WORK/config_abuild/abuild.conf is absent (pmb/build/init.py), i.e. a NEW
+# key every fresh runner, which made previously cached APKs UNTRUSTED at
+# abuild's index stage (runs 51381377270/51383278575). Editing anything
+# outside a tree - configs, this workflow, scripts, or the other artifact
+# group - can therefore never cost a kernel rebuild; e.g. a firmware
+# subpackage or deviceinfo edit rebuilds only the fast packages. Weekly
+# epoch rotation and bumping pkgrel on aport changes work as before.
 #
 # Trigger manually (Actions -> "Build Pixel 5 images" -> Run workflow) or by
 # pushing a v* tag. Required repository secret: AVB_KEY (the AVB RSA-2048
@@ -178,10 +183,28 @@ jobs:
             hashFiles('apkbuilds/device/testing/firmware-google-redfin/**',
             'apkbuilds/device/testing/device-google-redfin/**') }}
 
+      - name: Restore abuild signing key cache
+        # Fixed key (no weekly epoch): rotating means bumping the string.
+        # Local-repo signing key only -- NOT the AVB key (AVB_KEY secret).
+        uses: actions/cache@v4
+        with:
+          path: pkgs-cache/key
+          key: >-
+            redfin-abuild-key-v1-${{ runner.os }}
+
       - name: Unpack package caches into pmbootstrap work dir
         run: |
           set -eu
           restored=0
+          # Signing key first: pmb's build init checks for
+          # $WORK/config_abuild/abuild.conf and only generates a fresh key
+          # when it is missing -- restoring here makes the generated-key
+          # path a no-op and keeps cached APK signatures verifiable.
+          if [ -d pkgs-cache/key ] && [ -n "$(ls -A pkgs-cache/key 2>/dev/null)" ]; then
+            sudo mkdir -p /mnt/pmos-work/config_abuild
+            sudo cp -a pkgs-cache/key/. /mnt/pmos-work/config_abuild/
+            echo "Restored abuild signing key cache"
+          fi
           for d in pkgs-cache/kernel pkgs-cache/fwdev; do
             if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
               sudo mkdir -p /mnt/pmos-work/packages/edge/aarch64
@@ -202,7 +225,8 @@ jobs:
           pmos_uid="$(sed -n 's/^pmos:[^:]*:\([0-9]*\):.*/\1/p' \
             /mnt/pmos-work/chroot_native/etc/passwd 2>/dev/null || true)"
           [ -n "$pmos_uid" ] || pmos_uid=12345
-          sudo chown -R "$pmos_uid:$pmos_uid" /mnt/pmos-work/packages || true
+          sudo chown -R "$pmos_uid:$pmos_uid" /mnt/pmos-work/packages \
+            /mnt/pmos-work/config_abuild 2>/dev/null || true
           if [ "$restored" -gt 0 ]; then
             echo "$restored cache entr(ies) restored - pmbootstrap skips every"
             echo "package whose APK version is already present (kernel included)."
@@ -230,6 +254,13 @@ jobs:
           find /mnt/pmos-work/packages -name '*.apk' \
             ! -name 'linux-google-redfin-*' \
             -exec sudo cp -f {} pkgs-cache/fwdev/ \;
+          # Third entry: the abuild signing key itself, so the NEXT run's
+          # restored APKs verify against it (see the restore step above).
+          if [ -d /mnt/pmos-work/config_abuild ]; then
+            rm -rf pkgs-cache/key
+            mkdir -p pkgs-cache/key
+            sudo cp -a /mnt/pmos-work/config_abuild/. pkgs-cache/key/
+          fi
           sudo chown -R "$(id -un):$(id -gn)" pkgs-cache
           find pkgs-cache -type f -exec ls -lh {} +
 
