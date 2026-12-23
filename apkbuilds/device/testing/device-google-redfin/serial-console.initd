@@ -1,0 +1,10 @@
+#!/sbin/openrc-run
+# USB CDC-ACM serial console for Google Pixel 5 (redfin).
+# See serial-console.sh / plan/serial.md (phase 1): the service adds the ACM
+# function to the initfs-composed USB gadget (keeping rndis.usb0) and provides
+# a login shell on ttyGS0 at 115200 baud. The script blocks on agetty, so it
+# must run in the background under openrc.
+description="USB CDC-ACM serial console (ttyGS0)"
+command="/usr/lib/device-google-redfin/serial-console.sh"
+command_background="yes"
+pidfile="/run/serial-console.pid"

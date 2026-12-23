@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=11
+pkgrel=12
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -38,6 +38,8 @@ source="
 	modules-load-venus.conf
 	pmos-default-route.start
 	pmos-time-sync.start
+	serial-console.initd
+	serial-console.sh
 	unudhcpd-usb0.conf
 "
 
@@ -82,6 +84,14 @@ package() {
 
 	# --- usr/share/mkinitfs/modules/00-device-google-redfin.modules ---
 	install -Dm644 "$srcdir"/modules-initfs "$pkgdir"/usr/share/mkinitfs/modules/00-device-google-redfin.modules
+
+	# --- usr/lib/device-google-redfin/serial-console.sh (CDC-ACM helper) ---
+	install -Dm755 "$srcdir"/serial-console.sh "$pkgdir"/usr/lib/device-google-redfin/serial-console.sh
+
+	# --- etc/init.d/serial-console + runlevels/boot/serial-console ---
+	install -Dm755 "$srcdir"/serial-console.initd "$pkgdir"/etc/init.d/serial-console
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/serial-console "$pkgdir"/etc/runlevels/boot/serial-console
 }
 
 sha512sums="
@@ -93,5 +103,7 @@ d27926153f9e2d76c0c88646b91217d916dab70da8bf8971b94326aea4b5beec0bf07378e072a019
 55a07689f603b3ea2cb63d587aa1d8f45915e1c12f1d85f48dd46b7df36130adee763602352370ceb8f8e6aa88c0f72d8352519ca2890a0cd288640edea2297e  modules-load-venus.conf
 0ea8687aaea71f55df152b042e005fc3d00290ce6af6c1266241b54f0babe8122c2008171079af2c8506c82bcb5819761d291f83657956f81f49151e6acd3ac9  pmos-default-route.start
 49315ca49d15509e1abce6af2cf522b833855a1b53901a254726c90aa65815f54407fdef4148803c789a8e4270d1da8276fa2aaa9401bd878775fe915b684c7e  pmos-time-sync.start
+ee9f02277b71998323414847d85ae03c1d2de1c710a3d86f9dddc1ab6c34e3ff13da46611d34b80691d61e32646d2398fedfa38e9e120ed0eb43cf1e742c9eb3  serial-console.initd
+aeb7e17dcfc911217f560e1fa12dd913c3a17d0abc73c46aff70036f77eebd543664fe23b0b2006ec070abd031f8e6eb19a9f2e7b44fb022458a1349e508158b  serial-console.sh
 8df9cc1b30dabffea5f7617aa44962b9e932bb416e6e0a40f708eab86e7c6ea9c0f6e1d71c5ea15886b59e42a5f7cfa29f87c5d85eef957db21c3fa9837867af  unudhcpd-usb0.conf
 "

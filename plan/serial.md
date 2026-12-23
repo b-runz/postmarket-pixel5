@@ -1,6 +1,9 @@
 # serial.md — spec: USB serial console (A) + Wi-Fi/SSH (D), modem follow-up
 
-Status: SPEC ONLY — no code yet. Covers the two access paths for the redfin pmOS
+Status: phases 2–3 SPEC ONLY; phase 1 implemented on branch `ser` (target side:
+`device-google-redfin` pkgrel 12 with the serial-console service, host side:
+`../fastboot` `ser` wrapper + `scripts/serial_console.py`), pending one CI run
+and the on-device test list. Covers the two access paths for the redfin pmOS
 image plus the pm-convention plan for modem bring-up.
 
 ## Build & iteration strategy (read first)
@@ -113,6 +116,17 @@ CI evidence step (added to the workflow, non-fatal, runs after build): dump
 the built device package contents (`tar tzf`/apk info) so the artifact review
 confirms the services are installed — zero extra runs spent discovering a
 packaging miss.
+
+IMPLEMENTATION NOTE (deviation): the package-cache key hashes
+`.github/workflows/build-images.yml` itself, so ADDING the evidence step to the
+workflow would flip phase 1 from the planned cache-hit (minutes) to a full
+~2.5 h kernel rebuild — self-defeating. Decision: phase 1 dispatches WITHOUT
+the workflow edit; packaging-miss evidence is collected afterwards locally
+(`gh api`/artifact inspection, and the on-device test list below shows a
+missing service immediately). The workflow evidence step stays deferred until
+a phase that edits the workflow anyway (phase 2 firmware APKBUILD already
+costs a cache miss); when added, it should dump the device-package APK contents
+as originally specified.
 
 ### 1.2 Host side (`../fastboot` repo, new `ser` wrapper)
 
