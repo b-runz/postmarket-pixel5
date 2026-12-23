@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=10
+pkgrel=11
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -44,7 +44,7 @@ source="
 package() {
 	mkdir -p "$pkgdir"
 
-	# --- etc/conf.d/unudhcpd.usb0 (device IP of the USB NCM link) ---
+	# --- etc/conf.d/unudhcpd.usb0 (device IP of the USB RNDIS link) ---
 	install -Dm644 "$srcdir"/unudhcpd-usb0.conf "$pkgdir"/etc/conf.d/unudhcpd.usb0
 
 	# --- etc/init.d/unudhcpd.usb0 (symlink -> /etc/init.d/unudhcpd) ---

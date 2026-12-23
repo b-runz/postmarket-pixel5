@@ -12,6 +12,12 @@ deviceinfo_arch="aarch64"
 
 # Device related
 deviceinfo_chassis="handset"
+
+# USB networking: use the RNDIS function instead of the default NCM.
+# pmbootstrap's initfs binds this configfs function into the usb0 gadget,
+# so the phone boots straight into an ethernet-over-USB link named usb0,
+# which unudhcpd (172.16.42.1, boot runlevel) then serves DHCP on.
+deviceinfo_usb_network_function="rndis.usb0"
 # The initramfs must be a legacy lz4 ramdisk (magic 02214c18) for the redfin ABL
 deviceinfo_initfs_compression="lz4"
 
