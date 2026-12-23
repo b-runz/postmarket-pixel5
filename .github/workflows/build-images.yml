@@ -191,7 +191,18 @@ jobs:
               ls -lh "$d"
             fi
           done
-          sudo chown -R "$(id -un):$(id -gn)" /mnt/pmos-work/packages || true
+          # Ownership matters here: abuild runs INSIDE the native chroot as
+          # user "pmos" (uid/gid = pmb.config.chroot_uid_user = 12345), and
+          # /home/pmos/packages is a symlink into this very tree. Leaving it
+          # runner-owned made abuild's first apk write fail with EACCES
+          # (run 51381377270 - the first kernel-cache-HIT run to expose it;
+          # cache-miss runs never pre-create the tree, so pmos owns it).
+          # Workflow/cfg/scripts are deliberately outside every cache key,
+          # so this edit does NOT invalidate the restored entries.
+          pmos_uid="$(sed -n 's/^pmos:[^:]*:\([0-9]*\):.*/\1/p' \
+            /mnt/pmos-work/chroot_native/etc/passwd 2>/dev/null || true)"
+          [ -n "$pmos_uid" ] || pmos_uid=12345
+          sudo chown -R "$pmos_uid:$pmos_uid" /mnt/pmos-work/packages || true
           if [ "$restored" -gt 0 ]; then
             echo "$restored cache entr(ies) restored - pmbootstrap skips every"
             echo "package whose APK version is already present (kernel included)."

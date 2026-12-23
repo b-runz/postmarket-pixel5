@@ -300,6 +300,18 @@ up an IP interface; EFS persists across reboots.
 
 ## Incident log
 
+- 2026-12-23 (evening, CI): **first kernel-cache-HIT run died in packaging**
+  (`Couldn't build firmware-google-redfin-1-r3.apk`: abuild "can't create
+  .../packages/pmos/aarch64/*.apk: Permission denied"). Root cause: the v2
+  cache-unpack step pre-created /mnt/pmos-work/packages via sudo and chowned
+  it to the RUNNER user, but abuild runs in the native chroot as "pmos"
+  (uid 12345 = pmb.config.chroot_uid_user) through the /home/pmos/packages
+  symlink into that tree. Cache-miss runs never hit this (tree freshly
+  created by pmos); the empty-start v2 run masked it. Fix: resolve the
+  chroot's pmos uid at unpack time (fallback 12345) and chown accordingly.
+  Workflow files are outside every cache key, so the restored entries
+  survive. Re-dispatched after the pkgrel-14 device fix.
+
 - 2026-12-23 (afternoon): **phase-1 on-device test FAILED — gadget bulk data
   path wedged after the rootfs serial-console reconfiguration.** First flash
   of the phase-1+2 image (CI run 51302271699, master@82992d5) onto slot b:
