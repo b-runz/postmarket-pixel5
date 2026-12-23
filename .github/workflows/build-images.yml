@@ -222,6 +222,30 @@ jobs:
           sudo chown -R "$(id -un):$(id -gn)" pkgs-cache
           find pkgs-cache -type f -exec ls -lh {} +
 
+      - name: Collect firmware/device evidence (non-fatal)
+        # plan/serial.md phase 1+2 packaging evidence, collected post-build so
+        # a miss is visible in the run log without extra CI cycles. Never fails
+        # the run (exit 0 at the end).
+        run: |
+          set +e
+          echo "== built local packages =="
+          ls -lh /mnt/pmos-work/packages/*/aarch64/*.apk 2>/dev/null
+          echo "== sha256 =="
+          sha256sum /mnt/pmos-work/packages/*/aarch64/*.apk 2>/dev/null
+          echo "== firmware-google-redfin-wlan installed files =="
+          for f in /mnt/pmos-work/packages/*/aarch64/firmware-google-redfin-wlan-*.apk; do
+            [ -f "$f" ] || continue
+            tar -tf "$f" 2>/dev/null | grep "lib/firmware"
+            tar -xOf "$f" lib/firmware/ath10k/WCN3990/hw1.0/board-2.bin 2>/dev/null > /tmp/b2.bin \
+              && sha256sum /tmp/b2.bin
+          done
+          echo "== device-google-redfin services/runlevels =="
+          for f in /mnt/pmos-work/packages/*/aarch64/device-google-redfin-*.apk; do
+            [ -f "$f" ] || continue
+            tar -tf "$f" 2>/dev/null | grep -E "init.d|runlevels|local.d"
+          done
+          exit 0
+
       - name: Collect images for artifact
         if: success()
         env:
