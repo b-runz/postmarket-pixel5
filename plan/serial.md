@@ -36,13 +36,17 @@ Iteration is asymmetric, so the work is split accordingly:
     CI pass condition for a phase, and treat test failures as diagnose-then-
     fix-in-next-single-run.
 
-Cache-key consequence to plan around: the package cache key includes
-`linux-google-redfin/**` AND `firmware-google-redfin/APKBUILD`. Phase 2 edits
-the firmware APKBUILD (new `-wlan` subpackage) → cache miss → one full kernel
-rebuild. That cost is unavoidable once per phase; it is exactly why phase 2
-must be one commit / one dispatch containing EVERYTHING (firmware + device dep
-bump + any stack config), never a sequence of half-phases. Phase 1 touches only
-the device aport (not in the key) → cache-hit run, minutes.
+Cache-key situation (updated 2026-12-23, cache scheme v2): packages are now
+cached in TWO per-artifact entries — a kernel entry keyed ONLY on
+`linux-google-redfin/**`, and an fwdev entry keyed on the firmware+device aport
+trees (workflow/cfg/scripts deliberately out of every key; manual v2→v3 bump
+for deliberate global invalidation). Phase 2's firmware APKBUILD edit therefore
+NO LONGER forces a kernel rebuild — it misses only the fast fwdev entry. The
+one-commit/one-dispatch discipline stays (it bounds diagnosis loops), but the
+"cache miss ⇒ 2.5 h" tax that motivated it is gone. Phase 1's own busting cost
+was the pmbootstrap-parser workflow patch (incident log below); after that run
+succeeds, further device/firmware-only edits are cache hits except the first
+run under the new v2 keys (empty start).
 
 ---
 
@@ -165,10 +169,11 @@ the phase-1 image.
 Goal: phone associates to home Wi-Fi on boot; Termux reaches it over plain
 TCP/IP (`ssh`), no USB involved. Termux's normal network stack works.
 
-This phase is THE one-shot: firmware APKBUILD change ⇒ cache-key change ⇒
-full kernel rebuild anyway, so everything below lands in one commit/dispatch:
-firmware subpackage, device-package dependency bump, stack config, evidence
-steps.
+(Under cache scheme v2 a firmware APKBUILD edit no longer forces a kernel
+rebuild — see "Cache-key situation" above. Keep phase 2 as one
+commit/dispatch anyway to bound diagnosis loops.) Everything below lands in
+one commit/dispatch: firmware subpackage, device-package dependency bump,
+stack config, evidence steps.
 
 ### 2.1 Firmware (this repo, `firmware-google-redfin`) — big bins, built on GH
 
@@ -278,8 +283,8 @@ firmware + EFS packed into an initramfs cpio (`firmware.sh`), manual
   pmaports qcom devices (e.g. sdm845-family) wire ModemManager, then mirror
   that. Resolvable locally (reading pmaports via `gh`/git), no CI needed.
 
-Phase 3 also rides as one single commit/dispatch (firmware APKBUILD change ⇒
-cache miss ⇒ full rebuild anyway). Phase 3 test (when implemented):
+Phase 3 rides as one single commit/dispatch (discipline, not cache cost —
+v2 caching spares the kernel for firmware-only edits). Phase 3 test (when implemented):
 ModemManager reports the modem, SIM registration succeeds, a data call brings
 up an IP interface; EFS persists across reboots.
 

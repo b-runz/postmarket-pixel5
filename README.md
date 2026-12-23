@@ -252,14 +252,24 @@ writes it to a mode-600 temp file and passes its path via the `AVB_KEY` env
 var to `scripts/build-and-flash.sh` / `scripts/avb-sign.sh`; it is never
 committed or printed. To rotate the key, replace the secret and rebuild.
 
-### Fast reruns (package cache)
+### Fast reruns (per-artifact package cache)
 
-The built packages (`$WORK/packages`, including the ~2.5 h kernel APK) are
-persisted in an `actions/cache` entry keyed on a hash of the kernel/firmware
-APKBUILDs, `configs/channels.cfg`, `configs/pmbootstrap.cfg`, the workflow and
-`scripts/build-and-flash.sh` (rotated weekly). When those inputs are untouched,
-the next run restores the cache and pmbootstrap finds the kernel package
-up-to-date — only changed aports are rebuilt, so e.g. a `deviceinfo` tweak
-completes in minutes instead of hours. Bump the package's `pkgrel` whenever
-you change an aport so its APK version changes and pmbootstrap actually
-rebuilds it; edit the cache-key inputs themselves and the full build reruns.
+Built packages are persisted in **two separate** `actions/cache` entries (weekly
+rotation): a *kernel* entry keyed on `apkbuilds/device/testing/linux-google-redfin/**`
+alone (that APKBUILD pins source tarball + sha512sum + kconfig), and an *fwdev*
+entry keyed on the firmware and device aport trees. Consequences:
+
+- editing anything outside a tree — `configs/*.cfg`, the workflow itself,
+  `scripts/build-and-flash.sh`, or the other artifact group — never costs a
+  kernel rebuild; e.g. a firmware subpackage or `deviceinfo` edit rebuilds only
+  the fast packages (minutes);
+- the kernel rebuilds only when kernel inputs change, or after the Monday UTC
+  epoch rollover (deliberate staleness bound for edge-linked APKs);
+- partial hits are normal: a missed fwdev entry coexists with a hit kernel
+  entry.
+
+Bump the package's `pkgrel` whenever you change an aport so its APK version
+changes and pmbootstrap actually rebuilds it. For genuine global invalidation
+(Alpine channel switch, pmbootstrap major bump, build-script semantics change),
+bump the cache-key namespace `v2` → `v3` in both keys of
+`.github/workflows/build-images.yml` by hand.

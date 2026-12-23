@@ -5,12 +5,13 @@ name: Build Pixel 5 images
 # resulting images as a workflow artifact. No device, no kernel checkout, no
 # secrets in git.
 #
-# Fast reruns: the built packages ($WORK/packages) are persisted in an
-# actions/cache keyed on the kernel/firmware/channels inputs. When those are
-# untouched (e.g. a deviceinfo tweak), the cache restores and pmbootstrap
-# finds the kernel APK up-to-date and skips the ~2.5 h kernel build; only the
-# changed aport (device-*) is rebuilt. Bumping pkgrel on any change forces
-# that package's rebuild even if its inputs are not in the cache key.
+# Fast reruns: built packages are persisted in TWO per-artifact actions/cache
+# entries (v2): a kernel entry (keyed on linux-google-redfin/** alone) and a
+# firmware/device entry (keyed on those aport trees). Editing anything outside
+# a tree - configs, this workflow, scripts, or the other artifact group - can
+# therefore never cost a kernel rebuild; e.g. a firmware subpackage or
+# deviceinfo edit rebuilds only the fast packages. Weekly epoch rotation and
+# bumping pkgrel on aport changes work as before.
 #
 # Trigger manually (Actions -> "Build Pixel 5 images" -> Run workflow) or by
 # pushing a v* tag. Required repository secret: AVB_KEY (the AVB RSA-2048
@@ -152,28 +153,50 @@ jobs:
         # freshly rebuilt companions inconsistently.
         run: echo "PKGS_EPOCH=$(date -u +%G-%V)" >> "$GITHUB_ENV"
 
-      - name: Restore prebuilt package cache (skips unchanged kernel rebuild)
+      # Per-artifact package caches (v2). The kernel entry is keyed ONLY on the
+      # kernel aport (its APKBUILD pins source tarball + sha512sum + kconfig),
+      # so neither configs/*.cfg, nor this workflow, nor scripts, nor edits in
+      # the firmware/device trees can ever invalidate it. The fwdev entry holds
+      # everything else pmbootstrap builds locally (firmware incl. subpackages,
+      # device package). Deliberate global invalidation (Alpine channel switch,
+      # pmbootstrap major bump, build-script semantics change): bump v2 -> v3
+      # in both keys below. Strict keys, no restore-keys, weekly rotation.
+      - name: Restore kernel package cache
         uses: actions/cache@v4
         with:
-          path: packages-cache.tar.gz
+          path: pkgs-cache/kernel
           key: >-
-            redfin-pkgs-v1-${{ runner.os }}-w${{ env.PKGS_EPOCH }}-${{
-            hashFiles('apkbuilds/device/testing/linux-google-redfin/**',
-            'apkbuilds/device/testing/firmware-google-redfin/APKBUILD',
-            'configs/channels.cfg', 'configs/pmbootstrap.cfg',
-            '.github/workflows/build-images.yml',
-            'scripts/build-and-flash.sh') }}
+            redfin-kernel-v2-${{ runner.os }}-w${{ env.PKGS_EPOCH }}-${{
+            hashFiles('apkbuilds/device/testing/linux-google-redfin/**') }}
 
-      - name: Unpack package cache into pmbootstrap work dir
+      - name: Restore firmware/device package cache
+        uses: actions/cache@v4
+        with:
+          path: pkgs-cache/fwdev
+          key: >-
+            redfin-fwdev-v2-${{ runner.os }}-w${{ env.PKGS_EPOCH }}-${{
+            hashFiles('apkbuilds/device/testing/firmware-google-redfin/**',
+            'apkbuilds/device/testing/device-google-redfin/**') }}
+
+      - name: Unpack package caches into pmbootstrap work dir
         run: |
-          if [ -f packages-cache.tar.gz ]; then
-            sudo tar -xzf packages-cache.tar.gz -C /mnt/pmos-work
-            sudo chown -R "$(id -un):$(id -gn)" /mnt/pmos-work/packages
-            echo "Package cache restored - pmbootstrap will skip every package"
-            echo "whose APK version is already in /mnt/pmos-work/packages."
-            ls -1 /mnt/pmos-work/packages/*/aarch64/*.apk 2>/dev/null | head
+          set -eu
+          restored=0
+          for d in pkgs-cache/kernel pkgs-cache/fwdev; do
+            if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
+              sudo mkdir -p /mnt/pmos-work/packages/edge/aarch64
+              sudo cp -f "$d"/*.apk /mnt/pmos-work/packages/edge/aarch64/
+              restored=$((restored + 1))
+              echo "Restored cache entry $d:"
+              ls -lh "$d"
+            fi
+          done
+          sudo chown -R "$(id -un):$(id -gn)" /mnt/pmos-work/packages || true
+          if [ "$restored" -gt 0 ]; then
+            echo "$restored cache entr(ies) restored - pmbootstrap skips every"
+            echo "package whose APK version is already present (kernel included)."
           else
-            echo "No package cache (key miss) - full build expected (~2.5 h kernel)."
+            echo "No package caches (key misses) - full build expected (~2.5 h kernel)."
           fi
 
       - name: Build kernel and images, AVB-sign boot set
@@ -182,15 +205,22 @@ jobs:
           MODE: clean
         run: scripts/build-and-flash.sh
 
-      - name: Pack package cache for the next run
+      - name: Pack package caches for the next run
         if: success()
         run: |
-          # Saved by the actions/cache step above (its post-job hook archives
-          # packages-cache.tar.gz from the workspace).
-          sudo tar -czf "$GITHUB_WORKSPACE/packages-cache.tar.gz" \
-            -C /mnt/pmos-work packages
-          sudo chown "$(id -un):$(id -gn)" "$GITHUB_WORKSPACE/packages-cache.tar.gz"
-          ls -lh "$GITHUB_WORKSPACE/packages-cache.tar.gz"
+          set -eu
+          # Each actions/cache step's post-job hook archives its declared path
+          # from the workspace; sort the freshly built APKs into those dirs.
+          # Kernel entry: linux-google-redfin only. fwdev entry: everything
+          # else pmbootstrap built locally (firmware + device subpackages).
+          rm -rf pkgs-cache/kernel pkgs-cache/fwdev
+          mkdir -p pkgs-cache/kernel pkgs-cache/fwdev
+          sudo cp /mnt/pmos-work/packages/*/aarch64/linux-google-redfin-*.apk pkgs-cache/kernel/
+          find /mnt/pmos-work/packages -name '*.apk' \
+            ! -name 'linux-google-redfin-*' \
+            -exec sudo cp -f {} pkgs-cache/fwdev/ \;
+          sudo chown -R "$(id -un):$(id -gn)" pkgs-cache
+          find pkgs-cache -type f -exec ls -lh {} +
 
       - name: Collect images for artifact
         if: success()
