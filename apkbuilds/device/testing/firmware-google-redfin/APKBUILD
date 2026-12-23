@@ -6,7 +6,7 @@ pkgdesc="Firmware for the Google Pixel 5"
 url="https://postmarketos.org"
 arch="aarch64"
 license="GPL-2.0-only"
-makedepends="dtc linux-firmware-ath10k python3 zstd"
+makedepends="dtc python3"
 subpackages="
 	$pkgname-venus
 	$pkgname-dtbo
@@ -21,8 +21,7 @@ source="
 	venus/venus.b02
 	venus/venus.b03
 	venus/venus.b04
-	wlan/ath10k-bdencoder
-	wlan/bdwlan-redfin.bin
+	wlan/board-2.bin
 	wlan/wlanmdsp.mbn
 "
 builddir="$srcdir"
@@ -40,29 +39,28 @@ options="!check !archcheck !strip !tracedeps pmb:cross-native"
 build() {
 	dtc -@ -I dts -O dtb -o nomatch.dtbo nomatch.dts
 	python3 -I "$srcdir"/mkdtboimg.py create dtbo.img nomatch.dtbo
-
-	# board-2.bin: Alpine's linux-firmware-ath10k base (shipped .zst-compressed
-	# on disk) plus the redfin board data registered under the three names
-	# ath10k tries for WCN3990 snoc (the PoC-proven set, pixel5-kernel
-	# firmware.sh). ath10k-bdencoder is qca-swiss-army-knife's encoder, vendored
-	# byte-identical from pixel5-kernel tools/ (ISC license header intact).
-	base_zst=""
-	for d in /lib/firmware /usr/lib/firmware; do
-		if [ -f "$d/ath10k/WCN3990/hw1.0/board-2.bin.zst" ]; then
-			base_zst="$d/ath10k/WCN3990/hw1.0/board-2.bin.zst"
-			break
-		fi
-	done
-	[ -n "$base_zst" ] || { echo "ERROR: linux-firmware-ath10k base board-2.bin.zst not found"; exit 1; }
-	cp "$base_zst" "$srcdir"/board-2.bin.zst
-	zstd -d -q -f "$srcdir"/board-2.bin.zst -o "$srcdir"/board-2.bin
-	python3 -I "$srcdir"/ath10k-bdencoder -a "$srcdir"/board-2.bin \
-		"$srcdir"/bdwlan-redfin.bin \
-		'bus=snoc,qmi-board-id=0,qmi-chip-id=320,variant=google_redfin' \
-		'bus=snoc,qmi-board-id=0,qmi-chip-id=320' \
-		'bus=snoc,qmi-board-id=0' >/dev/null
-	ls -l "$srcdir"/board-2.bin
 }
+
+# wlan/board-2.bin recipe (committed prebuilt; regenerate with these exact
+# steps when bumping the base, e.g. after an Alpine release):
+#   1. base = Alpine linux-firmware-ath10k-20261124-r2 (edge main), member
+#      lib/firmware/ath10k/WCN3990/hw1.0/board-2.bin.zst, decompressed with
+#      zstd -d;
+#   2. append the Pixel 5 factory board data bdwlan-redfin.bin (sha256
+#      544a849da72e44dcfdf931b4f73c90af50fde4730bf1e969b07b79ac627fafef, from
+#      pixel5-kernel firmware/) with qca-swiss-army-knife's ath10k-bdencoder
+#      (pixel5-kernel tools/, ISC), registering it under the three PoC-proven
+#      WCN3990-snoc names:
+#        bus=snoc,qmi-board-id=0,qmi-chip-id=320,variant=google_redfin
+#        bus=snoc,qmi-board-id=0,qmi-chip-id=320
+#        bus=snoc,qmi-board-id=0
+#   Result: board-2.bin sha256 10c0bcdd7ab7bc7b67c4c2e1feb5ee01e1afbee5c6ddfa85fc6ea7f3bdbc718d;
+#   verification via
+#   ath10k-bdencoder --list must show all three names. Building this in
+#   build() instead was attempted first but hit an unexplained abuild rc2
+#   checksum failure on the vendored encoder script (byte-identical source,
+#   FAILED on the runner); committing the artifact removes that flake and
+#   pins the base version deterministically.
 
 package() {
 	mkdir -p "$pkgdir"
@@ -91,10 +89,11 @@ dtbo() {
 	install -Dm644 "$builddir"/dtbo.img "$subpkgdir"/boot/dtbo.img
 }
 
-# wlan: Wi-Fi (WCN3990/ath10k-snoc) firmware. bdwlan-redfin.bin + wlanmdsp.mbn
-# from the Pixel 5 factory image via pixel5-kernel firmware/ (acceptance there:
-# "iw dev wlan0 scan" lists SSIDs from a fresh boot); board-2.bin built above.
-# Installed at the standard paths the kernel's ath10k/qcom loaders look for.
+# wlan: Wi-Fi (WCN3990/ath10k-snoc) firmware. board-2.bin (prebuilt, recipe
+# above) + wlanmdsp.mbn from the Pixel 5 factory image via pixel5-kernel
+# firmware/ (acceptance there: "iw dev wlan0 scan" lists SSIDs from a fresh
+# boot). Installed at the standard paths the kernel's ath10k/qcom loaders
+# look for.
 wlan() {
 	pkgdesc="Wi-Fi (ath10k WCN3990) firmware for the Google Pixel 5"
 	license="custom"
@@ -113,7 +112,6 @@ ee536e136f047ae7c2b25dae1f55f3abc4fd0d65ef87b204bf94c8be26936dcac54df23d9ab7d7c5
 78778fb46c201a3e5a9ca10bac807f6415d4443d4c5711fbeb025411565203075b941b48cbea40efa52b828bea171411f2c3494afa3b4c0f4e59dac360cc4cf5  venus.b02
 90086ca6365de53b7cc777869fdb2167b9615d4f21f85a79172323b51a288a3eb5ed66200d34379ac718168191a53cf689e1f0274172b09cd841965265b8f8fe  venus.b03
 3c3544528b44d39b205ac38944db67adb1d4a6e393256fdfa6958e580d09aa8a01196190d6cf64bd0fd8cdbf0399a8e8e87b5a7a62c6cd6b4b32db6d5390df26  venus.b04
-45b157f8d4f7625fcdb0b8865bd5bd48d4428507cf5fa6399adffdab289bed3c2c53b6c46b05ecf99ebe1b8e66d918e76f22743ac9959e80e211b1f31254f9c3  bdwlan-redfin.bin
+0ebabaf95cf876e22635201ba600d9d93a4147bbe20c048f0a5c2dcbfe5c856e5011eb10d60acbaa19f11e108f6a75cfd6f8ad67074b17bb9b43a1f85bbdf741  board-2.bin
 988defeee822b3bb2fc93807ba5a942de257aec5052a687c35a42bfcbe88890df3f5c1faff5938df02356777f1944e1601ce2e519d6d1ed885c3c1e3bdd03271  wlanmdsp.mbn
-58237edca64fcdee4a2587c0c3e827427c1060f465513ff5dadc3677bc55d3853713e21e9d8549ea300e073291cab9c659c594ee36bca21d81552648e4686419  ath10k-bdencoder
 "

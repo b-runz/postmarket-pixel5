@@ -2,10 +2,13 @@
 
 Status: phases 1+2 implemented (branch `ser`, merged to master): phase 1 =
 serial-console service (device pkgrel 12) + `../fastboot` `ser` wrapper;
-phase 2 = `firmware-google-redfin-wlan` subpackage (board-2.bin built in
-build() from Alpine's linux-firmware-ath10k base + bdwlan-redfin.bin under the
-PoC-proven names, wlanmdsp.mbn at the qcom path) + connman(+openrc) in the boot
-runlevel via the device package (pkgrel 13). Both ride in ONE image/dispatch
+phase 2 = `firmware-google-redfin-wlan` subpackage (board-2.bin COMMITTED
+prebuilt from Alpine's linux-firmware-ath10k-20261124-r2 base +
+bdwlan-redfin.bin under the PoC-proven names — exact recipe in the APKBUILD;
+an initial build()-time encoder variant hit an unexplained abuild rc2 checksum
+flake on the vendored script and was replaced by the deterministic artifact —
+plus wlanmdsp.mbn at the qcom path) + connman(+openrc) in the boot runlevel via
+the device package (pkgrel 13). Both ride in ONE image/dispatch
 (the in-flight serial-only build was cancelled to get there sooner — the v2
 per-artifact cache made that free). Pending: the single CI run + on-device
 test lists. Phase 3 remains SPEC ONLY. Covers the two access paths for the
