@@ -300,6 +300,56 @@ up an IP interface; EFS persists across reboots.
 
 ## Incident log
 
+- 2026-12-23 (afternoon): **phase-1 on-device test FAILED — gadget bulk data
+  path wedged after the rootfs serial-console reconfiguration.** First flash
+  of the phase-1+2 image (CI run 51302271699, master@82992d5) onto slot b:
+  boot set + sparse userdata (547 MiB, ~65 s) flashed clean, phone rebooted
+  into pmOS. From Termux the gadget enumerated as `18d1:d001` "postmarketOS"
+  with TWO 02/02-style interface pairs. Diagnosis journey (all evidence in
+  ../fastboot/.tmp + docs/evidence there):
+  1. `ser` initially found nothing / hung: two host-side tool bugs fixed —
+     `serial_console.py` sent CDC class requests with wIndex=iInterface
+     instead of the control interface number (DTR never asserted), and a
+     stale `rest` NameError; later also: Linux `f_rndis` presents its control
+     iface as 02/02/**0xFF** (see f_rndis.c), indistinguishable from ACM by
+     class alone — `find_acm_pair` now excludes proto-0xFF candidates (the
+     real f_acm default is 0x01 AT_V25TER).
+  2. With correct pair selection (ctrl 2/data 3) + DTR|RTS asserted, bulk OUT
+     to the ACM port still timed out (errno 110), bulk IN silent.
+  3. A well-formed REMOTE_NDIS_INITIALIZE to the rndis endpoints ALSO timed
+     out — and after a host-side USBDEVFS_RESET too. Negotiated speed was
+     HIGH (480M) the whole time; control transfers (descriptors, SET_CONTROL_
+     LINE_STATE) worked throughout. => device-side wedge, not host/cable.
+  4. Fresh power-cycle + enumeration-timeline watch captured the smoking gun:
+     the **initfs-stage gadget (single clean bind, rndis-only composition)
+     had a perfectly healthy bulk path (OUT completed in 0.00 s)**; ~27 s
+     later the rootfs serial-console service did its unbind→add-acm.gs0→
+     rebind cycle, and every subsequent session showed all-bulk-dead again
+     (deterministic across boots). Host bus reset does NOT recover it.
+  5. Conclusion (hypothesis, pending post-fix verification): on this
+    kernel/port, adding a function to an already-bound composite via the
+    unbind/rebind cycle leaves DWC3/composite endpoint state broken. The
+    phase-1 risk note ("ACM gadget reconfigure at boot may race the initfs
+    gadget setup") materialized in a worse form than the planned fallback
+    trigger.
+  - **Fix (device-google-redfin pkgrel 14, one commit):** new mkinitfs hook
+    `usr/share/mkinitfs/hooks/50-redfin-acm-console.sh` (runs in init_2nd's
+    /hooks phase BEFORE root mount — mkinitfs 2.12.x collects hook dirs from
+    every package, verified in its Go source) performs the unbind→mkdir→link→
+    rebind cycle ONCE, early and quiet, with kmsg logging + UDC-state
+    verification and restore-on-failure paths; `serial-console.sh` now skips
+    ALL UDC reconfiguration when acm.gs0 already exists (straight to agetty);
+    second hook `/hooks-cleanup/51-redfin-initlog.sh` persists /pmOS_init.log
+    + dmesg into /sysroot/var/log for post-mortems. Open question deliberately
+    left for the single post-CI test: whether moving the cycle earlier (vs.
+    rootfs-time) avoids the wedge; if it still wedges, the kmsg/log dumps say
+    where, and the next lever is kernel-side (endpoint realloc) rather than
+    userspace reshuffling.
+  - Side artifacts kept: sparse-image flash flow (userdata 547 MiB sparse vs
+    3.21 GiB raw — also sidesteps max-download-size 0x10000000), `serx`
+    pty-scripting wrapper, usbdevfs `disconnect_claim` support (this kernel
+    drops plain USBDEVFS_DISCONNECT; use _IOR('U',27) DISCONNECT_CLAIM).
+
 - 2026-12-23: first phase-1 dispatch failed in dependency resolution with
   `ERROR: Key provides specified twice in block` (ocaml-compiler-libs). Root
   cause: pmbootstrap 3.13.0's APKINDEX parser rejects repeated keys, but the
