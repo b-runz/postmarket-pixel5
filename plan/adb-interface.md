@@ -1,193 +1,118 @@
-# Plan: ADB interface — the host operates the phone over ADB only
+# Plan: RNDIS USB network, no ADB
 
-> Branch: `adb-interface`. Status: **spec only, nothing implemented or tested on
-> the phone yet.** Items marked **[verify]** are assumptions that the Phase 0
-> spike must confirm before any package change.
+> Branch: `adb-interface` (the name is kept; ADB was dropped, see below).
+> Status: **spec only, nothing implemented or tested on the phone yet.**
+> Items marked **[verify]** must be confirmed on the phone before the change
+> is committed to the device package.
 
-## Goal
+## Decision
 
-After boot, the host works on the Pixel 5 through exactly one interface: ADB
-over the USB cable (`adb shell`, `adb push` / `adb pull`, reboot to fastboot).
-The SSH-based steps of `scripts/build-and-flash.sh` are replaced by adb.
+**ADB is dropped.** It was evaluated as a replacement for how the host reaches
+the phone. With the USB network in place, SSH already gives the shell, file
+transfer and the reboot-to-fastboot step, so ADB would add a daemon, a gadget
+change and a host-key setup for nothing. Decided with the owner, 2026-12-23.
 
-The USB network (`usb0`) stays, as a plain uplink for the phone's own traffic
-(apk, NTP). It needs no host-side proxy, and the network setup that is proven
-in `docs/evidence/H3`–`H6` is not changed.
+**What remains is one change:** the USB network function of the gadget
+switches from CDC-NCM to RNDIS, set with
+`deviceinfo_usb_network_function="rndis.usb0"`.
 
-Decisions with the owner (2026-12-23, revised the same day):
+## What changes and what stays
 
-| Question | Decision |
-|---|---|
-| How the host talks to the phone | ADB only. SSH is no longer used by the scripts. |
-| Outbound network on the phone | Over `usb0`, as today. No `adb reverse`, no reverse proxy. |
-| USB gadget | One gadget with two functions: the existing network function plus ADB. |
-| Initramfs | Not modified. |
-| SSH | `sshd` stays installed and stays reachable over `usb0`, as a fallback. |
-
-## Current state (what this changes, and what it keeps)
-
-Kept as is:
-
-- `postmarketos-initramfs` creates gadget `g1` with the network function,
-  assigns `172.16.42.1/16` to `usb0`, and starts `unudhcpd`, which offers the
-  host `172.16.42.2`. The gadget and `unudhcpd` survive `switch_root`.
-- `device-google-redfin` installs `unudhcpd.usb0`, `40-pmos-default-route.start`
-  (default route via `172.16.42.2`) and `50-pmos-time-sync.start`.
-- The host NATs the phone's traffic over `172.16.42.2`.
-
-Changed:
-
-- `scripts/build-and-flash.sh` step 7 (RESTART2 to fastboot) and step 9 (boot
-  wait) use SSH and `sshpass`. They move to adb.
-
-No kernel work: the config already has, built in, `CONFIG_USB_DWC3_QCOM=y`
-(dual role), `CONFIG_USB_CONFIGFS=y`, `CONFIG_USB_CONFIGFS_F_FS=y`,
-`CONFIG_USB_F_FS=y` and `CONFIG_CONFIGFS_FS=y`.
-
-## Design
-
-### Phone side
-
-**1. New OpenRC service in `device-google-redfin`** (working name `adb-gadget`,
-boot runlevel, supervised with `supervise-daemon` so a crashed `adbd` is
-restarted). One helper script, run as root:
-
-1. Find the gadget left by the initramfs at `/sys/kernel/config/usb_gadget/g1`
-   and its configuration. Write an empty string to `g1/UDC` to unbind it.
-2. Create `functions/ffs.adb` and link it into the existing configuration next
-   to the network function. The network function, the USB IDs and the strings
-   are not touched.
-3. `mount -t functionfs adb /dev/usb-ffs/adb`. The FunctionFS instance name must
-   match the part after `ffs.`.
-4. Start `adbd`. It must open `ep0` and the bulk endpoints before the gadget is
-   bound.
-5. Bind again: write the UDC name (first entry of `/sys/class/udc`, overridable
-   in `/etc/conf.d/adb-gadget`) to `g1/UDC`.
-
-The helper stays in the foreground for the life of `adbd`. On stop it unbinds,
-removes only `ffs.adb`, binds again and unmounts, so the network keeps working
-without the service.
-
-**2. Device package** — add the `adbd` dependency, the service, the helper and
-the authorized host key file; bump `pkgrel`; regenerate `sha512sums`. The
-network files stay.
-
-**3. Host authorization** — AOSP `adbd` normally requires the RSA public key of
-the host to be authorized, and without an Android framework nothing shows an
-allow dialog. The owner's host public key (`~/.android/adbkey.pub`) is
-therefore shipped in the device package and installed where `adbd` reads
-authorized keys. The key is public, so committing it breaks no secret rule; a
-new host needs a package rebuild with its key added.
-
-**4. Network** — no change. `usb0`, `unudhcpd`, the default route and the NTP
-script stay, and the host keeps NATing. Nothing is forwarded through adb.
-
-### Host side (`scripts/build-and-flash.sh`)
-
-| Step | Now | With ADB |
+| | Now | After |
 |---|---|---|
-| 7. Enter fastboot | `sshpass` + SSH + `sudo -S python3` RESTART2 | Same RESTART2 call through `adb shell`, no password. `adb reboot bootloader` may be simpler; **[verify]** the standalone `adbd` supports it. |
-| 9. Boot wait | Poll `172.16.42.1` + SSH | `adb wait-for-device`, then `adb shell uname -r` and the same slot / digest query |
+| USB network function | `ncm.usb0` (pmOS default) | `rndis.usb0` |
+| Phone address | `172.16.42.1/16` on `usb0` | same |
+| DHCP | `unudhcpd` on the phone offers the host `172.16.42.2` | same |
+| Host side | static `172.16.42.2` + NAT | same |
+| How the host reaches the phone | SSH | SSH, unchanged |
+| `scripts/build-and-flash.sh` | — | unchanged |
 
-The poll of `172.16.42.1` can stay as an optional check that the network came
-up. Drop `sshpass` from the prerequisites; add the adb client
-(`android-tools-adb` or the host distro's equivalent). The phone must be the
-only attached adb device, or be selected with `ANDROID_SERIAL`. `PMOS_PASSWORD`
-stays because `pmbootstrap install` still sets it for the kept sshd.
+- **No kernel work.** The config already has the RNDIS gadget function built
+  in (`CONFIG_USB_CONFIGFS_RNDIS=y`, `CONFIG_USB_F_RNDIS=y`).
+  `CONFIG_USB_NET_RNDIS_HOST` being off only concerns the phone acting as a
+  USB host, which it does not do here.
+- **Interface name.** pmOS reads the interface name from the gadget function;
+  for RNDIS it is `usb0` as well **[verify]**. The `unudhcpd.usb0` service and
+  the two `local.d` scripts depend on that name.
+- **Host driver.** Linux hosts handle an RNDIS gadget with the `cdc_ether` or
+  `rndis_host` driver **[verify]** on the actual host.
 
-Partitions flashed, the AVB step, build modes and `IMAGES_ONLY` / CI are
-unchanged.
+## Steps
 
-## Where `adbd` comes from
+### 1. Test on the running phone (no package change)
 
-Alpine's `android-tools-adb` contains only the `adb` client. Options:
+Override the variable without touching packaged files, then rebuild the
+initramfs, as pmOS documents for this switch:
 
-| Option | Cost | Note |
-|---|---|---|
-| Alpine `testing/adbd` (`0_git20261018-r0`, aarch64) | 41 KiB, but depends on `art_standalone` (18 MiB download, 28 MiB installed) | Fastest prototype. It ships `/usr/bin/adbd` only, no service. **[verify]** that pmbootstrap's chroot and rootfs have Alpine's `testing` repository enabled; otherwise a local aport is required. |
-| Own aport `apkbuilds/testing/adbd` | Build work: AOSP adbd patched for musl | Self-contained, no ART dependency. Debian's `android-platform-tools` packaging builds `adbd` from the same source as `adb`, and qualcomm-linux ships it with a gadget script (`adbd-usb-gadget`) that is a good reference. |
+```sh
+echo 'deviceinfo_usb_network_function="rndis.usb0"' | sudo tee -a /etc/deviceinfo
+sudo mkinitfs
+```
 
-Decision after the Phase 0 spike: start with Alpine's package, switch to an
-aport only if the ART dependency or the repository question is a problem.
+Reboot and check over SSH, saving the output to `docs/evidence/R1/`:
 
-## Network function: NCM (kept) or RNDIS
+1. `/etc/deviceinfo` in the running system and in the initramfs show the
+   RNDIS line **[verify]** that the override wins over the packaged file.
+2. `cat /sys/kernel/config/usb_gadget/g1/functions/rndis.usb0/ifname` is
+   `usb0`.
+3. `ip -4 addr show usb0` still has `172.16.42.1/16`; `pidof unudhcpd` finds
+   the server for `usb0`.
+4. On the host: the USB ethernet interface comes up with `172.16.42.2`, ping
+   and SSH to `172.16.42.1` work, and `ip route` on the phone has the default
+   route via `172.16.42.2`.
+5. `date` on the phone is no longer 1970 after boot (the NTP script ran).
 
-The existing gadget uses CDC-NCM and works on this host, so the plan keeps it.
-Switching to RNDIS is one line in `deviceinfo`
-(`deviceinfo_usb_network_function="rndis.usb0"`) and a rebuilt initramfs; it is
-only worth doing if another host (for example an older Windows machine)
-recognizes RNDIS but not NCM. Recent Windows and Linux support NCM, and pmOS
-made NCM its default in 2023.
+This edit lives only on that phone and is lost on the next flash; it is for
+testing only.
 
-## Rollout (each phase ends with a commit on this branch, no push)
+### 2. Make it part of the distribution
 
-### Phase 0 — Spike, no package changes (results go to `docs/evidence/ADB-1/`)
+Add the line to the committed deviceinfo of the device package
+(`apkbuilds/device/testing/device-google-redfin/deviceinfo`, the
+`deviceinfo_usb_network_function` key exists in `deviceinfo_schema.toml`),
+bump `pkgrel` in the APKBUILD and regenerate `sha512sums`:
 
-On the running phone over the current SSH path, by hand:
+```sh
+PMB_CHANNELS_CFG=configs/channels.cfg pmbootstrap -c configs/pmbootstrap.cfg checksum device-google-redfin
+```
 
-1. Install the candidate `adbd`; run the gadget steps from the design by hand.
-2. Record: does `adb devices` show the phone and does `adb shell` work; the
-   output of `adb shell id` (root, or Android's `shell` uid 2000 after dropping
-   privileges).
-3. Record how host keys are authorized (which file or environment variable the
-   built `adbd` reads).
-4. Record whether `adb reboot bootloader` reaches fastboot.
-5. Record the host `dmesg` when the gadget is rebound with the extra function.
-   The host may log `device firmware changed` and re-enumerate; confirm both
-   `adb` and the network interface come back, otherwise use a distinct serial
-   number for the ADB configuration.
-6. Check whether `usbmux` / `usbmode` is installed in the rootfs and whether it
-   reacts to the gadget being unbound and rebound.
+`pmbootstrap install` rebuilds the initramfs with it. No hand-edit of the
+rootfs image is involved.
 
-Exit: a written answer for each **[verify]** item above, or a recorded blocker.
+### 3. Verify from a clean clone
 
-### Phase 1 — ADB next to the network
+Run `scripts/build-and-flash.sh` in the default clean mode and repeat the
+checks of step 1 on the freshly flashed phone, plus the existing boot check
+(uname, slot, vbmeta digest) and one HEVC decode comparison. Save the results
+under `docs/evidence/R1/`. They are the first reference run with RNDIS; the
+H3–H6 reference runs used NCM.
 
-Add the gadget service to the device package and switch `build-and-flash.sh`
-steps 7 and 9 to adb. Exit: `scripts/build-and-flash.sh` completes with no SSH
-use, on three consecutive runs including one initiated while the phone is
-running pmOS, with `usb0` networking still working in each run.
+### 4. Documentation
 
-### Phase 2 — Acceptance through adb only
-
-Run the HEVC checks with `adb push`, `adb shell` and `adb pull`. Exit: they
-match the reference values in `docs/evidence/H6/`, and nothing the host runs
-against the phone uses SSH or scp any more.
-
-### Phase 3 — Documentation
-
-Update `README.md` (prerequisites, steps 7 and 9, quirks) and
-`docs/HEVC-RESULTS.md` commands. Historical evidence in
-`docs/evidence/H3`–`H6` stays as recorded.
+State in `README.md` that this device uses RNDIS instead of the pmOS default
+NCM, and why. Historical evidence in `docs/evidence/H3`–`H6` stays as
+recorded.
 
 ## Files
 
 | File | Change |
 |---|---|
-| `apkbuilds/device/testing/device-google-redfin/APKBUILD` | `adbd` dependency, new files in `source=` and `package()`, `pkgrel`, `sha512sums` |
-| `…/device-google-redfin/adb-gadget` (new) | OpenRC init script |
-| `…/device-google-redfin/pmos-usb-adb` (new) | gadget helper |
-| `…/device-google-redfin/adb_keys` (new) | authorized host public key(s) |
-| `apkbuilds/testing/adbd/APKBUILD` | only if Alpine's package is not usable |
-| `scripts/build-and-flash.sh` | steps 7 and 9, prerequisites |
-| `README.md`, `docs/HEVC-RESULTS.md` | Phase 3 |
+| `apkbuilds/device/testing/device-google-redfin/deviceinfo` | add `deviceinfo_usb_network_function="rndis.usb0"` with a comment |
+| `apkbuilds/device/testing/device-google-redfin/APKBUILD` | `pkgrel`, `sha512sums` |
+| `README.md`, `docs/evidence/R1/` | documentation, evidence |
 
-Not touched: kernel source and config, `deviceinfo`, the network files of the
-device package, `scripts/avb-sign.sh`, `plan/finish-plan.md`.
+Not touched: kernel source and config, `scripts/`, the other files of the
+device package, `plan/finish-plan.md`.
 
-## Risks and recovery
+## Notes
 
-- **No way in if ADB fails after the initramfs.** SSH over `usb0` is still the
-  fallback, and the initramfs debug shell (`pmos.debug-shell` on the cmdline,
-  telnet over its `usb0`) is unaffected. The last resort stays the bootloader
-  (Power + Volume Down) and a reflash of the last signed boot set. Never relock
-  the bootloader.
-- **Gadget rebind.** Unbinding and rebinding `g1` briefly interrupts the
-  network once per boot. If the host does not recover the device, Phase 0 item
-  5 shows it before any package change.
-- **Privilege model.** Which user `adb shell` runs as is decided in Phase 0.
-  The scripts need root for RESTART2; if `adbd` drops privileges, they go
-  through `su`.
-- **Unconfirmed slot.** Existing quirk: an unconfirmed slot drops to fastboot
-  after a reboot. Unchanged by this plan.
-- **Rollback.** Revert the branch; `master` keeps the SSH flow.
+- **Why RNDIS.** The owner's choice. NCM is the pmOS default since 2023 and
+  works on recent Windows and Linux hosts; RNDIS is deprecated on recent
+  Windows. Switching back is removing the one line.
+- **DHCP direction.** This plan keeps DHCP as it is today (the phone serves the
+  host). A DHCP server on the host side is not part of it.
+- **Risk.** If the host cannot use the RNDIS function, the phone is unreachable
+  over USB after the initramfs starts. Recovery is the bootloader (Power +
+  Volume Down) and a reflash with the line removed. The test in step 1 is
+  run first for that reason. Never relock the bootloader.
+- **Rollback.** Remove the line, bump `pkgrel`, reinstall.
