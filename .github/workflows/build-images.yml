@@ -300,58 +300,83 @@ jobs:
           # device (deviceinfo_rootfs_image_sector_size="4096"): its GPT header
           # sits at byte 4096, which a default 512-sector loop device - and
           # kpartx's 512-based partition-table parser - do not see (losetup +
-          # kpartx find no partitions at all: run 51457381945). Same
-          # 4Kn-vs-512 class as docs/evidence/H5/boot-failure-rootcause.md.
-          # So: parse the GPT with python3 and attach ONLY the pmOS_root
-          # partition via losetup --offset (plain ext4 does not care about
-          # the surrounding GPT).
+          # kpartx find no partitions at all: run 51457381945). On top of
+          # that, the image's GPT is a tool-specific variant (verified against
+          # the real artifact of run 51412896150): the header at byte 4096 has
+          # 16 unexplained bytes at offset 56 (CRC over the header is VALID -
+          # written this way on purpose; the device boots it - H6 evidence),
+          # the real partition-entry LBA (2) sits at header offset 72 instead
+          # of the spec's 56, and the partition NAMES are "primary" (a
+          # 'parted mkpart primary ...' artifact) - so the rootfs is picked
+          # as the LARGEST partition and gated on blkid LABEL=pmOS_root.
+          # Standard tools (fdisk/parted/kpartx/kernel) reject or miss this
+          # table; parse it here directly: GPT LBAs are ABSOLUTE (entry array
+          # at entry_lba * sector_size), try entry_lba at header offsets 56
+          # (spec) then 72 (this image's variant), sanity-check every value
+          # against the file size, and attach ONLY the rootfs partition via
+          # losetup --offset (plain ext4 does not care about the GPT).
           OFFSIZE=$(python3 - "$IMG" <<'PYEOF'
-          import struct, sys
+          import os, struct, sys
           path = sys.argv[1]
+          fsize = os.path.getsize(path)
+
+          def plausible(u64, cap):
+              return 0 < u64 < cap
+
           with open(path, "rb") as f:
               for ssz in (4096, 512):
+                  total = fsize // ssz
                   f.seek(ssz)  # GPT header at LBA 1 of a <ssz>-sector disk
                   hdr = f.read(92)
                   if hdr[:8] != b"EFI PART":
                       continue
-                  entry_lba = struct.unpack_from("<Q", hdr, 56)[0]
-                  n_entries = struct.unpack_from("<I", hdr, 64)[0]
-                  ent_size = struct.unpack_from("<I", hdr, 68)[0]
-                  f.seek(ssz + entry_lba * ssz)
-                  root_entry, largest = None, None  # (offset, size, name)
-                  names = []
-                  for _ in range(n_entries):
-                      e = f.read(ent_size)
-                      if len(e) < ent_size or e == bytes(ent_size):
+                  for elba_off in (56, 72):  # spec offset, then this variant
+                      entry_lba = struct.unpack_from("<Q", hdr, elba_off)[0]
+                      n_entries = struct.unpack_from("<I", hdr, elba_off + 8)[0]
+                      ent_size = struct.unpack_from("<I", hdr, elba_off + 12)[0]
+                      if not (plausible(entry_lba, total) and 0 < n_entries <= 128
+                              and 128 <= ent_size <= 8192):
                           continue
-                      first = struct.unpack_from("<Q", e, 32)[0]
-                      last = struct.unpack_from("<Q", e, 40)[0]
-                      if last < first:
-                          continue
-                      name = e[56:128].decode("utf-16-le", "ignore").split("\x00")[0]
-                      names.append(name or "<unnamed>")
-                      entry = (first * ssz, (last - first + 1) * ssz, name)
-                      if name == "pmOS_root":
-                          root_entry = entry
-                      if largest is None or entry[1] > largest[1]:
-                          largest = entry
-                  # prefer the pmOS_root partition; fall back to the largest
-                  # one (rootfs >> boot) if the GPT names ever differ.
-                  sel = root_entry or largest
-                  if sel is None:
-                      sys.exit("no usable partition entries in the GPT")
-                  print(sel[0], sel[1], sel[2] or "<unnamed>")
-                  print("GPT partitions (sector size %d): %s" % (ssz, ", ".join(names)), file=sys.stderr)
-                  sys.exit(0)
-          sys.exit("no EFI PART header at byte 512 or 4096")
+                      # GPT LBAs are absolute: entry array at entry_lba * ssz.
+                      f.seek(entry_lba * ssz)
+                      root_entry, largest = None, None  # (offset, size, name)
+                      names = []
+                      for _ in range(n_entries):
+                          e = f.read(ent_size)
+                          if len(e) < ent_size or e == bytes(ent_size):
+                              continue
+                          first = struct.unpack_from("<Q", e, 32)[0]
+                          last = struct.unpack_from("<Q", e, 40)[0]
+                          if not (plausible(first, total) and last >= first
+                                  and last < total):
+                              continue
+                          name = e[56:128].decode("utf-16-le", "ignore").split("\x00")[0]
+                          names.append(name or "<unnamed>")
+                          entry = (first * ssz, (last - first + 1) * ssz, name)
+                          if name == "pmOS_root":
+                              root_entry = entry
+                          if largest is None or entry[1] > largest[1]:
+                              largest = entry
+                      if root_entry or largest:
+                          sel = root_entry or largest
+                          print(sel[0], sel[1], sel[2] or "<unnamed>")
+                          print("GPT (sector size %d, entry_lba at hdr+%d): %s"
+                                % (ssz, elba_off, ", ".join(names) or "<none>"),
+                                file=sys.stderr)
+                          sys.exit(0)
+                  # header found but no usable entries at either offset: keep
+                  # scanning sector sizes below (defensive)
+              sys.exit("no usable GPT partition table found (header at 512/4096, entry_lba at hdr+56/72)")
           PYEOF
           )
           read -r OFF SIZE PNAME <<< "$OFFSIZE"
           echo "rootfs partition: '$PNAME' at byte offset $OFF, size $SIZE"
           LOOP=$(sudo losetup --find --show --offset "$OFF" --sizelimit "$SIZE" "$IMG")
           sudo blkid "$LOOP" || true
-          if [ "$(sudo blkid -o value -s TYPE "$LOOP" 2>/dev/null || true)" != "ext4" ]; then
-            echo "::error::$LOOP is not ext4 - refusing to inject"
+          FSTYPE=$(sudo blkid -o value -s TYPE "$LOOP" 2>/dev/null || true)
+          FLABEL=$(sudo blkid -o value -s LABEL "$LOOP" 2>/dev/null || true)
+          if [ "$FSTYPE" != "ext4" ] || [ "$FLABEL" != "pmOS_root" ]; then
+            echo "::error::$LOOP is $FSTYPE label='$FLABEL' - expected ext4/pmOS_root, refusing to inject"
             sudo losetup -d "$LOOP" || true
             exit 1
           fi
