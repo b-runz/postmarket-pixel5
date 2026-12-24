@@ -1,35 +1,46 @@
 #!/bin/sh
-# Boot-time debug output to the console. Helps diagnose network/Wi-Fi/SSH
-# state when no keyboard is available to log in locally.
-#
-# Writes to /dev/console so the information stays on the phone screen even
-# when the login prompt appears. Refreshes every 10 seconds.
+# Boot-time debug output to the visible framebuffer console.
+# Helps diagnose network/Wi-Fi/SSH state when no keyboard is available.
 
-CONSOLE="/dev/console"
-[ -w "$CONSOLE" ] || CONSOLE="/dev/tty1"
-[ -w "$CONSOLE" ] || CONSOLE="/dev/null"
+# Try several consoles; at least one should be the visible screen.
+CONSOLES="/dev/tty0 /dev/tty1 /dev/console"
 
-logline() {
-	printf '%s\n' "$*" > "$CONSOLE"
+lograw() {
+	for c in $CONSOLES; do
+		[ -w "$c" ] && printf '%s\n' "$*" > "$c" 2>/dev/null
+	done
+}
+
+logtitle() {
+	lograw ""
+	lograw "=== $* ==="
 }
 
 logcmd() {
 	local title="$1"
 	shift
-	logline ""
-	logline "=== $title ==="
-	"$@" 2>&1 | head -40 | while IFS= read -r line; do
-		logline "$line"
-	done > "$CONSOLE" 2>&1
+	logtitle "$title"
+	"$@" 2>&1 | head -60 | while IFS= read -r line; do
+		lograw "$line"
+	done
 }
 
-# Give connman and unudhcpd a few seconds to bring links up.
+# Clear screen and move cursor to top-left on supported terminals.
+# \033[2J = clear, \033[H = home.
+clearscreen() {
+	for c in $CONSOLES; do
+		[ -w "$c" ] && printf '\033[2J\033[H' > "$c" 2>/dev/null
+	done
+}
+
+# Wait for connman and network links to settle.
 sleep 10
 
 while :; do
-	logline ""
-	logline "===== postmarketOS redfin boot debug ====="
-	logline "date: $(date -Is 2>/dev/null || date)"
+	clearscreen
+	lograw "===== postmarketOS redfin boot debug ====="
+	lograw "date: $(date -Is 2>/dev/null || date)"
+	lograw ""
 
 	logcmd "kernel cmdline" cat /proc/cmdline
 	logcmd "boot slot" tr ' ' '\n' < /proc/cmdline | grep -E 'slot_suffix|androidboot.slot|vbmeta.digest'
@@ -40,16 +51,17 @@ while :; do
 	logcmd "connman services" connmanctl services
 	logcmd "connman technologies" connmanctl technologies
 
-	logcmd "wlan0 state" cat /sys/class/net/wlan0/operstate 2>/dev/null || echo "wlan0 missing"
-	logcmd "USB0 state" cat /sys/class/net/usb0/operstate 2>/dev/null || echo "usb0 missing"
+	lograw ""
+	lograw "wlan0: $(cat /sys/class/net/wlan0/operstate 2>/dev/null || echo missing)"
+	lograw "usb0:  $(cat /sys/class/net/usb0/operstate 2>/dev/null || echo missing)"
 
 	logcmd "SSHD process" pgrep -a sshd
 	logcmd "listening sockets" ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || echo "ss/netstat unavailable"
 
-	logcmd "device-info" cat /usr/share/deviceinfo/device-google-redfin 2>/dev/null | grep -E 'codename|year|arch|gpu' || true
+	logcmd "device-info" grep -E 'codename|year|arch|gpu' /usr/share/deviceinfo/device-google-redfin 2>/dev/null || true
 
-	logline ""
-	logline "Login: mainline / flow-test-dummy"
-	logline "Refreshing in 10s..."
+	lograw ""
+	lograw "Login: mainline / flow-test-dummy"
+	lograw "Refreshing in 10s..."
 	sleep 10
 done
