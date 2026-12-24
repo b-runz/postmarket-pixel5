@@ -296,26 +296,67 @@ jobs:
           fi
           IMG=/mnt/pmos-work/chroot_native/home/pmos/rootfs/google-redfin.img
           [ -f "$IMG" ] || { echo "::error::rootfs image not found: $IMG"; exit 1; }
-          # GPT image: pmOS_boot + pmOS_root (ext4). kpartx (multipath-tools,
-          # installed in host deps) maps the partitions off a loop device.
-          LOOP=$(sudo losetup --find --show "$IMG")
-          sudo kpartx -av "$LOOP"
-          base=$(basename "$LOOP")
-          root=""
-          for p in /dev/mapper/${base}p*; do
-            [ -b "$p" ] || continue
-            if [ "$(sudo blkid -o value -s TYPE "$p" 2>/dev/null || true)" = "ext4" ]; then
-              root="$p"
-            fi
-          done
-          if [ -z "$root" ]; then
-            echo "::error::no ext4 rootfs partition found in $IMG"
-            sudo kpartx -d "$LOOP" || true
+          # The userdata image is a GPT disk written on a 4096-byte-sector loop
+          # device (deviceinfo_rootfs_image_sector_size="4096"): its GPT header
+          # sits at byte 4096, which a default 512-sector loop device - and
+          # kpartx's 512-based partition-table parser - do not see (losetup +
+          # kpartx find no partitions at all: run 51457381945). Same
+          # 4Kn-vs-512 class as docs/evidence/H5/boot-failure-rootcause.md.
+          # So: parse the GPT with python3 and attach ONLY the pmOS_root
+          # partition via losetup --offset (plain ext4 does not care about
+          # the surrounding GPT).
+          OFFSIZE=$(python3 - "$IMG" <<'PYEOF'
+          import struct, sys
+          path = sys.argv[1]
+          with open(path, "rb") as f:
+              for ssz in (4096, 512):
+                  f.seek(ssz)  # GPT header at LBA 1 of a <ssz>-sector disk
+                  hdr = f.read(92)
+                  if hdr[:8] != b"EFI PART":
+                      continue
+                  entry_lba = struct.unpack_from("<Q", hdr, 56)[0]
+                  n_entries = struct.unpack_from("<I", hdr, 64)[0]
+                  ent_size = struct.unpack_from("<I", hdr, 68)[0]
+                  f.seek(ssz + entry_lba * ssz)
+                  root_entry, largest = None, None  # (offset, size, name)
+                  names = []
+                  for _ in range(n_entries):
+                      e = f.read(ent_size)
+                      if len(e) < ent_size or e == bytes(ent_size):
+                          continue
+                      first = struct.unpack_from("<Q", e, 32)[0]
+                      last = struct.unpack_from("<Q", e, 40)[0]
+                      if last < first:
+                          continue
+                      name = e[56:128].decode("utf-16-le", "ignore").split("\x00")[0]
+                      names.append(name or "<unnamed>")
+                      entry = (first * ssz, (last - first + 1) * ssz, name)
+                      if name == "pmOS_root":
+                          root_entry = entry
+                      if largest is None or entry[1] > largest[1]:
+                          largest = entry
+                  # prefer the pmOS_root partition; fall back to the largest
+                  # one (rootfs >> boot) if the GPT names ever differ.
+                  sel = root_entry or largest
+                  if sel is None:
+                      sys.exit("no usable partition entries in the GPT")
+                  print(sel[0], sel[1], sel[2] or "<unnamed>")
+                  print("GPT partitions (sector size %d): %s" % (ssz, ", ".join(names)), file=sys.stderr)
+                  sys.exit(0)
+          sys.exit("no EFI PART header at byte 512 or 4096")
+          PYEOF
+          )
+          read -r OFF SIZE PNAME <<< "$OFFSIZE"
+          echo "rootfs partition: '$PNAME' at byte offset $OFF, size $SIZE"
+          LOOP=$(sudo losetup --find --show --offset "$OFF" --sizelimit "$SIZE" "$IMG")
+          sudo blkid "$LOOP" || true
+          if [ "$(sudo blkid -o value -s TYPE "$LOOP" 2>/dev/null || true)" != "ext4" ]; then
+            echo "::error::$LOOP is not ext4 - refusing to inject"
             sudo losetup -d "$LOOP" || true
             exit 1
           fi
           sudo mkdir -p /mnt/redfin-rootfs
-          sudo mount "$root" /mnt/redfin-rootfs
+          sudo mount "$LOOP" /mnt/redfin-rootfs
           # Filename: alphanumerics + .config only (connman config-format).
           # Name = plain SSID (no SSID hex field needed for printable SSIDs);
           # Security = psk explicit (WPA/WPA2-PSK), Passphrase = the PSK.
@@ -333,7 +374,6 @@ jobs:
           sync
           sudo umount /mnt/redfin-rootfs
           sudo rmdir /mnt/redfin-rootfs
-          sudo kpartx -d "$LOOP"
           sudo losetup -d "$LOOP"
           echo "Injected /var/lib/connman/wifi.config for SSID '${WIFI_SSID}' into $IMG"
 

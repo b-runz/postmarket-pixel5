@@ -1,0 +1,1018 @@
+build-images	Set up job	﻿2026-12-23T16:34:46.9669046Z Current runner version: '2.338.2'
+build-images	Set up job	2026-12-23T16:34:46.9710776Z ##[group]Runner Image Provisioner
+build-images	Set up job	2026-12-23T16:34:46.9713016Z Hosted Compute Agent
+build-images	Set up job	2026-12-23T16:34:46.9714652Z Version: 20261111.635
+build-images	Set up job	2026-12-23T16:34:46.9716536Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+build-images	Set up job	2026-12-23T16:34:46.9718871Z Build Date: 2026-11-11T01:49:01Z
+build-images	Set up job	2026-12-23T16:34:46.9720679Z Worker ID: {965ab685-4455-413a-9076-94462d368cda}
+build-images	Set up job	2026-12-23T16:34:46.9722613Z Region: eastus
+build-images	Set up job	2026-12-23T16:34:46.9724286Z Cloud: Azure
+build-images	Set up job	2026-12-23T16:34:46.9725769Z ##[endgroup]
+build-images	Set up job	2026-12-23T16:34:46.9729590Z ##[group]Operating System
+build-images	Set up job	2026-12-23T16:34:46.9731391Z Ubuntu
+build-images	Set up job	2026-12-23T16:34:46.9732948Z 24.04.5
+build-images	Set up job	2026-12-23T16:34:46.9734493Z LTS
+build-images	Set up job	2026-12-23T16:34:46.9736133Z ##[endgroup]
+build-images	Set up job	2026-12-23T16:34:46.9737771Z ##[group]Runner Image
+build-images	Set up job	2026-12-23T16:34:46.9739824Z Image: ubuntu-24.04
+build-images	Set up job	2026-12-23T16:34:46.9741434Z Version: 20261129.29.1
+build-images	Set up job	2026-12-23T16:34:46.9744061Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+build-images	Set up job	2026-12-23T16:34:46.9748001Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+build-images	Set up job	2026-12-23T16:34:46.9750791Z ##[endgroup]
+build-images	Set up job	2026-12-23T16:34:46.9753937Z ##[group]GITHUB_TOKEN Permissions
+build-images	Set up job	2026-12-23T16:34:46.9757655Z Contents: read
+build-images	Set up job	2026-12-23T16:34:46.9759500Z Metadata: read
+build-images	Set up job	2026-12-23T16:34:46.9761193Z Packages: read
+build-images	Set up job	2026-12-23T16:34:46.9762884Z ##[endgroup]
+build-images	Set up job	2026-12-23T16:34:46.9767091Z Secret source: Actions
+build-images	Set up job	2026-12-23T16:34:46.9769814Z Cache mode: write
+build-images	Set up job	2026-12-23T16:34:46.9771548Z Prepare workflow directory
+build-images	Set up job	2026-12-23T16:34:47.0304703Z Prepare all required actions
+build-images	Set up job	2026-12-23T16:34:47.0382985Z Getting action download info
+build-images	Set up job	2026-12-23T16:34:47.3803216Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+build-images	Set up job	2026-12-23T16:34:47.5132145Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+build-images	Set up job	2026-12-23T16:34:47.6163487Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+build-images	Set up job	2026-12-23T16:34:47.8519218Z Complete job name: build-images
+build-images	Check out repository (no kernel submodule)	﻿2026-12-23T16:34:47.9674910Z ##[group]Run actions/checkout@v4
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9676177Z with:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9676897Z   submodules: false
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9677710Z   repository: b-runz/postmarket-pixel5
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9682337Z   token: ***
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9683069Z   ssh-strict: true
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9683783Z   ssh-user: git
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9684510Z   persist-credentials: true
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9685300Z   clean: true
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9686041Z   sparse-checkout-cone-mode: true
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9686857Z   fetch-depth: 1
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9687584Z   fetch-tags: false
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9688417Z   show-progress: true
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9689148Z   lfs: false
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9689850Z   set-safe-directory: true
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9690625Z   allow-unsafe-pr-checkout: false
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:47.9691730Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.2956599Z Syncing repository: b-runz/postmarket-pixel5
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.2961306Z ##[group]Getting Git version info
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.2964368Z Working directory is '/home/runner/work/postmarket-pixel5/postmarket-pixel5'
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.2969458Z [command]/usr/bin/git version
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3031175Z git version 2.56.1
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3057648Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3073223Z Temporarily overriding HOME='/home/runner/work/_temp/d9ff59c6-8a20-4aad-b8ed-7dd2b8c2ce04' before making global git config changes
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3079010Z Adding repository directory to the temporary git global config as a safe directory
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3084297Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/postmarket-pixel5/postmarket-pixel5
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3139011Z Deleting the contents of '/home/runner/work/postmarket-pixel5/postmarket-pixel5'
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3145077Z ##[group]Initializing the repository
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3149277Z [command]/usr/bin/git init /home/runner/work/postmarket-pixel5/postmarket-pixel5
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3278669Z hint: Using 'master' as the name for the initial branch. This default branch name
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3283650Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3287994Z hint: to use in all of your new repositories, which will suppress this warning,
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3291847Z hint: call:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3294291Z hint:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3297025Z hint: 	git config --global init.defaultBranch <name>
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3300660Z hint:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3303693Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3308411Z hint: 'development'. The just-created branch can be renamed via this command:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3312560Z hint:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3314919Z hint: 	git branch -m <name>
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3317531Z hint:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3321045Z hint: Disable this message with "git config set advice.defaultBranchName false"
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3325967Z Initialized empty Git repository in /home/runner/work/postmarket-pixel5/postmarket-pixel5/.git/
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3334678Z [command]/usr/bin/git remote add origin https://github.com/b-runz/postmarket-pixel5
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3384157Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3388524Z ##[group]Disabling automatic garbage collection
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3402516Z [command]/usr/bin/git config --local gc.auto 0
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3452960Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3457703Z ##[group]Setting up auth
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3461983Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3511004Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.3974668Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4030441Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4293173Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4342530Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4595239Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4648609Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4651239Z ##[group]Fetching the repository
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:48.4664922Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +c36ec26c0288c6940d62ce52f8fd14f25ff4690d:refs/remotes/origin/ser
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2690221Z From https://github.com/b-runz/postmarket-pixel5
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2693661Z  * [new ref]         c36ec26c0288c6940d62ce52f8fd14f25ff4690d -> origin/ser
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2705612Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2708222Z ##[group]Determining the checkout info
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2712021Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2713762Z [command]/usr/bin/git sparse-checkout disable
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2786059Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2832508Z ##[group]Checking out the ref
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.2842794Z [command]/usr/bin/git checkout --progress --force -B ser refs/remotes/origin/ser
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.4101665Z Switched to a new branch 'ser'
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.4107857Z branch 'ser' set up to track 'origin/ser'.
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.4166750Z ##[endgroup]
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.4223687Z [command]/usr/bin/git log -1 --format=%H
+build-images	Check out repository (no kernel submodule)	2026-12-23T16:34:49.4260748Z c36ec26c0288c6940d62ce52f8fd14f25ff4690d
+build-images	Free disk space on the runner	﻿2026-12-23T16:34:49.4555372Z ##[group]Run sudo rm -rf \
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4557001Z ^[[36;1msudo rm -rf \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4558745Z ^[[36;1m  /usr/share/dotnet \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4560567Z ^[[36;1m  /opt/ghc \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4562036Z ^[[36;1m  /opt/hostedtoolcache/CodeQL \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4563975Z ^[[36;1m  /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4565938Z ^[[36;1m  /usr/local/lib/android \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4596553Z ^[[36;1m  /usr/local/share/boost \^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4599394Z ^[[36;1m  /usr/lib/jvm^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4601759Z ^[[36;1mdf -h^[[0m
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4656039Z shell: /usr/bin/bash -e {0}
+build-images	Free disk space on the runner	2026-12-23T16:34:49.4657585Z ##[endgroup]
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1692801Z Filesystem      Size  Used Avail Use% Mounted on
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1693940Z /dev/root       145G   40G  105G  28% /
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1694665Z tmpfs           7.9G   84K  7.9G   1% /dev/shm
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1695428Z tmpfs           3.2G  1.0M  3.2G   1% /run
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1696126Z tmpfs           5.0M     0  5.0M   0% /run/lock
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1697295Z efivarfs        128M   32K  128M   1% /sys/firmware/efi/efivars
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1698117Z /dev/sda16      881M   85M  735M  11% /boot
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1698996Z /dev/sda15      105M  6.2M   99M   6% /boot/efi
+build-images	Free disk space on the runner	2026-12-23T16:35:47.1699747Z tmpfs           1.6G   12K  1.6G   1% /run/user/1001
+build-images	Install host dependencies	﻿2026-12-23T16:35:47.1742533Z ##[group]Run sudo apt-get update
+build-images	Install host dependencies	2026-12-23T16:35:47.1743016Z ^[[36;1msudo apt-get update^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1743619Z ^[[36;1mDEBIAN_FRONTEND=noninteractive sudo apt-get install -y --no-install-recommends \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1744224Z ^[[36;1m  ca-certificates \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1744574Z ^[[36;1m  coreutils \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1744902Z ^[[36;1m  curl \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1745239Z ^[[36;1m  e2fsprogs \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1745560Z ^[[36;1m  git \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1745860Z ^[[36;1m  lz4 \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1746192Z ^[[36;1m  multipath-tools \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1746530Z ^[[36;1m  openssl \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1746840Z ^[[36;1m  procps \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1747156Z ^[[36;1m  python3 \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1747473Z ^[[36;1m  python3-pip \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1747812Z ^[[36;1m  pipx \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1748133Z ^[[36;1m  qemu-user-static \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1748808Z ^[[36;1m  sudo \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1749154Z ^[[36;1m  util-linux \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1749532Z ^[[36;1m  vim-common \^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1749853Z ^[[36;1m  zstd^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1750399Z ^[[36;1mpipx install 'git+https://gitlab.nura.eco/nura/pmbootstrap.git@3.13.0'^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1751005Z ^[[36;1mecho "$HOME/.local/bin" >> "$GITHUB_PATH"^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1751436Z ^[[36;1mpmbootstrap --version^[[0m
+build-images	Install host dependencies	2026-12-23T16:35:47.1792959Z shell: /usr/bin/bash -e {0}
+build-images	Install host dependencies	2026-12-23T16:35:47.1793350Z ##[endgroup]
+build-images	Install host dependencies	2026-12-23T16:35:47.2689707Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+build-images	Install host dependencies	2026-12-23T16:35:47.2986155Z Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+build-images	Install host dependencies	2026-12-23T16:35:47.3106109Z Hit:2 http://azure.archive.ubuntu.com/ubuntu noble InRelease
+build-images	Install host dependencies	2026-12-23T16:35:47.3111814Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.3204240Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.3252385Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.3859076Z Get:7 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [1021 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.4100184Z Get:8 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [943 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.4145557Z Get:9 https://packages.microsoft.com/ubuntu/24.04/prod noble/main armhf Packages [12.7 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5128990Z Get:10 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1597 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5329205Z Get:11 http://azure.archive.ubuntu.com/ubuntu noble-updates/main Translation-en [336 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5392343Z Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1760 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5540090Z Get:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [365 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5542469Z Get:14 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2151 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5670018Z Get:15 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [488 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5703982Z Get:16 http://azure.archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [50.7 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5726303Z Get:17 http://azure.archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [15.2 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5908116Z Get:18 http://azure.archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [64.9 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.5929813Z Get:19 http://azure.archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [34.8 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7100033Z Get:20 http://azure.archive.ubuntu.com/ubuntu noble-security/main amd64 Packages [1316 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7155003Z Get:21 http://azure.archive.ubuntu.com/ubuntu noble-security/main Translation-en [261 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7177411Z Get:22 http://azure.archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1292 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7245319Z Get:23 http://azure.archive.ubuntu.com/ubuntu noble-security/universe Translation-en [275 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7267929Z Get:24 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1979 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7369846Z Get:25 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [451 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7396860Z Get:26 http://azure.archive.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [54.3 kB]
+build-images	Install host dependencies	2026-12-23T16:35:47.7412639Z Get:27 http://azure.archive.ubuntu.com/ubuntu noble-security/multiverse Translation-en [13.5 kB]
+build-images	Install host dependencies	2026-12-23T16:35:53.3877013Z Fetched 14.9 MB in 1s (10.2 MB/s)
+build-images	Install host dependencies	2026-12-23T16:35:55.1891535Z Reading package lists...
+build-images	Install host dependencies	2026-12-23T16:35:55.2302114Z Reading package lists...
+build-images	Install host dependencies	2026-12-23T16:35:55.6209336Z Building dependency tree...
+build-images	Install host dependencies	2026-12-23T16:35:55.6216826Z Reading state information...
+build-images	Install host dependencies	2026-12-23T16:35:55.8101017Z coreutils is already the newest version (9.4-3ubuntu6.3).
+build-images	Install host dependencies	2026-12-23T16:35:55.8102356Z e2fsprogs is already the newest version (1.47.0-2.4~exp1ubuntu4.1).
+build-images	Install host dependencies	2026-12-23T16:35:55.8103444Z e2fsprogs set to manually installed.
+build-images	Install host dependencies	2026-12-23T16:35:55.8104387Z git is already the newest version (1:2.56.1-0ppa1~ubuntu24.04.1).
+build-images	Install host dependencies	2026-12-23T16:35:55.8105179Z git set to manually installed.
+build-images	Install host dependencies	2026-12-23T16:35:55.8105760Z lz4 is already the newest version (1.9.4-1build1.1).
+build-images	Install host dependencies	2026-12-23T16:35:55.8107015Z multipath-tools is already the newest version (0.9.4-5ubuntu8.2).
+build-images	Install host dependencies	2026-12-23T16:35:55.8108030Z multipath-tools set to manually installed.
+build-images	Install host dependencies	2026-12-23T16:35:55.8109203Z procps is already the newest version (2:4.0.4-4ubuntu3.3).
+build-images	Install host dependencies	2026-12-23T16:35:55.8110139Z procps set to manually installed.
+build-images	Install host dependencies	2026-12-23T16:35:55.8111038Z python3 is already the newest version (3.12.3-0ubuntu2.1).
+build-images	Install host dependencies	2026-12-23T16:35:55.8112270Z python3-pip is already the newest version (24.0+dfsg-1ubuntu1.3).
+build-images	Install host dependencies	2026-12-23T16:35:55.8113560Z The following additional packages will be installed:
+build-images	Install host dependencies	2026-12-23T16:35:55.8114978Z   bsdextrautils bsdutils eject fdisk libblkid1 libcurl3t64-gnutls libcurl4t64
+build-images	Install host dependencies	2026-12-23T16:35:55.8116678Z   libfdisk1 libmount1 libsmartcols1 libssl-dev libssl3t64 libuuid1 libzstd-dev
+build-images	Install host dependencies	2026-12-23T16:35:55.8118149Z   libzstd1 mount python3-argcomplete python3-platformdirs python3-userpath
+build-images	Install host dependencies	2026-12-23T16:35:55.8119557Z   uuid-runtime vim vim-runtime vim-tiny xxd
+build-images	Install host dependencies	2026-12-23T16:35:55.8123801Z Suggested packages:
+build-images	Install host dependencies	2026-12-23T16:35:55.8124598Z   libssl-doc nfs-common util-linux-extra util-linux-locales ctags vim-doc
+build-images	Install host dependencies	2026-12-23T16:35:55.8125464Z   vim-scripts indent
+build-images	Install host dependencies	2026-12-23T16:35:55.8126011Z Recommended packages:
+build-images	Install host dependencies	2026-12-23T16:35:55.8126588Z   python3-psutil
+build-images	Install host dependencies	2026-12-23T16:35:55.8589061Z The following NEW packages will be installed:
+build-images	Install host dependencies	2026-12-23T16:35:55.8590280Z   pipx python3-argcomplete python3-platformdirs python3-userpath
+build-images	Install host dependencies	2026-12-23T16:35:55.8591077Z   qemu-user-static
+build-images	Install host dependencies	2026-12-23T16:35:55.8594011Z The following packages will be upgraded:
+build-images	Install host dependencies	2026-12-23T16:35:55.8595849Z   bsdextrautils bsdutils ca-certificates curl eject fdisk libblkid1
+build-images	Install host dependencies	2026-12-23T16:35:55.8599296Z   libcurl3t64-gnutls libcurl4t64 libfdisk1 libmount1 libsmartcols1 libssl-dev
+build-images	Install host dependencies	2026-12-23T16:35:55.8602210Z   libssl3t64 libuuid1 libzstd-dev libzstd1 mount openssl sudo util-linux
+build-images	Install host dependencies	2026-12-23T16:35:55.8603109Z   uuid-runtime vim vim-common vim-runtime vim-tiny xxd zstd
+build-images	Install host dependencies	2026-12-23T16:35:55.8817678Z 28 upgraded, 5 newly installed, 0 to remove and 225 not upgraded.
+build-images	Install host dependencies	2026-12-23T16:35:55.8818689Z Need to get 36.7 MB of archives.
+build-images	Install host dependencies	2026-12-23T16:35:55.8819193Z After this operation, 140 MB of additional disk space will be used.
+build-images	Install host dependencies	2026-12-23T16:35:55.8819763Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+build-images	Install host dependencies	2026-12-23T16:35:55.9043790Z Get:2 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 bsdutils amd64 1:2.39.3-9ubuntu6.7 [96.8 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9088902Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 util-linux amd64 2.39.3-9ubuntu6.7 [1128 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9180115Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 mount amd64 2.39.3-9ubuntu6.7 [118 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9204584Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libsmartcols1 amd64 2.39.3-9ubuntu6.7 [66.5 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9224098Z Get:6 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libuuid1 amd64 2.39.3-9ubuntu6.7 [36.7 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9239833Z Get:7 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 uuid-runtime amd64 2.39.3-9ubuntu6.7 [33.1 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9255690Z Get:8 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libblkid1 amd64 2.39.3-9ubuntu6.7 [125 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9282567Z Get:9 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libmount1 amd64 2.39.3-9ubuntu6.7 [134 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9304361Z Get:10 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libssl-dev amd64 3.0.13-0ubuntu3.18 [2410 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9489954Z Get:11 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libssl3t64 amd64 3.0.13-0ubuntu3.18 [1945 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9647754Z Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libzstd-dev amd64 1.5.5+dfsg2-2ubuntu0.1 [364 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9682492Z Get:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libzstd1 amd64 1.5.5+dfsg2-2ubuntu0.1 [300 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9730207Z Get:14 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 openssl amd64 3.0.13-0ubuntu3.18 [1002 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9834713Z Get:15 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 ca-certificates all 20261130ubuntu0.24.04.1 [131 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9860637Z Get:16 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 eject amd64 2.39.3-9ubuntu6.7 [26.3 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9875760Z Get:17 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libfdisk1 amd64 2.39.3-9ubuntu6.7 [146 kB]
+build-images	Install host dependencies	2026-12-23T16:35:55.9905937Z Get:18 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 sudo amd64 1.9.15p5-3ubuntu5.24.04.5 [955 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.0002558Z Get:19 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 vim amd64 2:9.1.0016-1ubuntu7.22 [1881 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.0809687Z Get:20 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 vim-common all 2:9.1.0016-1ubuntu7.22 [389 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.0856424Z Get:21 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 vim-tiny amd64 2:9.1.0016-1ubuntu7.22 [807 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.0950832Z Get:22 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 vim-runtime all 2:9.1.0016-1ubuntu7.22 [7274 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1480254Z Get:23 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 xxd amd64 2:9.1.0016-1ubuntu7.22 [66.5 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1498214Z Get:24 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 bsdextrautils amd64 2.39.3-9ubuntu6.7 [73.7 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1517356Z Get:25 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 curl amd64 8.5.0-2ubuntu10.17 [226 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1545414Z Get:26 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl4t64 amd64 8.5.0-2ubuntu10.17 [345 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1582314Z Get:27 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 fdisk amd64 2.39.3-9ubuntu6.7 [121 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1627635Z Get:28 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl3t64-gnutls amd64 8.5.0-2ubuntu10.17 [337 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1701713Z Get:29 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe amd64 python3-argcomplete all 3.1.4-1ubuntu0.1 [33.8 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1719918Z Get:30 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 python3-platformdirs all 4.2.0-1 [16.1 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.1738572Z Get:31 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 python3-userpath all 1.9.1-1 [9416 B]
+build-images	Install host dependencies	2026-12-23T16:35:56.1757493Z Get:32 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 pipx all 1.4.3-1 [787 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.2022671Z Get:33 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe amd64 qemu-user-static amd64 1:8.2.2+ds-0ubuntu1.20 [14.7 MB]
+build-images	Install host dependencies	2026-12-23T16:35:56.3815466Z Get:34 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 zstd amd64 1.5.5+dfsg2-2ubuntu0.1 [645 kB]
+build-images	Install host dependencies	2026-12-23T16:35:56.6729972Z Preconfiguring packages ...
+build-images	Install host dependencies	2026-12-23T16:35:57.1223673Z Fetched 36.7 MB in 1s (70.0 MB/s)
+build-images	Install host dependencies	2026-12-23T16:35:57.1770143Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:35:57.1770847Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:35:57.1771298Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:35:57.1771769Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:35:57.1772540Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:35:57.1773267Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:35:57.1773691Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:35:57.1774085Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:35:57.1774451Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:35:57.1774847Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:35:57.1775211Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:35:57.1844421Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:35:57.2897245Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:35:57.4270996Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:35:57.5834746Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:35:57.7930943Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:35:57.9296930Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:35:58.0166314Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:35:58.1099059Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:35:58.1952033Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:35:58.1952818Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:35:58.1953427Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:35:58.2000009Z Preparing to unpack .../bsdutils_1%3a2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:58.2038051Z Unpacking bsdutils (1:2.39.3-9ubuntu6.7) over (1:2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:58.2616244Z Setting up bsdutils (1:2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:35:58.2958977Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:35:58.2959872Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:35:58.2960783Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:35:58.2961471Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:35:58.2962208Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:35:58.2962877Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:35:58.2963549Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:35:58.2964751Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:35:58.2965338Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:35:58.2965903Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:35:58.2966456Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:35:58.2973881Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:35:58.3005843Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:35:58.3033726Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:35:58.3061728Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:35:58.3079950Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:35:58.3243868Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:35:58.3403429Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:35:58.3492677Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:35:58.3778007Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:35:58.3778960Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:35:58.3779573Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:35:58.3824718Z Preparing to unpack .../util-linux_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:58.3887168Z Unpacking util-linux (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:58.5349004Z Setting up util-linux (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.2420528Z fstrim.service is a disabled or a static unit not running, not starting it.
+build-images	Install host dependencies	2026-12-23T16:35:59.2759684Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:35:59.2760597Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:35:59.2761316Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:35:59.2761816Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:35:59.2762239Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:35:59.2762666Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:35:59.2763092Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:35:59.2763545Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:35:59.2763969Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:35:59.2764423Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:35:59.2764998Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:35:59.2779001Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:35:59.2813005Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:35:59.2841593Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:35:59.2869873Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:35:59.2888055Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:35:59.3051136Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:35:59.3208562Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:35:59.3298667Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:35:59.3582719Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:35:59.3583660Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:35:59.3584433Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:35:59.3629686Z Preparing to unpack .../mount_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:59.3650430Z Unpacking mount (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.4118164Z Preparing to unpack .../libsmartcols1_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:59.4146416Z Unpacking libsmartcols1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.4597890Z Setting up libsmartcols1:amd64 (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.4947469Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:35:59.4948509Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:35:59.4949336Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:35:59.4950195Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:35:59.4950966Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:35:59.4951744Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:35:59.4952471Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:35:59.4952958Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:35:59.4953433Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:35:59.4953889Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:35:59.4954350Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:35:59.4961129Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:35:59.4993972Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:35:59.5021811Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:35:59.5049751Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:35:59.5067513Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:35:59.5222504Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:35:59.5383396Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:35:59.5474410Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:35:59.5761077Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:35:59.5761978Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:35:59.5762722Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:35:59.5807173Z Preparing to unpack .../libuuid1_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:59.5832710Z Unpacking libuuid1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.6262032Z Setting up libuuid1:amd64 (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.6604725Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:35:59.6605444Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:35:59.6606200Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:35:59.6606901Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:35:59.6607963Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:35:59.6609535Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:35:59.6610183Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:35:59.6610767Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:35:59.6611332Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:35:59.6611919Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:35:59.6612494Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:35:59.6629147Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:35:59.6653746Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:35:59.6681633Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:35:59.6710220Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:35:59.6727869Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:35:59.6880126Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:35:59.7034806Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:35:59.7122728Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:35:59.7411426Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:35:59.7412247Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:35:59.7412938Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:35:59.7457472Z Preparing to unpack .../uuid-runtime_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:59.7549214Z Unpacking uuid-runtime (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.8081848Z Preparing to unpack .../libblkid1_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:59.8108019Z Unpacking libblkid1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.8579294Z Setting up libblkid1:amd64 (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:35:59.8920367Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:35:59.8921370Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:35:59.8922129Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:35:59.8922802Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:35:59.8923402Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:35:59.8924028Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:35:59.8924629Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:35:59.8925245Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:35:59.8925804Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:35:59.8926437Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:35:59.8927045Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:35:59.8941385Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:35:59.8980060Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:35:59.9012045Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:35:59.9042460Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:35:59.9061821Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:35:59.9230650Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:35:59.9388556Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:35:59.9482544Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:35:59.9776393Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:35:59.9777127Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:35:59.9777733Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:35:59.9823287Z Preparing to unpack .../libmount1_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:35:59.9848873Z Unpacking libmount1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.0301706Z Setting up libmount1:amd64 (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.0628470Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:36:00.0629221Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:36:00.0629724Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:36:00.0630208Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:36:00.0630674Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:36:00.0631181Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:36:00.0631667Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:36:00.0632127Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:36:00.0632592Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:36:00.0633054Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:36:00.0633523Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:36:00.0641769Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:36:00.0677488Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:36:00.0706879Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:36:00.0736540Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:36:00.0755197Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:36:00.0915786Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:36:00.1077797Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:36:00.1167996Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:36:00.1467939Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:36:00.1469091Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:36:00.1469837Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:36:00.1515110Z Preparing to unpack .../libssl-dev_3.0.13-0ubuntu3.18_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.1536378Z Unpacking libssl-dev:amd64 (3.0.13-0ubuntu3.18) over (3.0.13-0ubuntu3.16) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.2719845Z Preparing to unpack .../libssl3t64_3.0.13-0ubuntu3.18_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.2741710Z Unpacking libssl3t64:amd64 (3.0.13-0ubuntu3.18) over (3.0.13-0ubuntu3.16) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.3407176Z Setting up libssl3t64:amd64 (3.0.13-0ubuntu3.18) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.3727420Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:36:00.3728156Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:36:00.3728933Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:36:00.3729418Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:36:00.3729889Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:36:00.3730354Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:36:00.3730861Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:36:00.3731349Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:36:00.3731814Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:36:00.3732271Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:36:00.3733007Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:36:00.3740544Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:36:00.3771103Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:36:00.3796753Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:36:00.3823355Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:36:00.3840811Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:36:00.3994177Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:36:00.4144439Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:36:00.4226870Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:36:00.4496029Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:36:00.4496560Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:36:00.4497173Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:36:00.4542927Z Preparing to unpack .../libzstd-dev_1.5.5+dfsg2-2ubuntu0.1_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.4564220Z Unpacking libzstd-dev:amd64 (1.5.5+dfsg2-2ubuntu0.1) over (1.5.5+dfsg2-2build1.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.5058839Z Preparing to unpack .../libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.5080449Z Unpacking libzstd1:amd64 (1.5.5+dfsg2-2ubuntu0.1) over (1.5.5+dfsg2-2build1.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.5542157Z Setting up libzstd1:amd64 (1.5.5+dfsg2-2ubuntu0.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.5883339Z (Reading database ... 
+build-images	Install host dependencies	2026-12-23T16:36:00.5884084Z (Reading database ... 5%
+build-images	Install host dependencies	2026-12-23T16:36:00.5884538Z (Reading database ... 10%
+build-images	Install host dependencies	2026-12-23T16:36:00.5884980Z (Reading database ... 15%
+build-images	Install host dependencies	2026-12-23T16:36:00.5885406Z (Reading database ... 20%
+build-images	Install host dependencies	2026-12-23T16:36:00.5885826Z (Reading database ... 25%
+build-images	Install host dependencies	2026-12-23T16:36:00.5886251Z (Reading database ... 30%
+build-images	Install host dependencies	2026-12-23T16:36:00.5886672Z (Reading database ... 35%
+build-images	Install host dependencies	2026-12-23T16:36:00.5887094Z (Reading database ... 40%
+build-images	Install host dependencies	2026-12-23T16:36:00.5887552Z (Reading database ... 45%
+build-images	Install host dependencies	2026-12-23T16:36:00.5887985Z (Reading database ... 50%
+build-images	Install host dependencies	2026-12-23T16:36:00.5895491Z (Reading database ... 55%
+build-images	Install host dependencies	2026-12-23T16:36:00.5926454Z (Reading database ... 60%
+build-images	Install host dependencies	2026-12-23T16:36:00.5952927Z (Reading database ... 65%
+build-images	Install host dependencies	2026-12-23T16:36:00.5979977Z (Reading database ... 70%
+build-images	Install host dependencies	2026-12-23T16:36:00.5997556Z (Reading database ... 75%
+build-images	Install host dependencies	2026-12-23T16:36:00.6160119Z (Reading database ... 80%
+build-images	Install host dependencies	2026-12-23T16:36:00.6323607Z (Reading database ... 85%
+build-images	Install host dependencies	2026-12-23T16:36:00.6409811Z (Reading database ... 90%
+build-images	Install host dependencies	2026-12-23T16:36:00.6697411Z (Reading database ... 95%
+build-images	Install host dependencies	2026-12-23T16:36:00.6698596Z (Reading database ... 100%
+build-images	Install host dependencies	2026-12-23T16:36:00.6699521Z (Reading database ... 217194 files and directories currently installed.)
+build-images	Install host dependencies	2026-12-23T16:36:00.6742875Z Preparing to unpack .../00-openssl_3.0.13-0ubuntu3.18_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.6762332Z Unpacking openssl (3.0.13-0ubuntu3.18) over (3.0.13-0ubuntu3.16) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.7882190Z Preparing to unpack .../01-ca-certificates_20261130ubuntu0.24.04.1_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.7903944Z Unpacking ca-certificates (20261130ubuntu0.24.04.1) over (20260816ubuntu0.24.04.2) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.8706675Z Preparing to unpack .../02-eject_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.8726137Z Unpacking eject (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.9134241Z Preparing to unpack .../03-libfdisk1_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.9159366Z Unpacking libfdisk1:amd64 (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:36:00.9599344Z Preparing to unpack .../04-sudo_1.9.15p5-3ubuntu5.24.04.5_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:00.9701124Z Unpacking sudo (1.9.15p5-3ubuntu5.24.04.5) over (1.9.15p5-3ubuntu5.24.04.4) ...
+build-images	Install host dependencies	2026-12-23T16:36:01.0385523Z Preparing to unpack .../05-vim_2%3a9.1.0016-1ubuntu7.22_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:01.0488890Z Unpacking vim (2:9.1.0016-1ubuntu7.22) over (2:9.1.0016-1ubuntu7.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:01.1173859Z Preparing to unpack .../06-vim-common_2%3a9.1.0016-1ubuntu7.22_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:01.1192183Z Unpacking vim-common (2:9.1.0016-1ubuntu7.22) over (2:9.1.0016-1ubuntu7.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:01.1921811Z Preparing to unpack .../07-vim-tiny_2%3a9.1.0016-1ubuntu7.22_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:01.1979787Z Unpacking vim-tiny (2:9.1.0016-1ubuntu7.22) over (2:9.1.0016-1ubuntu7.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:01.2471595Z Preparing to unpack .../08-vim-runtime_2%3a9.1.0016-1ubuntu7.22_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:01.2540873Z Unpacking vim-runtime (2:9.1.0016-1ubuntu7.22) over (2:9.1.0016-1ubuntu7.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.0496579Z Preparing to unpack .../09-xxd_2%3a9.1.0016-1ubuntu7.22_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.0515602Z Unpacking xxd (2:9.1.0016-1ubuntu7.22) over (2:9.1.0016-1ubuntu7.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.0953897Z Preparing to unpack .../10-bsdextrautils_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.1020918Z Unpacking bsdextrautils (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.1507540Z Preparing to unpack .../11-curl_8.5.0-2ubuntu10.17_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.1526219Z Unpacking curl (8.5.0-2ubuntu10.17) over (8.5.0-2ubuntu10.16) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.1987425Z Preparing to unpack .../12-libcurl4t64_8.5.0-2ubuntu10.17_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.2039577Z Unpacking libcurl4t64:amd64 (8.5.0-2ubuntu10.17) over (8.5.0-2ubuntu10.16) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.2479384Z Preparing to unpack .../13-fdisk_2.39.3-9ubuntu6.7_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.2498175Z Unpacking fdisk (2.39.3-9ubuntu6.7) over (2.39.3-9ubuntu6.6) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.2944536Z Preparing to unpack .../14-libcurl3t64-gnutls_8.5.0-2ubuntu10.17_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.2969109Z Unpacking libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.17) over (8.5.0-2ubuntu10.16) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.3292097Z Selecting previously unselected package python3-argcomplete.
+build-images	Install host dependencies	2026-12-23T16:36:02.3440610Z Preparing to unpack .../15-python3-argcomplete_3.1.4-1ubuntu0.1_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.3447914Z Unpacking python3-argcomplete (3.1.4-1ubuntu0.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.3738027Z Selecting previously unselected package python3-platformdirs.
+build-images	Install host dependencies	2026-12-23T16:36:02.3885308Z Preparing to unpack .../16-python3-platformdirs_4.2.0-1_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.3892535Z Unpacking python3-platformdirs (4.2.0-1) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.4152226Z Selecting previously unselected package python3-userpath.
+build-images	Install host dependencies	2026-12-23T16:36:02.4297947Z Preparing to unpack .../17-python3-userpath_1.9.1-1_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.4305098Z Unpacking python3-userpath (1.9.1-1) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.4559098Z Selecting previously unselected package pipx.
+build-images	Install host dependencies	2026-12-23T16:36:02.4705751Z Preparing to unpack .../18-pipx_1.4.3-1_all.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.4713152Z Unpacking pipx (1.4.3-1) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.5241354Z Selecting previously unselected package qemu-user-static.
+build-images	Install host dependencies	2026-12-23T16:36:02.5388497Z Preparing to unpack .../19-qemu-user-static_1%3a8.2.2+ds-0ubuntu1.20_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.5395040Z Unpacking qemu-user-static (1:8.2.2+ds-0ubuntu1.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:02.9756834Z Preparing to unpack .../20-zstd_1.5.5+dfsg2-2ubuntu0.1_amd64.deb ...
+build-images	Install host dependencies	2026-12-23T16:36:02.9778814Z Unpacking zstd (1.5.5+dfsg2-2ubuntu0.1) over (1.5.5+dfsg2-2build1.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.0406031Z Setting up libzstd-dev:amd64 (1.5.5+dfsg2-2ubuntu0.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.0429214Z Setting up bsdextrautils (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.0446467Z Setting up libcurl4t64:amd64 (8.5.0-2ubuntu10.17) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.0463853Z Setting up qemu-user-static (1:8.2.2+ds-0ubuntu1.20) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.0506783Z Setting up libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.17) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.0532613Z Setting up python3-platformdirs (4.2.0-1) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.1706098Z Setting up xxd (2:9.1.0016-1ubuntu7.22) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.1723472Z Setting up eject (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.1740649Z Setting up vim-common (2:9.1.0016-1ubuntu7.22) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.1804097Z Setting up libssl-dev:amd64 (3.0.13-0ubuntu3.18) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.1822296Z Setting up sudo (1.9.15p5-3ubuntu5.24.04.5) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.1988474Z Setting up libfdisk1:amd64 (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.2005630Z Setting up mount (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.2025843Z Setting up uuid-runtime (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:03.9948519Z uuidd.service is a disabled or a static unit not running, not starting it.
+build-images	Install host dependencies	2026-12-23T16:36:04.0115379Z Setting up curl (8.5.0-2ubuntu10.17) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.0134394Z Setting up vim-runtime (2:9.1.0016-1ubuntu7.22) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.0293048Z Setting up python3-argcomplete (3.1.4-1ubuntu0.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.1452211Z Setting up openssl (3.0.13-0ubuntu3.18) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.1491187Z Setting up zstd (1.5.5+dfsg2-2ubuntu0.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.1507786Z Setting up python3-userpath (1.9.1-1) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.2606914Z Setting up vim (2:9.1.0016-1ubuntu7.22) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.3000389Z Setting up vim-tiny (2:9.1.0016-1ubuntu7.22) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.3249824Z Setting up pipx (1.4.3-1) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.4629042Z Setting up fdisk (2.39.3-9ubuntu6.7) ...
+build-images	Install host dependencies	2026-12-23T16:36:04.4645054Z Setting up ca-certificates (20261130ubuntu0.24.04.1) ...
+build-images	Install host dependencies	2026-12-23T16:36:06.0959818Z Updating certificates in /etc/ssl/certs...
+build-images	Install host dependencies	2026-12-23T16:36:06.8183672Z rehash: warning: skipping ca-certificates.crt,it does not contain exactly one certificate or CRL
+build-images	Install host dependencies	2026-12-23T16:36:06.8231636Z 0 added, 8 removed; done.
+build-images	Install host dependencies	2026-12-23T16:36:06.8232451Z Running hooks in /etc/ca-certificates/update.d...
+build-images	Install host dependencies	2026-12-23T16:36:06.8581589Z /etc/ssl/certs/adoptium/cacerts successfully populated.
+build-images	Install host dependencies	2026-12-23T16:36:06.8584502Z done.
+build-images	Install host dependencies	2026-12-23T16:36:06.8826723Z Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+build-images	Install host dependencies	2026-12-23T16:36:06.9173803Z Processing triggers for systemd (255.4-1ubuntu8.19) ...
+build-images	Install host dependencies	2026-12-23T16:36:06.9489214Z Processing triggers for man-db (2.12.0-4build2) ...
+build-images	Install host dependencies	2026-12-23T16:36:06.9510593Z Not building database; man-db/auto-update is not 'true'.
+build-images	Install host dependencies	2026-12-23T16:36:06.9521364Z Processing triggers for hicolor-icon-theme (0.17-2) ...
+build-images	Install host dependencies	2026-12-23T16:36:07.7875430Z 
+build-images	Install host dependencies	2026-12-23T16:36:07.7876379Z Running kernel seems to be up-to-date.
+build-images	Install host dependencies	2026-12-23T16:36:07.7876926Z 
+build-images	Install host dependencies	2026-12-23T16:36:07.7877151Z Restarting services...
+build-images	Install host dependencies	2026-12-23T16:36:07.9005021Z  /etc/needrestart/restart.d/systemd-manager
+build-images	Install host dependencies	2026-12-23T16:36:08.2338194Z  systemctl restart multipathd.service packagekit.service php8.3-fpm.service polkit.service rsyslog.service systemd-journald.service systemd-networkd.service systemd-resolved.service systemd-udevd.service udisks2.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5015606Z 
+build-images	Install host dependencies	2026-12-23T16:36:08.5016793Z Service restarts being deferred:
+build-images	Install host dependencies	2026-12-23T16:36:08.5017982Z  systemctl restart ModemManager.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5031050Z  /etc/needrestart/restart.d/dbus.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5032062Z  systemctl restart docker.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5032909Z  systemctl restart getty@tty1.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5033880Z  systemctl restart hosted-compute-agent.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5034801Z  systemctl restart networkd-dispatcher.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5035718Z  systemctl restart serial-getty@ttyS0.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5037042Z  systemctl restart systemd-logind.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5037949Z  systemctl restart walinuxagent.service
+build-images	Install host dependencies	2026-12-23T16:36:08.5053304Z 
+build-images	Install host dependencies	2026-12-23T16:36:08.5054613Z No containers need to be restarted.
+build-images	Install host dependencies	2026-12-23T16:36:08.5055351Z 
+build-images	Install host dependencies	2026-12-23T16:36:08.5055824Z User sessions running outdated binaries:
+build-images	Install host dependencies	2026-12-23T16:36:08.5056792Z  runner @ user manager service: systemd[1267]
+build-images	Install host dependencies	2026-12-23T16:36:08.5131828Z 
+build-images	Install host dependencies	2026-12-23T16:36:08.5132392Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+build-images	Install host dependencies	2026-12-23T16:36:10.2163364Z creating virtual environment...
+build-images	Install host dependencies	2026-12-23T16:36:10.3367891Z determining package name from 'git+https://gitlab.nura.eco/nura/pmbootstrap.git@3.13.0'...
+build-images	Install host dependencies	2026-12-23T16:36:16.2609452Z creating virtual environment...
+build-images	Install host dependencies	2026-12-23T16:36:16.3219984Z installing pmbootstrap from spec 'git+https://gitlab.nura.eco/nura/pmbootstrap.git@3.13.0'...
+build-images	Install host dependencies	2026-12-23T16:36:21.2670504Z done! ✨ 🌟 ✨
+build-images	Install host dependencies	2026-12-23T16:36:21.2671422Z   installed package pmbootstrap 3.13.0, installed using Python 3.12.3
+build-images	Install host dependencies	2026-12-23T16:36:21.2672309Z   These apps are now available
+build-images	Install host dependencies	2026-12-23T16:36:21.2672861Z     - pmbootstrap
+build-images	Install host dependencies	2026-12-23T16:36:21.4084311Z 3.13.0
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	﻿2026-12-23T16:36:21.4326227Z ##[group]Run set -eu
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4326663Z ^[[36;1mset -eu^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4327260Z ^[[36;1msp=$(ls -d "$(pipx environment --value PIPX_LOCAL_VENVS)"/pmbootstrap/lib/python3.*/site-packages)^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4327903Z ^[[36;1mf="$sp/pmb/core/apk_package.py"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4328495Z ^[[36;1mpython3 - "$f" <<'PYEOF'^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4328891Z ^[[36;1mimport sys^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4329216Z ^[[36;1mpath = sys.argv[1]^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4329582Z ^[[36;1msrc = open(path).read()^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4329969Z ^[[36;1mif "merged-by-redfin-ci" in src:^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4330390Z ^[[36;1m    print("patch already applied")^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4330782Z ^[[36;1m    sys.exit(0)^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4331133Z ^[[36;1mold = ("            if key in ret:\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4331708Z ^[[36;1m       "                raise RuntimeError(f\"Key {key} specified twice in block: {ret}\")\n")^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4332347Z ^[[36;1mnew = ("            if key in ret and key in (\"provides\", \"depends\"):\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4333017Z ^[[36;1m       "                # merged-by-redfin-ci: APKINDEX may repeat p:/D: lines (legal\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4333681Z ^[[36;1m       "                # multi-provides packages); merge instead of rejecting.\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4334239Z ^[[36;1m       "                ret[key] = ret[key] + \" \" + line[2:]\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4334692Z ^[[36;1m       "                continue\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4335094Z ^[[36;1m       "            if key in ret:\n"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4335635Z ^[[36;1m       "                raise RuntimeError(f\"Key {key} specified twice in block: {ret}\")\n")^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4336169Z ^[[36;1mif old not in src:^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4336712Z ^[[36;1m    sys.exit("ERROR: expected pattern not found in " + path + "; pmbootstrap layout changed?")^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4337369Z ^[[36;1mopen(path, "w").write(src.replace(old, new, 1))^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4337815Z ^[[36;1mprint("patched", path)^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4338178Z ^[[36;1mPYEOF^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4338618Z ^[[36;1mgrep -n "merged-by-redfin-ci" "$f"^[[0m
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4382011Z shell: /usr/bin/bash -e {0}
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.4382394Z ##[endgroup]
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.6670636Z patched /opt/pipx/venvs/pmbootstrap/lib/python3.12/site-packages/pmb/core/apk_package.py
+build-images	Patch pmbootstrap APKINDEX parser (legal multi-provides entries)	2026-12-23T16:36:21.6716216Z 64:                # merged-by-redfin-ci: APKINDEX may repeat p:/D: lines (legal
+build-images	Install avbtool (AOSP external/avb)	﻿2026-12-23T16:36:21.6765623Z ##[group]Run # avbtool 1.3.0 from AOSP main: supports add_hash_footer /
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6766650Z ^[[36;1m# avbtool 1.3.0 from AOSP main: supports add_hash_footer /^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6823198Z ^[[36;1m# make_vbmeta_image / verify_image with the same vbmeta struct v1.0^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6823858Z ^[[36;1m# used by the documented flow.^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6824574Z ^[[36;1mcurl -fsSL \^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6825217Z ^[[36;1m  'https://android.googlesource.com/platform/external/avb/+/refs/heads/main/avbtool.py?format=TEXT' \^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6825929Z ^[[36;1m  | base64 -d > "$RUNNER_TEMP/avbtool"^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6826353Z ^[[36;1mchmod +x "$RUNNER_TEMP/avbtool"^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6826768Z ^[[36;1m"$RUNNER_TEMP/avbtool" version^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6827215Z ^[[36;1mecho "AVBTOOL=$RUNNER_TEMP/avbtool" >> "$GITHUB_ENV"^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6827686Z ^[[36;1mecho "$RUNNER_TEMP" >> "$GITHUB_PATH"^[[0m
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6868402Z shell: /usr/bin/bash -e {0}
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.6868788Z ##[endgroup]
+build-images	Install avbtool (AOSP external/avb)	2026-12-23T16:36:21.9983280Z avbtool 1.3.0
+build-images	Prepare AVB signing key from secret	﻿2026-12-23T16:36:22.0104884Z ##[group]Run if [ -z "${AVB_KEY_PEM:-}" ]; then
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0105401Z ^[[36;1mif [ -z "${AVB_KEY_PEM:-}" ]; then^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0106045Z ^[[36;1m  echo "::error::Repository secret AVB_KEY is missing (set it to the AVB RSA private key in PEM format)"^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0106688Z ^[[36;1m  exit 1^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0107009Z ^[[36;1mfi^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0107304Z ^[[36;1mumask 077^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0107699Z ^[[36;1mprintf '%s\n' "$AVB_KEY_PEM" > "$RUNNER_TEMP/avb.pem"^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0108582Z ^[[36;1m# Hash only: never print or persist the key material itself.^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0109228Z ^[[36;1mecho "AVB_KEY sha256: $(sha256sum "$RUNNER_TEMP/avb.pem" | cut -d' ' -f1)"^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0109862Z ^[[36;1mecho "AVB_KEY=$RUNNER_TEMP/avb.pem" >> "$GITHUB_ENV"^[[0m
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0151456Z shell: /usr/bin/bash -e {0}
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0151821Z env:
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0152152Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0160123Z   AVB_KEY_PEM: ***
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0160517Z ##[endgroup]
+build-images	Prepare AVB signing key from secret	2026-12-23T16:36:22.0252742Z AVB_KEY sha256: d7bf3e4c12470bd2a30bb22947c4b25e48f26224dd256e3c5613ae1e6d9d8192
+build-images	Configure pmbootstrap work dir	﻿2026-12-23T16:36:22.0287161Z ##[group]Run sudo mkdir -p /mnt/pmos-work
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0287670Z ^[[36;1msudo mkdir -p /mnt/pmos-work^[[0m
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0288144Z ^[[36;1msudo chown "$(id -un):$(id -gn)" /mnt/pmos-work^[[0m
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0288940Z ^[[36;1msed 's|^work[[:space:]]*=.*|work = /mnt/pmos-work|' \^[[0m
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0289511Z ^[[36;1m  configs/pmbootstrap.cfg > "$RUNNER_TEMP/pmbootstrap-ci.cfg"^[[0m
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0290123Z ^[[36;1mecho "PMB_CONFIG=$RUNNER_TEMP/pmbootstrap-ci.cfg" >> "$GITHUB_ENV"^[[0m
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0328521Z shell: /usr/bin/bash -e {0}
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0328895Z env:
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0329225Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0329647Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Configure pmbootstrap work dir	2026-12-23T16:36:22.0330027Z ##[endgroup]
+build-images	Compute package-cache epoch (weekly rotation)	﻿2026-12-23T16:36:22.0624534Z ##[group]Run echo "PKGS_EPOCH=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0625170Z ^[[36;1mecho "PKGS_EPOCH=$(date -u +%G-%V)" >> "$GITHUB_ENV"^[[0m
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0667521Z shell: /usr/bin/bash -e {0}
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0667905Z env:
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0668418Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0668920Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0669399Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Compute package-cache epoch (weekly rotation)	2026-12-23T16:36:22.0669871Z ##[endgroup]
+build-images	Restore kernel package cache	﻿2026-12-23T16:36:22.1489648Z ##[group]Run actions/cache@v4
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1490071Z with:
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1490399Z   path: pkgs-cache/kernel
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1491036Z   key: redfin-kernel-v2-Linux-w2026-52-8a477fdbeec1ca851733a41bc4e3b4a2ba7d6eb881f5ba2a42003308e57d2942
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1491717Z   enableCrossOsArchive: false
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1492083Z   fail-on-cache-miss: false
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1492436Z   lookup-only: false
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1492752Z   save-always: false
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1493054Z env:
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1493379Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1493803Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1494247Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1494689Z   PKGS_EPOCH: 2026-52
+build-images	Restore kernel package cache	2026-12-23T16:36:22.1495288Z ##[endgroup]
+build-images	Restore kernel package cache	2026-12-23T16:36:22.2651089Z (node:9068) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build-images	Restore kernel package cache	2026-12-23T16:36:22.2652302Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build-images	Restore kernel package cache	2026-12-23T16:36:22.3516780Z Cache hit for: redfin-kernel-v2-Linux-w2026-52-8a477fdbeec1ca851733a41bc4e3b4a2ba7d6eb881f5ba2a42003308e57d2942
+build-images	Restore kernel package cache	2026-12-23T16:36:22.3622570Z (node:9068) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+build-images	Restore kernel package cache	2026-12-23T16:36:22.7759564Z Received 54425927 of 54425927 (100.0%), 141.0 MBs/sec
+build-images	Restore kernel package cache	2026-12-23T16:36:22.7760529Z Cache Size: ~52 MB (54425927 B)
+build-images	Restore kernel package cache	2026-12-23T16:36:22.7791129Z [command]/usr/bin/tar -xf /home/runner/work/_temp/a0e3610c-65dd-478a-8743-8cd2b240d50a/cache.tzst -P -C /home/runner/work/postmarket-pixel5/postmarket-pixel5 --use-compress-program unzstd
+build-images	Restore kernel package cache	2026-12-23T16:36:22.8602121Z Cache restored successfully
+build-images	Restore kernel package cache	2026-12-23T16:36:22.8834116Z Cache restored from key: redfin-kernel-v2-Linux-w2026-52-8a477fdbeec1ca851733a41bc4e3b4a2ba7d6eb881f5ba2a42003308e57d2942
+build-images	Restore firmware/device package cache	﻿2026-12-23T16:36:23.0100860Z ##[group]Run actions/cache@v4
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0101289Z with:
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0101615Z   path: pkgs-cache/fwdev
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0102240Z   key: redfin-fwdev-v2-Linux-w2026-52-30b1f56bc7870636d01373b53897d466fc10dfd5be4f8b30d31d6bd7406ab60b
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0102921Z   enableCrossOsArchive: false
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0103308Z   fail-on-cache-miss: false
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0103666Z   lookup-only: false
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0104000Z   save-always: false
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0104319Z env:
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0104651Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0105075Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0105540Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0106009Z   PKGS_EPOCH: 2026-52
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.0106336Z ##[endgroup]
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.1263292Z (node:9097) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.1264486Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build-images	Restore firmware/device package cache	2026-12-23T16:36:23.2040203Z Cache not found for input keys: redfin-fwdev-v2-Linux-w2026-52-30b1f56bc7870636d01373b53897d466fc10dfd5be4f8b30d31d6bd7406ab60b
+build-images	Unpack package caches into pmbootstrap work dir	﻿2026-12-23T16:36:23.2165184Z ##[group]Run set -eu
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2165882Z ^[[36;1mset -eu^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2166434Z ^[[36;1mrestored=0^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2167141Z ^[[36;1mfor d in pkgs-cache/kernel pkgs-cache/fwdev; do^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2168069Z ^[[36;1m  if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2169256Z ^[[36;1m    sudo mkdir -p /mnt/pmos-work/packages/edge/aarch64^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2170258Z ^[[36;1m    sudo cp -f "$d"/*.apk /mnt/pmos-work/packages/edge/aarch64/^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2171187Z ^[[36;1m    restored=$((restored + 1))^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2171924Z ^[[36;1m    echo "Restored cache entry $d:"^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2172637Z ^[[36;1m    ls -lh "$d"^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2173211Z ^[[36;1m  fi^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2173918Z ^[[36;1mdone^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2174684Z ^[[36;1m# Ownership matters here: abuild runs INSIDE the native chroot as^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2175803Z ^[[36;1m# user "pmos" (uid/gid = pmb.config.chroot_uid_user = 12345), and^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2177047Z ^[[36;1m# /home/pmos/packages is a symlink into this very tree. Leaving it^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2178174Z ^[[36;1m# runner-owned made abuild's first apk write fail with EACCES^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2179553Z ^[[36;1m# (run 51381377270 - the first kernel-cache-HIT run to expose it;^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2180755Z ^[[36;1m# cache-miss runs never pre-create the tree, so pmos owns it).^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2181905Z ^[[36;1m# Workflow/cfg/scripts are deliberately outside every cache key,^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2183086Z ^[[36;1m# so this edit does NOT invalidate the restored entries.^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2183920Z ^[[36;1mpmos_uid="$(sed -n 's/^pmos:[^:]*:\([0-9]*\):.*/\1/p' \^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2184940Z ^[[36;1m  /mnt/pmos-work/chroot_native/etc/passwd 2>/dev/null || true)"^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2185859Z ^[[36;1m[ -n "$pmos_uid" ] || pmos_uid=12345^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2186798Z ^[[36;1msudo chown -R "$pmos_uid:$pmos_uid" /mnt/pmos-work/packages || true^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2187398Z ^[[36;1mif [ "$restored" -gt 0 ]; then^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2187939Z ^[[36;1m  echo "$restored cache entr(ies) restored - pmbootstrap skips every"^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2188912Z ^[[36;1m  echo "package whose APK version is already present (kernel included)."^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2189436Z ^[[36;1melse^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2189924Z ^[[36;1m  echo "No package caches (key misses) - full build expected (~2.5 h kernel)."^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2190448Z ^[[36;1mfi^[[0m
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2236471Z shell: /usr/bin/bash -e {0}
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2237026Z env:
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2237365Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2237819Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2238506Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2239115Z   PKGS_EPOCH: 2026-52
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2239579Z ##[endgroup]
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2670569Z Restored cache entry pkgs-cache/kernel:
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2686313Z total 52M
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2687331Z -rw-r--r-- 1 runner runner 52M Dec 23 11:28 linux-google-redfin-7.3.0-r1.apk
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2790570Z 1 cache entr(ies) restored - pmbootstrap skips every
+build-images	Unpack package caches into pmbootstrap work dir	2026-12-23T16:36:23.2791539Z package whose APK version is already present (kernel included).
+build-images	Build kernel and images, AVB-sign boot set	﻿2026-12-23T16:36:23.2837127Z ##[group]Run scripts/build-and-flash.sh
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2837935Z ^[[36;1mscripts/build-and-flash.sh^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2897805Z shell: /usr/bin/bash -e {0}
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2898631Z env:
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2899220Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2899947Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2900719Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2901479Z   PKGS_EPOCH: 2026-52
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2902031Z   IMAGES_ONLY: 1
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2902570Z   MODE: clean
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.2903061Z ##[endgroup]
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3128021Z [build-and-flash 2026-12-23T16:36:23+00:00] build-and-flash start (repo: /home/runner/work/postmarket-pixel5/postmarket-pixel5, work: /mnt/pmos-work, MODE=clean DEV=0 BUILD_ONLY=0 IMAGES_ONLY=1 FORCE=0)
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3140505Z [build-and-flash 2026-12-23T16:36:23+00:00] == stage 1/9: stale-state cleanup ==
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3633682Z [build-and-flash 2026-12-23T16:36:23+00:00] cleanup done
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3648167Z [build-and-flash 2026-12-23T16:36:23+00:00] == stage 2/9: kernel source setup (MODE=clean DEV=0) ==
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3695286Z [build-and-flash 2026-12-23T16:36:23+00:00] making /mnt/pmos-work/cache_git writable by runner
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3961778Z [build-and-flash 2026-12-23T16:36:23+00:00] clean mode: tarball checksum present (pinned commit 1afdfe0ab03e5c4251186bb0f47ff861a5a9dd02)
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.3997406Z [build-and-flash 2026-12-23T16:36:23+00:00] == stage 3/9: pmbootstrap init (non-interactive) ==
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5263403Z [16:36:23] ^[[94mNOTE:^[[0m Timeout enabled, commands will be killed after 900 seconds of not writing any output. Reason: running in CI based on autodetection (environment variable 'CI' set)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5286870Z [16:36:23] Location of the 'work' path. Multiple chroots (native, device arch, device rootfs) will be created in there.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5297456Z [16:36:23] ^[[1mWork path [/mnt/pmos-work]^[[0m: [16:36:23] Location of the 'pmaports' path, containing package definitions.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5317071Z [16:36:23] ^[[1mpmaports path [apkbuilds]^[[0m: [16:36:23] Choose the Nura release channel.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5319170Z [16:36:23] Available (15):^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5320719Z [16:36:23] * edge: Rolling release / Most devices / Occasional breakage: https://nura.eco/edge^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5322083Z [16:36:23] * v26.12: Latest release / Recommended for best stability^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5323208Z [16:36:23] * v26.06: Old release (supported until 2027-01-31)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5371136Z [16:36:23] ^[[1mChannel [edge]^[[0m: [16:36:23] Choose your target device vendor (either an existing one, or a new one for porting).^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5372865Z [16:36:23] Available vendors (1): google^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5376081Z [16:36:23] ^[[1mVendor [google]^[[0m: [16:36:23] Devices are categorised as follows, from best to worst:
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5377372Z * ^[[95mMain^[[0m: ports where mostly everything works.
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5378798Z * ^[[94mCommunity^[[0m: often mostly usable, but may lack important functionality.
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5380290Z * ^[[92mTesting^[[0m: anything from "just boots in some sense" to almost fully functioning ports.
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5381942Z * ^[[93mDownstream^[[0m: ports that use a downstream kernel — very limited functionality. Not recommended.
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5382816Z 
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5383348Z Available devices by codename (1): ^[[92mredfin^[[0m (testing)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5399795Z [16:36:23] ^[[1mDevice codename [redfin]^[[0m: [16:36:23] ^[[1mUsername [mainline]^[[0m: [16:36:23] Available user interfaces (0): ^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5402352Z [16:36:23] * none: Bare minimum OS image for testing and manual customization. The "console" UI should be selected if a graphical UI is not desired.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5410017Z [16:36:23] ^[[1mUser interface [none]^[[0m: [16:36:23] Based on your UI selection, 'default' will result in choosing systemd.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5435302Z [16:36:23] ^[[1mWhich service manager should be used? (default/openrc/systemd) [openrc]^[[0m: [16:36:23] Additional options: extra free space: 2048 MB, boot partition size: 512 MB, parallel jobs: 4, ccache per arch: 5G, sudo timer: False, mirror: http://mirror.nura.eco/postmarketos/^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5439009Z [16:36:23] ^[[1mChange them? (y/n) [n]^[[0m: [16:36:23] Additional packages that will be installed to rootfs. Specify them in a comma separated list (e.g.: vim,file) or "none"^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5441245Z [16:36:23] ^[[1mExtra packages [none]^[[0m: [16:36:23] Your host timezone: Etc/UTC^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5443814Z [16:36:23] ^[[1mUse this timezone instead of GMT? (y/n) [y]^[[0m: [16:36:23] Choose your preferred locale, like e.g. en_US. Only UTF-8 is supported, it gets appended automatically. Use tab-completion if needed.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5446836Z [16:36:23] ^[[1mLocale [en_US]^[[0m: [16:36:23] ^[[1mDevice hostname (short form, e.g. 'foo') [google-redfin]^[[0m: [16:36:23] ^[[94mNOTE:^[[0m No SSH public keys found to copy to the device.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5449227Z [16:36:23] See https://nura.eco/ssh-key-glob for more information.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5451362Z [16:36:23] After pmaports are changed, the binary packages may be outdated. If you want to install Nura without changes, reply 'n' for a faster installation.^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5581444Z [16:36:23] ^[[1mBuild outdated packages during 'pmbootstrap install'? (y/n) [y]^[[0m: [16:36:23] ^[[1mZap existing chroots to apply configuration? (y/n) [y]^[[0m: [16:36:23] Unregister qemu binfmt (aarch64)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5661565Z [16:36:23] Unregister qemu binfmt (arm)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5742061Z [16:36:23] Unregister qemu binfmt (loongarch64)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5821628Z [16:36:23] Unregister qemu binfmt (riscv64)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5897600Z [16:36:23] Unregister qemu binfmt (s390x)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.5973162Z [16:36:23] Unregister qemu binfmt (ppc64le)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.6053573Z [16:36:23] ^[[92mDONE!^[[0m^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.6274547Z [build-and-flash 2026-12-23T16:36:23+00:00] == stage 4/9: pmbootstrap build ==
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.7435433Z [16:36:23] ^[[94mNOTE:^[[0m Timeout enabled, commands will be killed after 900 seconds of not writing any output. Reason: running in CI based on autodetection (environment variable 'CI' set)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:23.7503368Z [16:36:23] Update package index for aarch64 (4 file(s))^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.1491013Z [16:36:27] Building ^[[94m3^[[0m packages^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.1492123Z [16:36:27]    ^[[94m*^[[0m edge/firmware-google-redfin^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.1493305Z [16:36:27]    ^[[94m*^[[0m edge/linux-google-redfin^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.1494170Z [16:36:27]    ^[[94m*^[[0m edge/device-google-redfin^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.1495252Z [16:36:27] ^[[93m=> (1/3)^[[0m ^[[94medge/firmware-google-redfin^[[0m: Installing dependencies^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.1496373Z [16:36:27] Initializing x86_64 buildroot^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:27.6369241Z [16:36:27] Update package index for x86_64 (4 file(s))^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:29.3285688Z [16:36:29] Download http://dl-3.alpinelinux.org/alpine/edge/main/x86_64/apk-tools-static-3.0.15-r0.apk^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:29.8407787Z [16:36:29] (native) Creating chroot^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:33.6754909Z [16:36:33] (native) install abuild apk-tools build-base ccache git pigz^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:38.1967046Z [16:36:38] (native) generate abuild keys^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:38.6708833Z [16:36:38] (native) install ccache-cross-symlinks abuild gcc-aarch64 g++-aarch64^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:46.1758468Z [16:36:46] (native) install dtc python3^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:47.6614632Z [16:36:47] ^[[93m=>^[[0m ^[[94medge/firmware-google-redfin^[[0m: Building package (cross compiling: cross-native)^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:48.4873205Z [16:36:48] ^[[94mNOTE:^[[0m The failed command's output is above the ^^^ line in the log file: /mnt/pmos-work/log.txt^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:48.4874521Z [16:36:48] ^[[91mERROR:^[[0m Couldn't build aarch64/firmware-google-redfin-1-r3.apk!^[[0m
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:48.4875042Z 
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:48.4875548Z Run 'pmbootstrap log' for details.
+build-images	Build kernel and images, AVB-sign boot set	2026-12-23T16:36:49.2093039Z ##[error]Process completed with exit code 3.
+build-images	Print pmbootstrap log tail on failure	﻿2026-12-23T16:36:49.2168685Z ##[group]Run if [ -f /mnt/pmos-work/log.txt ]; then
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2169274Z ^[[36;1mif [ -f /mnt/pmos-work/log.txt ]; then^[[0m
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2169733Z ^[[36;1m  tail -n 120 /mnt/pmos-work/log.txt^[[0m
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2170129Z ^[[36;1mfi^[[0m
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2211107Z shell: /usr/bin/bash -e {0}
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2211473Z env:
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2211810Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2212256Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2212723Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2213177Z   PKGS_EPOCH: 2026-52
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2213501Z ##[endgroup]
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2285337Z (3/5) Installing binutils-aarch64 (2.45.1-r1)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2286157Z (4/5) Installing gcc-aarch64 (15.2.0-r9)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2286682Z (5/5) Installing g++-aarch64 (15.2.0-r9)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2287100Z Executing busybox-1.38.0-r13.trigger
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2287504Z OK: 530.9 MiB in 66 packages
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2288041Z (009195) [16:36:46] libssl3: picked provider(s) with highest priority 100: libssl3
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2289504Z (009195) [16:36:46] libcrypto3: picked provider(s) with highest priority 100: libcrypto3
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2290465Z (009195) [16:36:46] (native) install dtc python3
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2291094Z (009195) [16:36:46] % sudo mkdir -p /mnt/pmos-work/tmp
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2291617Z (009195) [16:36:46] % sudo rm -f /mnt/pmos-work/tmp/apk_progress_fifo
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2292174Z (009195) [16:36:46] % sudo mkfifo /mnt/pmos-work/tmp/apk_progress_fifo
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2292730Z (009195) [16:36:46] % sudo cat /mnt/pmos-work/tmp/apk_progress_fifo
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2294074Z (009195) [16:36:46] % sudo sh -c exec 3>/mnt/pmos-work/tmp/apk_progress_fifo; /mnt/pmos-work/apk.static --progress-fd 3 --no-progress --root /mnt/pmos-work/chroot_native --arch x86_64 --cache-dir /mnt/pmos-work/cache_apk_x86_64 --repository /mnt/pmos-work/packages/edge add --no-interactive dtc python3 ;
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2295465Z (009195) [16:36:46] New background process: pid=9594, output=background
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2296345Z WARNING: opening /mnt/pmos-work/packages/edge/x86_64/APKINDEX.tar.gz: No such file or directory
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2296953Z ( 1/15) Installing libfdt (1.7.2-r2)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2297352Z ( 2/15) Installing dtc (1.7.2-r2)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2297719Z ( 3/15) Installing libbz2 (1.0.8-r6)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2298095Z ( 4/15) Installing libffi (3.8.3-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2298778Z ( 5/15) Installing xz-libs (5.8.5-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2299186Z ( 6/15) Installing mpdecimal (4.0.1-r1)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2299636Z ( 7/15) Installing ncurses-terminfo-base (6.6_p20261212-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2300103Z ( 8/15) Installing libncursesw (6.6_p20261212-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2300534Z ( 9/15) Installing libpanelw (6.6_p20261212-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2300943Z (10/15) Installing readline (8.3.3-r1)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2301343Z (11/15) Installing sqlite-libs (3.55.0-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2301755Z (12/15) Installing python3 (3.14.11-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2302190Z (13/15) Installing python3-pycache-pyc0 (3.14.11-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2302628Z (14/15) Installing pyc (3.14.11-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2303021Z (15/15) Installing python3-pyc (3.14.11-r0)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2303430Z Executing busybox-1.38.0-r13.trigger
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2303811Z OK: 568.5 MiB in 81 packages
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2304361Z (009195) [16:36:47] => edge/firmware-google-redfin: Building package (cross compiling: cross-native)
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2305327Z (009195) [16:36:47] (native) % mkdir -p /home/pmos/packages; rm -f /home/pmos/packages/pmos; ln -sf /mnt/pmbootstrap/packages/edge /home/pmos/packages/pmos
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2306196Z (009195) [16:36:47] % sudo mkdir -p /mnt/pmos-work/chroot_native/home/pmos/build
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2307261Z (009195) [16:36:47] % sudo cp -rL /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds/device/testing/firmware-google-redfin/APKBUILD /mnt/pmos-work/chroot_native/home/pmos/build/APKBUILD
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2309140Z (009195) [16:36:47] % sudo cp -rL /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds/device/testing/firmware-google-redfin/venus /mnt/pmos-work/chroot_native/home/pmos/build/venus
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2310566Z (009195) [16:36:47] % sudo cp -rL /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds/device/testing/firmware-google-redfin/wlan /mnt/pmos-work/chroot_native/home/pmos/build/wlan
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2312033Z (009195) [16:36:47] % sudo cp -rL /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds/device/testing/firmware-google-redfin/mkdtboimg.py /mnt/pmos-work/chroot_native/home/pmos/build/mkdtboimg.py
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2313528Z (009195) [16:36:47] % sudo cp -rL /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds/device/testing/firmware-google-redfin/dtbo.img /mnt/pmos-work/chroot_native/home/pmos/build/dtbo.img
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2315010Z (009195) [16:36:47] % sudo cp -rL /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds/device/testing/firmware-google-redfin/nomatch.dts /mnt/pmos-work/chroot_native/home/pmos/build/nomatch.dts
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2316422Z (009195) [16:36:47] % sudo sh -c cat /opt/pipx/venvs/pmbootstrap/lib/python3.12/site-packages/pmb/data/abuild_overrides.sh >> /mnt/pmos-work/chroot_native/home/pmos/build/APKBUILD
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2317348Z (009195) [16:36:47] (native) % chown -R pmos:pmos /home/pmos/build
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2317911Z (009195) [16:36:47] % sudo mkdir -p /mnt/pmos-work/chroot_native/mnt/pmaports
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2318967Z (009195) [16:36:47] % sudo mount --bind /home/runner/work/postmarket-pixel5/postmarket-pixel5/apkbuilds /mnt/pmos-work/chroot_native/mnt/pmaports
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2319859Z (009195) [16:36:47] (native) % busybox su pmos -c HOME=/home/pmos mkdir -p /home/pmos/build ;
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2320617Z (009195) [16:36:47] (native) % busybox su pmos -c HOME=/home/pmos ln -sf /mnt/pmaports/.git /home/pmos/build/.git ;
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2322224Z (009195) [16:36:47] (native) % cd /home/pmos/build; busybox su pmos -c SUDO_APK='abuild-apk --no-progress' PMB_CROSS=cross-native CROSS_COMPILE=aarch64-alpine-linux-musl- CC=aarch64-alpine-linux-musl-gcc CARCH=aarch64 RUSTC_WRAPPER=/usr/bin/sccache GOCACHE=/home/pmos/.cache/go-build HOME=/home/pmos abuild -d -D postmarketOS ;
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2324082Z >>> firmware-google-redfin: Building pmos/firmware-google-redfin 1-r3 (using abuild 3.19.0_rc2-r0) started Wed, 23 Dec 2026 16:36:47 +0000
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2324900Z >>> firmware-google-redfin: Validating /home/pmos/build/APKBUILD...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2325528Z >>> WARNING: firmware-google-redfin: dtbo.img is not in $source/$install/$triggers
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2326191Z >>> WARNING: firmware-google-redfin: venus is not in $source/$install/$triggers
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2326836Z >>> WARNING: firmware-google-redfin: wlan is not in $source/$install/$triggers
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2327380Z >>> firmware-google-redfin: Cleaning up srcdir
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2327818Z >>> firmware-google-redfin: Cleaning up pkgdir
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2328430Z >>> firmware-google-redfin: Cleaning up tmpdir
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2328949Z /home/pmos/build/mkdtboimg.py: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2329340Z /home/pmos/build/nomatch.dts: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2329723Z /home/pmos/build/venus/venus.mdt: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2330120Z /home/pmos/build/venus/venus.b00: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2330512Z /home/pmos/build/venus/venus.b01: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2330889Z /home/pmos/build/venus/venus.b02: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2331269Z /home/pmos/build/venus/venus.b03: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2331646Z /home/pmos/build/venus/venus.b04: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2332030Z /home/pmos/build/wlan/board-2.bin: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2332420Z /home/pmos/build/wlan/wlanmdsp.mbn: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2332813Z /home/pmos/build/mkdtboimg.py: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2333182Z /home/pmos/build/nomatch.dts: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2333554Z /home/pmos/build/venus/venus.mdt: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2333925Z /home/pmos/build/venus/venus.b00: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2334453Z /home/pmos/build/venus/venus.b01: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2334827Z /home/pmos/build/venus/venus.b02: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2335197Z /home/pmos/build/venus/venus.b03: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2335574Z /home/pmos/build/venus/venus.b04: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2335951Z /home/pmos/build/wlan/board-2.bin: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2336348Z /home/pmos/build/wlan/wlanmdsp.mbn: OK
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2336768Z >>> firmware-google-redfin: Entering fakeroot...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2337287Z >>> firmware-google-redfin-venus*: Running split function venus...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2337959Z >>> firmware-google-redfin-venus*: Preparing subpackage firmware-google-redfin-venus...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2339059Z >>> firmware-google-redfin-venus*: Running postcheck for firmware-google-redfin-venus
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2339864Z >>> WARNING: firmware-google-redfin-venus*: Packages must not put anything under /lib, use /usr/lib instead
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2340582Z >>> firmware-google-redfin-dtbo*: Running split function dtbo...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2341224Z >>> firmware-google-redfin-dtbo*: Preparing subpackage firmware-google-redfin-dtbo...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2341953Z >>> firmware-google-redfin-dtbo*: Running postcheck for firmware-google-redfin-dtbo
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2342580Z >>> firmware-google-redfin-wlan*: Running split function wlan...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2343217Z >>> firmware-google-redfin-wlan*: Preparing subpackage firmware-google-redfin-wlan...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2343920Z >>> firmware-google-redfin-wlan*: Running postcheck for firmware-google-redfin-wlan
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2344695Z >>> WARNING: firmware-google-redfin-wlan*: Packages must not put anything under /lib, use /usr/lib instead
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2345426Z >>> firmware-google-redfin*: Running postcheck for firmware-google-redfin
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2346050Z >>> firmware-google-redfin*: Preparing package firmware-google-redfin...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2346591Z >>> firmware-google-redfin*: Tracing dependencies...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2347061Z >>> firmware-google-redfin*: Package size: 1.0 B
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2347516Z >>> firmware-google-redfin*: Compressing data...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2348097Z >>> firmware-google-redfin*: Create checksum...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2348893Z >>> firmware-google-redfin*: Create firmware-google-redfin-1-r3.apk
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2349467Z >>> firmware-google-redfin-venus*: Tracing dependencies...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2349973Z >>> firmware-google-redfin-venus*: Package size: 1.1 MB
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2350451Z >>> firmware-google-redfin-venus*: Compressing data...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2350924Z >>> firmware-google-redfin-venus*: Create checksum...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2351532Z >>> firmware-google-redfin-venus*: Create firmware-google-redfin-venus-1-r3.apk
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2352136Z >>> firmware-google-redfin-dtbo*: Tracing dependencies...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2352634Z >>> firmware-google-redfin-dtbo*: Package size: 4.0 KB
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2353096Z >>> firmware-google-redfin-dtbo*: Compressing data...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2353569Z >>> firmware-google-redfin-dtbo*: Create checksum...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2354149Z >>> firmware-google-redfin-dtbo*: Create firmware-google-redfin-dtbo-1-r3.apk
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2354743Z >>> firmware-google-redfin-wlan*: Tracing dependencies...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2355231Z >>> firmware-google-redfin-wlan*: Package size: 4.5 MB
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2355703Z >>> firmware-google-redfin-wlan*: Compressing data...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2356168Z >>> firmware-google-redfin-wlan*: Create checksum...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2356729Z >>> firmware-google-redfin-wlan*: Create firmware-google-redfin-wlan-1-r3.apk
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2357445Z >>> firmware-google-redfin: Build complete at Wed, 23 Dec 2026 16:36:48 +0000 elapsed time 0h 0m 1s
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2358061Z >>> firmware-google-redfin: Cleaning up srcdir
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2358716Z >>> firmware-google-redfin: Cleaning up pkgdir
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2359148Z >>> firmware-google-redfin: Cleaning up tmpdir
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2359669Z >>> firmware-google-redfin: Updating the pmos/aarch64 repository index...
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2360423Z ERROR: ./linux-google-redfin-7.3.0-r1.apk: UNTRUSTED signature
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2360954Z >>> ERROR: firmware-google-redfin: Failed to create index
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2361496Z (009195) [16:36:48] ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2362198Z (009195) [16:36:48] NOTE: The failed command's output is above the ^^^ line in the log file: /mnt/pmos-work/log.txt
+build-images	Print pmbootstrap log tail on failure	2026-12-23T16:36:49.2362942Z (009195) [16:36:48] ERROR: Couldn't build aarch64/firmware-google-redfin-1-r3.apk!
+build-images	Upload build logs (also on failure)	﻿2026-12-23T16:36:49.2414705Z ##[group]Run actions/upload-artifact@v4
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2415149Z with:
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2415469Z   name: build-log-51383278575
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2415957Z   path: /mnt/pmos-work/h6-build-and-flash.log
+build-images	Upload build logs (also on failure)	/mnt/pmos-work/log.txt
+build-images	Upload build logs (also on failure)	
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2416460Z   retention-days: 14
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2416807Z   compression-level: 0
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2417164Z   if-no-files-found: ignore
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2417511Z   overwrite: false
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2417838Z   include-hidden-files: false
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2418200Z env:
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2418740Z   AVBTOOL: /home/runner/work/_temp/avbtool
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2419161Z   AVB_KEY: /home/runner/work/_temp/avb.pem
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2419608Z   PMB_CONFIG: /home/runner/work/_temp/pmbootstrap-ci.cfg
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2420055Z   PKGS_EPOCH: 2026-52
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.2420372Z ##[endgroup]
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4208854Z (node:10391) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4210887Z (Use `node --trace-deprecation ...` to show where the warning was created)
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4271708Z Multiple search paths detected. Calculating the least common ancestor of all paths
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4282973Z The least common ancestor is /mnt/pmos-work. This will be the root directory of the artifact
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4284452Z With the provided path, there will be 2 files uploaded
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4286132Z Artifact name is valid!
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.4287573Z Root directory input is valid!
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.6373732Z Beginning upload of artifact content to blob storage
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.6588881Z (node:10391) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.7137852Z Uploaded bytes 48748
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.7327246Z Finished uploading artifact content to blob storage!
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.7328876Z SHA256 digest of uploaded artifact zip is 1c6bf56eed63b74745df0d510442f6723a27f6e0048622a79232b5d0aed33131
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:49.7330614Z Finalizing artifact upload
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:50.0655444Z Artifact build-log-51383278575.zip successfully finalized. Artifact ID 17684146351
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:50.0657589Z Artifact build-log-51383278575 has been successfully uploaded! Final size is 48748 bytes. Artifact ID is 17684146351
+build-images	Upload build logs (also on failure)	2026-12-23T16:36:50.0664086Z Artifact download URL: https://github.com/b-runz/postmarket-pixel5/actions/runs/51383278575/artifacts/17684146351
+build-images	Post Check out repository (no kernel submodule)	﻿2026-12-23T16:36:50.0900581Z Post job cleanup.
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.1806167Z [command]/usr/bin/git version
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.1857636Z git version 2.56.1
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.1906026Z Temporarily overriding HOME='/home/runner/work/_temp/ec3f32b8-61a3-4ea2-9dec-4fe5e7982bc5' before making global git config changes
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.1907740Z Adding repository directory to the temporary git global config as a safe directory
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.1913442Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/postmarket-pixel5/postmarket-pixel5
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.1967813Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2000170Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2289280Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2327567Z http.https://github.com/.extraheader
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2340317Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2386955Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2671625Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build-images	Post Check out repository (no kernel submodule)	2026-12-23T16:36:50.2720978Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build-images	Complete job	﻿2026-12-23T16:36:50.3216542Z Cleaning up orphan processes
+build-images	Complete job	2026-12-23T16:36:50.3785666Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

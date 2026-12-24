@@ -409,6 +409,19 @@ stage_init() {
 # --- stage 4: build ----------------------------------------------------------
 stage_build() {
     log "== stage 4/9: pmbootstrap build =="
+    # 4a: reindex the local package repos from the apks PRESENT, before the
+    # build starts. pmbootstrap's get_status() decides "already built" from
+    # the local APKINDEX, NOT from apk file existence (pmb/build/other.py:
+    # a pmb.parse.apkindex.package() miss => BuildStatus.NEW) - a CI
+    # cache-hit run restores .apk files only (the cache entries carry no
+    # APKINDEX.tar.gz), so without this every restored package looks NEW and
+    # gets rebuilt from scratch (run 51457381945: kernel cache HIT, ~2 h
+    # rebuild anyway). index_repo() is a no-op where packages/<channel>/<arch>/
+    # doesn't exist (fresh local runs), and pmbootstrap's build init
+    # generates the abuild signing key there when config_abuild/abuild.conf
+    # is absent, so the index's abuild-sign always has a key.
+    log "== stage 4a: pre-build index (from restored/cached apks) =="
+    pmb index || log "WARNING: pre-build 'pmbootstrap index' failed (non-fatal; build proceeds)"
     # --lax in every mode: stage 3's init already zapped the chroots (fresh
     # state), and pmbootstrap's strict default would zap + recreate them AGAIN
     # at build start (double work). --lax also keeps the build chroot between

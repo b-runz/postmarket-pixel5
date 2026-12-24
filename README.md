@@ -277,7 +277,13 @@ entry keyed on the firmware and device aport trees. Consequences:
 - the kernel rebuilds only when kernel inputs change, or after the Monday UTC
   epoch rollover (deliberate staleness bound for edge-linked APKs);
 - partial hits are normal: a missed fwdev entry coexists with a hit kernel
-  entry.
+  entry;
+- **the pre-build `pmbootstrap index` (stage 4a of `build-and-flash.sh`) is
+  what makes a kernel cache hit actually save time**: pmbootstrap's
+  "already built" check (`pmb.build.get_status`) reads the local
+  `APKINDEX.tar.gz`, not apk file existence, and the cache entries carry no
+  index — without the reindex from the restored apks, every cache-hit run
+  rebuilt the kernel anyway (run 51457381945, ~2 h despite the hit).
 
 Bump the package's `pkgrel` whenever you change an aport so its APK version
 changes and pmbootstrap actually rebuilds it. For genuine global invalidation

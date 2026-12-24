@@ -1,0 +1,26 @@
+[... i]s disabled but no consoles are active, trying to log somewhere useful!
+[■■ ]PMOS STAGE 1 ■■
+[ini]tramf[s v]ersion: 3.12.9-r0
+■■ P[MOS STAG]E 2 ■■
+ Sett[ing up US]B gadget through configfs
+Tryin[g to start] server with parameters: Server IP addr: 172.16.42.1:67, client I
+P addr[: 172.16].42.2, interface: usb0
+Trying to mount subpartitions for 10 seconds...
+Mount subpartitions of /dev/sda19
+Not resizing root partition (/dev/loop0p2): no free space left
+Auto-repair and check 'ext' filesystem (/dev/loop0p2)
+pmOS_root: recovering journal
+pmOS_root: clean, 6928/14128000 files, 1033242/28477430 blocks
+Resize 'ext4' root filesystem (/dev/loop0p2)
+resize2fs 1.47.4 (6-Mar-2025)
+The filesystem is already 28477430 (4k) blocks long.  Nothing to do!
+
+Mount root partition (/dev/loop0p2) to /sysroot (read-write) with options defaul
+ts
+Switching root
+[pmOS-rd] Disabling console output again (use 'pmos.debug-shell' to keep it enab
+led)
+
+Welcome to Nura!
+Kernel 7.3.0-next-20261021 on an aarch64 (/dev/tty1)
+google-redfin login:
