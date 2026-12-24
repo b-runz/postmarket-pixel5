@@ -59,7 +59,20 @@ while :; do
 
 	logcmd "default route" ip route show default
 
-	logcmd "loaded wifi modules" lsmod
+	logcmd "loaded modules (full)" lsmod
+
+	logtitle "Wi-Fi / ath10k / WCNSS dmesg"
+	dmesg 2>/dev/null | grep -iE "ath10k|wcnss|wcn3990|firmware|remoteproc|qcom.*wlan|snoc|wlanmdsp|q6v5_wcss" | tail -40 | while IFS= read -r line; do
+		lograw "$line"
+	done
+
+	logtitle "firmware files"
+	for p in /lib/firmware/ath10k/WCN3990/hw1.0 /lib/firmware/qcom/sm7250/redfin; do
+		lograw "$p:"
+		ls -la "$p" 2>/dev/null | head -10 | while IFS= read -r line; do
+			lograw "  $line"
+		done
+	done
 
 	logcmd "connman services" connmanctl services
 	logcmd "connman technologies" connmanctl technologies

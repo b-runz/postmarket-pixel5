@@ -1,73 +1,66 @@
-[…]boot.cid=00000000
-[…]oidboot.boottime=0BLE:74,1BLL:31,1BLE:625,2BLL:138,2BLE:764,SW:10031,KL:0,KD:98,ODT:0,AVB:595,AFTL:0
-andro[…]dump=disabled
-andro[…]ckchain=disabled
-usbcfg.suzyq=disabled
-androidboot.hardware.color=BLK
-androidboot.hardware.coo=CN
-androidboot.vbmeta.device=PARTUUID=376720e3-d256-41fd-94f7-6189e45fb863
-androidboot.vbmeta.avb_version=1.1
-androidboot.vbmeta.device_state=unlocked
-androidboot.vbmeta.hash_alg=sha256
-androidboot.vbmeta.size=1728
-androidboot.vbmeta.digest=964bb6fb37608b9f7556c2e0367b13bf2d23b171aa9488df1eaeddcf6dc8cd49
-androidboot.veritymode=enforcing
-androidboot.verifiedbootstate=orange
-androidboot.aftlstate=0
-
-quiet
-clk_ignore_unused
-pd_ignore_unused
-regulator_ignore_unused
-cpuidle.off=1
-ignore_loglevel
-printk.time=1
-panic=0
-pmos_boot_uuid=ea638b67-c985-4af3-acd9-ea555201dbe4
-pmos_root_uuid=d69951b4-8d23-4a6f-a708-75e1ffc4a887
-pmos_rootfsopts=defaults
-console=null
-
-=== network interfaces ===
-BusyBox v1.38.0 (2026-12-17 15:51:43 UTC) multi-call binary.
-
-Usage: ip [OPTIONS] address|route|link|tunnel|neigh|rule [ARGS]
-
-OPTIONS := -f[amily] inet|inet6|link | -o[neline]
-
-ip addr add|del IFADDR dev IFACE | show|flush [dev IFACE] [to PREFIX]
-ip route list|flush|add|del|change|append|replace|test ROUTE
-ip link set IFACE [up|down] [arp on|off] [multicast on|off]
-        [promisc on|off] [mtu NUM] [name NAME] [qlen NUM] [address MAC]
-        [master IFACE | nomaster] [netns PID]
-ip tunnel add|change|del|show [NAME]
-        [mode ipip|gre|sit] [remote ADDR] [local ADDR] [ttl TTL]
-ip neigh show|flush [to PREFIX] [dev DEV] [nud STATE]
-ip rule [list] | add|del SELECTOR ACTION
-
-=== default route ===
-default via 172.16.42.2 dev usb0
-172.16.0.0/16 dev usb0 scope link  src 172.16.42.1
+[…]idi                      40960  1 snd_usbmidi_lib
+[…]ec                       86016  1 tcpm
+qcom_[…]                    12288  0
+soundw[…]                 1138688  1 snd_soc_qcom_sdw
+leds_qcom_flash             16384  0
+rtc_pm8xxx                  12288  1
+qcom_spmi_adc5              32768  0
+qcom_vadc_common            16384  1 qcom_spmi_adc5
+led_class_flash             16384  1 leds_qcom_flash
+snd_soc_core               282624  10 snd_soc_qcom_common,snd_soc_qcom_offload_utils,snd_soc_wm_adsp,snd_soc_qcom_sdw,snd_soc_sm8250,snd_soc_rt5514,snd_soc_rt5514_spi,soundwire_bus,snd_soc_cs35l41,soc_usb
+msm                       1593344  1
+snd_pcm_dmaengine           16384  1 snd_soc_core
+hci_uart                    73728  0
+snd_compress                24576  2 snd_soc_wm_adsp,snd_soc_core
+ath10k_snoc                 49152  0
+snd_pcm                    143360  7 snd_usb_audio,snd_compress,snd_soc_core,snd_soc_rt5514,snd_soc_rt5514_spi,snd_soc_cs35l41,snd_pcm_dmaengine
+btqca                       16384  1 hci_uart
+btbcm                       16384  1 hci_uart
+snd_timer                   45056  1 snd_pcm
+ath10k_core                376832  1 ath10k_snoc
+bluetooth                  544768  4 btqca,hci_uart,btbcm
+llcc_qcom                   53248  1 msm
+snd                         98304  10 snd_hwdep,snd_soc_qcom_common,snd_usb_audio,snd_usbmidi_lib,snd_timer,snd_compress,snd_soc_core,snd_soc_rt5514,snd_pcm,snd_rawmidi
+ecdh_generic                12288  1 bluetooth
+ubwc_config                 24576  1 msm
+ecc                         45056  1 ecdh_generic
+soundcore                   12288  1 snd
+ath                         28672  1 ath10k_core
+ocmem                       12288  1 msm
 
 === connman services ===
-Error: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
 
 === connman technologies ===
-Error: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+/net/connman/technology/gadget
+  Name = Gadget
+  Type = gadget
+  Powered = False
+  Connected = False
+  Tethering = False
+  TetheringFreq = 0
+/net/connman/technology/bluetooth
+  Name = Bluetooth
+  Type = bluetooth
+  Powered = False
+  Connected = False
+  Tethering = False
+  TetheringFreq = 0
 
 wlan0: missing
-usb0:  down
+usb0: down
 
 === SSHD process ===
-1416 sshd.pam: /usr/sbin/sshd.pam [listener] 0 of 10-100 startups
+1473 sshd.pam: /usr/sbin/sshd.pam [listener] 0 of 10-100 startups
 
 === listening sockets ===
-/etc/local.d/60-pmos-boot-debug.start: line 23: ss: not found
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address    Foreign Address   State    PID/Program name
+tcp        0      0 127.0.0.1:53     0.0.0.0:*         LISTEN   1277/connmand
+tcp        0      0 0.0.0.0:22       0.0.0.0:*         LISTEN   1473/sshd.pam [list
+tcp        0      0 :::22            :::*              LISTEN   1473/sshd.pam [list
+tcp        0      0 ::1:53           :::*              LISTEN   1277/connmand
 
 === device-info ===
 deviceinfo_codename="google-redfin"
 deviceinfo_year="2020"
 deviceinfo_arch="aarch64"
-
-[l]ogin: mainline / flow-test-dummy
-[re]freshing in 10s...
