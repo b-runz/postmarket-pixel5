@@ -37,3 +37,7 @@ id_ecdsa
 .env
 .env.*
 credentials.json
+
+# local working logs (boot capture, CI run logs)
+last-boot.txt
+run2.log
