@@ -74,13 +74,12 @@ package() {
 	install -Dm755 "$srcdir"/pmos-boot-debug.start "$pkgdir"/etc/local.d/60-pmos-boot-debug.start
 
 	# --- etc/modules-load.d/wifi.conf (ath10k SNOC Wi-Fi module) ---
+	mkdir -p "$pkgdir"/etc/modules-load.d
 	printf 'ath10k_snoc\n' > "$pkgdir"/etc/modules-load.d/redfin-wifi.conf
 
-	# --- etc/runlevels/boot/dbus ---
+		# --- etc/runlevels/boot/dbus and connman ---
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/dbus "$pkgdir"/etc/runlevels/boot/dbus
-
-	# === etc/runlevels/boot/connman ---
 	ln -sf /etc/init.d/connman "$pkgdir"/etc/runlevels/boot/connman
 
 	# --- etc/machine-info ---
