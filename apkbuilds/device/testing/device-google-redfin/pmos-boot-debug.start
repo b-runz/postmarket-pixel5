@@ -2,7 +2,7 @@
 # Boot-time debug output to the visible framebuffer console.
 # Helps diagnose network/Wi-Fi/SSH state when no keyboard is available.
 
-# Try several consoles; at least one should be the visible screen.
+# Cycle through likely visible consoles.
 CONSOLES="/dev/tty0 /dev/tty1 /dev/console"
 
 lograw() {
@@ -25,16 +25,14 @@ logcmd() {
 	done
 }
 
-# Clear screen and move cursor to top-left on supported terminals.
-# \033[2J = clear, \033[H = home.
 clearscreen() {
 	for c in $CONSOLES; do
 		[ -w "$c" ] && printf '\033[2J\033[H' > "$c" 2>/dev/null
 	done
 }
 
-# Wait for connman and network links to settle.
-sleep 10
+# Wait for services and network links to settle.
+sleep 12
 
 while :; do
 	clearscreen
@@ -42,21 +40,37 @@ while :; do
 	lograw "date: $(date -Is 2>/dev/null || date)"
 	lograw ""
 
-	logcmd "kernel cmdline" cat /proc/cmdline
-	logcmd "boot slot" tr ' ' '\n' < /proc/cmdline | grep -E 'slot_suffix|androidboot.slot|vbmeta.digest'
+	logcmd "kernel cmdline (slot/digest)" \
+		sh -c 'tr " " "\n" < /proc/cmdline | grep -E "slot_suffix|androidboot.slot|vbmeta.digest"'
 
-	logcmd "network interfaces" ip -brief addr show
+	logtitle "network interfaces"
+	# BusyBox ip lacks -brief; print IFNAME: STATE MAC / IPv4 / IPv6 per line.
+	for ifpath in /sys/class/net/*; do
+		[ -e "$ifpath" ] || continue
+		ifname="${ifpath##*/}"
+		state="$(cat "$ifpath"/operstate 2>/dev/null || echo unknown)"
+		mac="$(cat "$ifpath"/address 2>/dev/null || echo -)"
+		lograw "$ifname: $state $mac"
+		# IPv4
+		ip -4 addr show dev "$ifname" 2>/dev/null | sed -n 's/.*inet \([0-9.]*\/[0-9]*\).*/  ipv4: \1/p'
+		# IPv6
+		ip -6 addr show dev "$ifname" 2>/dev/null | sed -n 's/.*inet6 \([0-9a-f:]*\/[0-9]*\) scope global.*/  ipv6: \1/p'
+	done
+
 	logcmd "default route" ip route show default
+
+	logcmd "loaded wifi modules" lsmod
 
 	logcmd "connman services" connmanctl services
 	logcmd "connman technologies" connmanctl technologies
 
 	lograw ""
-	lograw "wlan0: $(cat /sys/class/net/wlan0/operstate 2>/dev/null || echo missing)"
-	lograw "usb0:  $(cat /sys/class/net/usb0/operstate 2>/dev/null || echo missing)"
+	for dev in wlan0 usb0; do
+		lograw "$dev: $(cat /sys/class/net/$dev/operstate 2>/dev/null || echo missing)"
+	done
 
 	logcmd "SSHD process" pgrep -a sshd
-	logcmd "listening sockets" ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || echo "ss/netstat unavailable"
+	logcmd "listening sockets" busybox netstat -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || echo "netstat unavailable"
 
 	logcmd "device-info" grep -E 'codename|year|arch|gpu' /usr/share/deviceinfo/device-google-redfin 2>/dev/null || true
 

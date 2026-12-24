@@ -1,0 +1,73 @@
+[…]boot.cid=00000000
+[…]oidboot.boottime=0BLE:74,1BLL:31,1BLE:625,2BLL:138,2BLE:764,SW:10031,KL:0,KD:98,ODT:0,AVB:595,AFTL:0
+andro[…]dump=disabled
+andro[…]ckchain=disabled
+usbcfg.suzyq=disabled
+androidboot.hardware.color=BLK
+androidboot.hardware.coo=CN
+androidboot.vbmeta.device=PARTUUID=376720e3-d256-41fd-94f7-6189e45fb863
+androidboot.vbmeta.avb_version=1.1
+androidboot.vbmeta.device_state=unlocked
+androidboot.vbmeta.hash_alg=sha256
+androidboot.vbmeta.size=1728
+androidboot.vbmeta.digest=964bb6fb37608b9f7556c2e0367b13bf2d23b171aa9488df1eaeddcf6dc8cd49
+androidboot.veritymode=enforcing
+androidboot.verifiedbootstate=orange
+androidboot.aftlstate=0
+
+quiet
+clk_ignore_unused
+pd_ignore_unused
+regulator_ignore_unused
+cpuidle.off=1
+ignore_loglevel
+printk.time=1
+panic=0
+pmos_boot_uuid=ea638b67-c985-4af3-acd9-ea555201dbe4
+pmos_root_uuid=d69951b4-8d23-4a6f-a708-75e1ffc4a887
+pmos_rootfsopts=defaults
+console=null
+
+=== network interfaces ===
+BusyBox v1.38.0 (2026-12-17 15:51:43 UTC) multi-call binary.
+
+Usage: ip [OPTIONS] address|route|link|tunnel|neigh|rule [ARGS]
+
+OPTIONS := -f[amily] inet|inet6|link | -o[neline]
+
+ip addr add|del IFADDR dev IFACE | show|flush [dev IFACE] [to PREFIX]
+ip route list|flush|add|del|change|append|replace|test ROUTE
+ip link set IFACE [up|down] [arp on|off] [multicast on|off]
+        [promisc on|off] [mtu NUM] [name NAME] [qlen NUM] [address MAC]
+        [master IFACE | nomaster] [netns PID]
+ip tunnel add|change|del|show [NAME]
+        [mode ipip|gre|sit] [remote ADDR] [local ADDR] [ttl TTL]
+ip neigh show|flush [to PREFIX] [dev DEV] [nud STATE]
+ip rule [list] | add|del SELECTOR ACTION
+
+=== default route ===
+default via 172.16.42.2 dev usb0
+172.16.0.0/16 dev usb0 scope link  src 172.16.42.1
+
+=== connman services ===
+Error: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+
+=== connman technologies ===
+Error: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+
+wlan0: missing
+usb0:  down
+
+=== SSHD process ===
+1416 sshd.pam: /usr/sbin/sshd.pam [listener] 0 of 10-100 startups
+
+=== listening sockets ===
+/etc/local.d/60-pmos-boot-debug.start: line 23: ss: not found
+
+=== device-info ===
+deviceinfo_codename="google-redfin"
+deviceinfo_year="2020"
+deviceinfo_arch="aarch64"
+
+[l]ogin: mainline / flow-test-dummy
+[re]freshing in 10s...
