@@ -5,6 +5,8 @@ chroot_*
 rootfs_*
 .*.cfg.work
 work/
+# pmbootstrap workdir used by this checkout (see docs/fast-pickup.md)
+/build/
 
 # Python
 __pycache__/
