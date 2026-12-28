@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=13
+pkgrel=14
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -15,6 +15,7 @@ depends="
 	firmware-google-redfin-wlan
 	ffmpeg
 	linux-google-redfin
+	nasjelly-tcd
 	postmarketos-base
 	soc-qcom
 	unudhcpd
@@ -39,6 +40,8 @@ source="
 	machine-info
 	modules-initfs
 	modules-load-venus.conf
+	nasjelly-gadget.initd
+	nasjelly-gadget.sh
 	pmos-default-route.start
 	pmos-time-sync.start
 	serial-console.initd
@@ -96,6 +99,18 @@ package() {
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/serial-console "$pkgdir"/etc/runlevels/boot/serial-console
 
+	# --- usr/lib/device-google-redfin/nasjelly-gadget.sh (f_fs gadget helper) ---
+	# Composes ffs.tc into the EXISTING composite gadget alongside rndis.usb0
+	# (single-UDC resolution of spec D1/D4's "g-tc" wording; leaves the UDC
+	# unbound — nasjelly-tcd binds after writing descriptors). Rootfs-boot only;
+	# never touches initramfs/rescue files (spec D4 hard rule).
+	install -Dm755 "$srcdir"/nasjelly-gadget.sh "$pkgdir"/usr/lib/device-google-redfin/nasjelly-gadget.sh
+
+	# --- etc/init.d/nasjelly-gadget + runlevels/boot/nasjelly-gadget ---
+	install -Dm755 "$srcdir"/nasjelly-gadget.initd "$pkgdir"/etc/init.d/nasjelly-gadget
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/nasjelly-gadget "$pkgdir"/etc/runlevels/boot/nasjelly-gadget
+
 	# --- etc/runlevels/boot/connman (Wi-Fi: plan/serial.md phase 2) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
 	# associates from stored credentials unattended. One-time provisioning of
@@ -111,6 +126,8 @@ d544b8d27779c4797579b0f98529ccd67eef9ba6dce439d4c92a32eeccf9c6b19e3ba8312055d49f
 d27926153f9e2d76c0c88646b91217d916dab70da8bf8971b94326aea4b5beec0bf07378e072a0191c6f29504f1441cff9c39337838dcb74aa60cad4b0aaa7ee  machine-info
 92dac02cbeeab83f2750193f8b89726c22350586ad360b3a5cb5e007ab48a71d89d41502a39f1dd2692bee4177c2ec816fb994a467643a176118f4da63c21d4a  modules-initfs
 55a07689f603b3ea2cb63d587aa1d8f45915e1c12f1d85f48dd46b7df36130adee763602352370ceb8f8e6aa88c0f72d8352519ca2890a0cd288640edea2297e  modules-load-venus.conf
+17de0a936f99173b6e1c6069c5190f0e00c89664fd6e36e164fbb37b20fc89229886676b1323b4d5f7ac9282cdc64e18f09fc6c19580d939dae090f448027b82  nasjelly-gadget.initd
+1209a297048ebb385f313898b0481ecb23ea70c209c42853b9bcdc177b28edb4696f9219dccaa4ec8ae9503b8e508e5af17306b7694deaad8bc79e9d39b6cae7  nasjelly-gadget.sh
 0ea8687aaea71f55df152b042e005fc3d00290ce6af6c1266241b54f0babe8122c2008171079af2c8506c82bcb5819761d291f83657956f81f49151e6acd3ac9  pmos-default-route.start
 49315ca49d15509e1abce6af2cf522b833855a1b53901a254726c90aa65815f54407fdef4148803c789a8e4270d1da8276fa2aaa9401bd878775fe915b684c7e  pmos-time-sync.start
 ee9f02277b71998323414847d85ae03c1d2de1c710a3d86f9dddc1ab6c34e3ff13da46611d34b80691d61e32646d2398fedfa38e9e120ed0eb43cf1e742c9eb3  serial-console.initd
