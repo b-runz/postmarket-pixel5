@@ -78,6 +78,8 @@
 #   FORCE          1 = force-rebuild the kernel package even when pmbootstrap
 #                  considers it up-to-date (e.g. after a DEV build replaced it
 #                  with a same-version apk, or to re-verify a build).
+#   SKIP_PIN_GATE  1 = skip the stage-0 toolchain pin check (not recommended:
+#                  drift = silent full-rebuild ambush; see the stage-0 comment).
 #   PMOS_PASSWORD  password for the device user (install + SSH);
 #                  default: flow-test-dummy (the H5/H6 test value)
 #   PMB_CONFIG     pmbootstrap config file (default: configs/pmbootstrap.cfg)
@@ -557,6 +559,21 @@ stage_boot_wait() {
 }
 
 log "build-and-flash start (repo: $REPO, work: $WORK, MODE=$MODE DEV=$DEV BUILD_ONLY=$BUILD_ONLY IMAGES_ONLY=$IMAGES_ONLY FORCE=$FORCE)"
+# --- stage 0: toolchain pin gate ---------------------------------------------
+# Refuse to build against a chroot whose toolchain drifted from
+# configs/toolchain.versions (drift silently invalidates ccache = the ~2h
+# full-rebuild ambush; see docs/fast-pickup.md). Fresh clones skip the gate
+# (no native chroot yet - nothing to drift from; after the first build the
+# gate protects it like scripts/kbuild does).
+if [ "${SKIP_PIN_GATE:-0}" != 1 ] \
+   && [ -f "$WORK/chroot_native/lib/apk/db/installed" ]; then
+    log "== stage 0: toolchain pin gate =="
+    PINOUT="$("$REPO/scripts/toolchain-pin.sh" check 2>&1)" || {
+        printf '%s\n' "$PINOUT" >&2
+        die "chroot toolchain drifted from configs/toolchain.versions - realign with: scripts/toolchain-pin.sh apply (one-off bypass: SKIP_PIN_GATE=1 $0)"
+    }
+    log "pin gate OK: $(printf '%s\n' "$PINOUT" | tail -1)"
+fi
 stage_cleanup
 stage_source
 stage_init

@@ -1,0 +1,367 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# kbuild — pinned-environment kernel builder ("venv" for the kernel toolchain).
+#
+# The build toolchain (clang/lld/llvm/musl/headers/binutils, ...) lives in the
+# Alpine native chroot under $WORK. Its versions are PINNED in
+# configs/toolchain.versions and held exact in the chroot's /etc/apk/world
+# (managed by scripts/toolchain-pin.sh). A drifted toolchain silently
+# invalidates the cross-build ccache -> every pickup costs a full ~2h kernel
+# rebuild.
+#
+# kbuild is the single entry point that makes that ambush impossible, the way
+# a venv makes "wrong python" impossible: like activating a virtualenv before
+# running anything, it REFUSES TO BUILD until the environment verifiably
+# matches the repo's pins, and it always exports the frozen-feed channel
+# config. The chroot IS the venv; the mappings:
+#
+#   pyvenv.cfg / requirements.txt  <->  configs/toolchain.versions (pins)
+#   source .venv/bin/activate      <->  kbuild's pin gate (preflight below)
+#   pip install (exact versions)   <->  toolchain-pin.sh apply (+ local .apk
+#                                        backups in $WORK/toolchain-apk-backup)
+#   pip freeze                     <->  kbuild freeze
+#   immutable interpreter          <->  exact-version holds in /etc/apk/world
+#
+# Usage:
+#   scripts/kbuild              verify pins -> build kernel apk -> report
+#   scripts/kbuild --fix        realign the chroot to the pins first (runs
+#                               toolchain-pin.sh apply), then build
+#   scripts/kbuild --force      pass --force to pmbootstrap (rebuild even when
+#                               pmbootstrap considers the package up-to-date)
+#   scripts/kbuild doctor       read-only health overview (pins, feed, holds,
+#                               caches, snapshots, last artifact) - never builds
+#   scripts/kbuild freeze       snapshot EVERY installed chroot package version
+#                               (+ world/repos/pins) to $WORK/toolchain-apk-
+#                               backup/freezes/ - the audit/disaster reference
+#   scripts/kbuild save [dest] [--with-chroot]
+#                               durable archive of the rebuild-AVOIDING state
+#                               (ccache + pinned .apks + freezes + cfgs) into
+#                               a timestamped dir; default dest:
+#                               ~/source/toolchain-snapshots (override:
+#                               KBUILD_SNAP_DIR or a positional path)
+#   scripts/kbuild restore <dir> [--force]
+#                               bring such an archive back into $WORK (missing
+#                               cfgs restored, caches extracted, pins/holds
+#                               re-applied). --force moves conflicting live
+#                               targets aside (*.pre-restore-*), never deletes.
+#
+# What "activated" means for every build (enforced, not hoped for):
+#   - feed frozen:      PMB_CHANNELS_CFG=configs/channels.cfg (Alpine v3.25)
+#   - toolchain pinned: chroot DB == configs/toolchain.versions (gate refuses
+#                       on any drift/missing hold; --fix realigns first)
+#   - host pmb pinned:  host.pmbootstrap expectation (checked by the gate)
+#   - parser patch:     repeated-key APKINDEX fix present (checked by the gate)
+#
+# Scope: the KERNEL package only (the ~2h part). device-/firmware packages and
+# flashing live in scripts/build-and-flash.sh (which now runs the same pin
+# gate as its stage 0).
+#
+# Deliberate toolchain changes ONLY via: scripts/toolchain-pin.sh bump
+# Rationale + full workflows: ~/cleanup-plan-pixel5.md, configs/toolchain.versions
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CFG="$REPO/configs/pmbootstrap.cfg"
+[ -f "$CFG" ] || { echo "kbuild: config not found: $CFG" >&2; exit 1; }
+WORK="$(sed -n 's/^work[[:space:]]*=[[:space:]]*//p' "$CFG" | head -1)"
+[ -n "$WORK" ] || { echo "kbuild: no work path in $CFG" >&2; exit 1; }
+CHROOT="$WORK/chroot_native"
+MARKER="$WORK/cache_git/redfin-linux.mirror-mode"
+APKBUILD="$REPO/apkbuilds/device/testing/linux-google-redfin/APKBUILD"
+PINSH="$REPO/scripts/toolchain-pin.sh"
+# Durable snapshot home for `kbuild save` (sibling of the repo; the repo
+# itself stays git-trackable). Override: KBUILD_SNAP_DIR env or positional arg.
+SNAPDIR="${KBUILD_SNAP_DIR:-$(dirname "$REPO")/toolchain-snapshots}"
+
+die() { echo "kbuild: $*" >&2; exit 1; }
+
+# --- the gate (== "activate") ------------------------------------------------
+preflight() {
+    [ -f "$CHROOT/lib/apk/db/installed" ] \
+        || die "native chroot missing ($CHROOT) - kbuild guards the persistent chroot; initialize it with a normal pmbootstrap run first"
+    if pgrep -f 'abuild -d|/sbin/apk' >/dev/null 2>&1; then
+        die "a build/apk operation is active - retry when the machine is idle"
+    fi
+    local out
+    if ! out="$("$PINSH" check 2>&1)"; then
+        printf '%s\n' "$out" >&2
+        die "environment does NOT match the pinned toolchain - realign with: scripts/kbuild --fix"
+    fi
+    printf '%s\n' "$out" | tail -1
+}
+
+cmd_build() {
+    local fix=0 force="" a
+    for a in "$@"; do
+        case "$a" in
+            --fix)   fix=1 ;;
+            --force) force=1 ;;
+            *) die "unknown option: $a (see --help)" ;;
+        esac
+    done
+    [ "$fix" = 1 ] && { echo "kbuild: --fix: realigning chroot to pins"; "$PINSH" apply || die "apply failed"; }
+    local gate
+    gate="$(preflight)"
+    echo "kbuild: pin gate passed: $gate"
+
+    export PMB_CHANNELS_CFG="$REPO/configs/channels.cfg"
+    # Host /tmp is a quota-limited tmpfs on this machine (EDQUOT breaks
+    # pmbootstrap's tempfiles) - same workaround as build-and-flash.sh.
+    mkdir -p "$WORK/tmp"
+    export TMPDIR="$WORK/tmp"
+    cd "$REPO"
+
+    local -a pmb=(pmbootstrap -c "$CFG" build --lax)
+    [ -n "$force" ] && pmb+=(--force)
+
+    if [ -e "$MARKER" ]; then
+        echo "kbuild: mirror marker present -> offline --src build (mirror branch of prepare(); resumable objects)"
+        "${pmb[@]}" --src="$REPO/kernel/linux" linux-google-redfin
+    elif grep -q '^PENDING' "$APKBUILD"; then
+        die "no mirror marker AND the tarball checksum is still PENDING - clean build impossible. Options: MODE=mirror scripts/build-and-flash.sh, or generate the checksum once (see APKBUILD header)."
+    else
+        echo "kbuild: clean tarball mode (stable version -> future no-change builds skip)"
+        "${pmb[@]}" linux-google-redfin
+    fi
+
+    # --- report ---------------------------------------------------------------
+    local apk np
+    apk="$(ls -t "$WORK"/packages/*/aarch64/linux-google-redfin-*.apk 2>/dev/null | head -1)" || true
+    if [ -n "$apk" ]; then
+        echo "kbuild: newest kernel artifact: $apk"
+        ls -lh "$apk" | awk '{print "kbuild:   "$5"  "$6" "$7" "$8}'
+    else
+        echo "kbuild: WARNING: no linux-google-redfin apk found under $WORK/packages/"
+    fi
+    np="$(ls "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk 2>/dev/null | wc -l)" || np=0
+    [ "$np" -gt 0 ] && echo "kbuild: hygiene note: $np timestamped (_p*) kernel apks accumulated (~54M each) - prune occasionally"
+    # Post-build sanity: did anything move the toolchain DURING the build?
+    local out
+    if out="$("$PINSH" check 2>&1)"; then
+        echo "kbuild: post-build pin check: $(printf '%s\n' "$out" | tail -1)"
+    else
+        echo "kbuild: WARNING: post-build pin check FAILED (toolchain moved during the build?):"
+        printf '%s\n' "$out"
+    fi
+    echo "kbuild: DONE"
+}
+
+busy_warn() {
+    if pgrep -f 'abuild -d|/sbin/apk' >/dev/null 2>&1; then
+        echo "kbuild: WARNING: a build/apk operation looks active - the ccache is" >&2
+        echo "kbuild: WARNING: being written right now; snapshot entries may be torn" >&2
+        echo "kbuild: WARNING: (harmless: torn entries just miss). Re-run save idle." >&2
+    fi
+}
+
+# --- durability: the rebuild-avoiding state, archived -------------------------
+# What makes a months-later pickup FAST is not the source (GitHub/mirror have
+# that) but: the compiled-object cache (ccache), the immortal pinned .apk
+# backups + freezes, and the config/pin state. Those go into `save`; the
+# chroot itself is regenerable from feed+pins+holds and stays OUT by default
+# (--with-chroot opts into a fully-offline-restorable snapshot).
+cmd_save() {
+    local dest="$SNAPDIR" with_chroot=0 a rc=0
+    for a in "$@"; do
+        case "$a" in
+            --with-chroot) with_chroot=1 ;;
+            --*) die "unknown option: $a (see --help)" ;;
+            *) dest="$a" ;;
+        esac
+    done
+    busy_warn
+    [ -d "$WORK/cache_ccache_x86_64" ] \
+        || die "no ccache dir ($WORK/cache_ccache_x86_64) - nothing rebuild-saving to store?"
+    mkdir -p "$dest" || die "cannot create $dest"
+    local ts snap fz
+    ts="$(date +%Y%m%d-%H%M%S)"
+    snap="$dest/toolchain-env-$ts"
+    mkdir -p "$snap" || die "cannot create $snap"
+    echo "kbuild: saving to $snap ..."
+    # Small human-readable companions (kept loose: diffable, git-friendly).
+    cp "$CFG" "$snap/pmbootstrap.cfg"
+    cp "$REPO/configs/channels.cfg" "$snap/channels.cfg"
+    cp "$REPO/configs/toolchain.versions" "$snap/toolchain.versions"
+    fz="$(ls -t "$WORK"/toolchain-apk-backup/freezes/toolchain-freeze-*.txt 2>/dev/null | head -1)" || true
+    if [ -n "$fz" ]; then cp "$fz" "$snap/"; fi
+    # Heavy state: object cache + immortal pinned .apks (+ workdir state).
+    local -a members=(cache_ccache_x86_64 toolchain-apk-backup)
+    if [ -f "$WORK/workdir.cfg" ]; then members+=(workdir.cfg); fi
+    if [ "$with_chroot" = 1 ]; then members+=(chroot_native); fi
+    sudo tar -C "$WORK" -cf "$snap/env.tar" "${members[@]}" || rc=$?
+    if [ "$rc" -gt 1 ]; then
+        sudo rm -f "$snap/env.tar"
+        die "tar failed (rc=$rc - disk full? permissions?); partial archive removed"
+    fi
+    if [ "$rc" = 1 ]; then
+        echo "kbuild: note: some files changed mid-save (active build?) - cache"
+        echo "kbuild: note: entries are self-verifying (worst case: misses). For a"
+        echo "kbuild: note: pristine snapshot, re-run save when the machine is idle."
+    fi
+    sudo chown "$(id -un):$(id -gn)" "$snap/env.tar"
+    {
+        echo "# kbuild save - $ts"
+        echo "host: $(uname -a)"
+        echo "saved-by: $(id -un)"
+        echo "kernel-pin(_commit): $(sed -n 's/^_commit=//p' "$APKBUILD")"
+        echo "submodule-HEAD: $(git -C "$REPO/kernel/linux" rev-parse HEAD 2>/dev/null || echo unknown)"
+        echo "members: ${members[*]}$( [ "$with_chroot" = 1 ] && echo ' (WITH CHROOT)' )"
+        echo
+        echo "== toolchain-pin check at save time =="
+        "$PINSH" check 2>&1 || true
+    } > "$snap/meta.txt"
+    ( cd "$snap" && find . -maxdepth 1 -type f ! -name MANIFEST.sha256 \
+        -exec sha256sum {} + > MANIFEST.sha256 )
+    echo "kbuild: SAVED $snap ($(du -sh "$snap" | cut -f1))"
+    echo "kbuild: snapshots in $dest (newest first):"
+    ls -1dt "$dest"/toolchain-env-* 2>/dev/null | sed 's/^/  /'
+    echo "kbuild: each is ~ccache-sized; prune old ones occasionally."
+}
+
+cmd_restore() {
+    local snap="" force=0 a t mt clash=0 listing f
+    for a in "$@"; do
+        case "$a" in
+            --force) force=1 ;;
+            --*) die "unknown option: $a (see --help)" ;;
+            *) snap="$a" ;;
+        esac
+    done
+    [ -n "$snap" ] || die "usage: kbuild restore <snapshot-dir> [--force]"
+    [ -d "$snap" ] || die "no such snapshot dir: $snap"
+    ( cd "$snap" && sha256sum -c MANIFEST.sha256 >/dev/null 2>&1 ) \
+        || die "MANIFEST verification failed for $snap (corrupt/partial archive?)"
+    echo "kbuild: manifest verified"
+    [ -f "$snap/env.tar" ] || die "env.tar missing in $snap"
+    if pgrep -f 'abuild -d|/sbin/apk' >/dev/null 2>&1; then
+        die "a build/apk operation is active - retry when the machine is idle"
+    fi
+    # Configs: restore only MISSING ones - live configs are machine-specific
+    # (absolute paths); never clobber silently.
+    for f in pmbootstrap.cfg channels.cfg toolchain.versions; do
+        if [ ! -e "$REPO/configs/$f" ] && [ -f "$snap/$f" ]; then
+            cp "$snap/$f" "$REPO/configs/$f"
+            echo "kbuild: restored missing configs/$f"
+        elif [ -f "$snap/$f" ] && [ -e "$REPO/configs/$f" ] \
+             && ! cmp -s "$snap/$f" "$REPO/configs/$f"; then
+            echo "kbuild: note: configs/$f differs from the snapshot (left untouched)"
+        fi
+    done
+    # Heavy state: extract into $WORK. Existing targets => require --force
+    # (which MOVES them aside as *.pre-restore-<ts>; nothing is deleted).
+    listing="$(sudo tar -tf "$snap/env.tar")"
+    for t in cache_ccache_x86_64 toolchain-apk-backup chroot_native workdir.cfg; do
+        if printf '%s\n' "$listing" | grep -qE "^${t}(\$|/)"; then
+            if [ -e "$WORK/$t" ]; then clash=1; fi
+        fi
+    done
+    if [ "$clash" = 1 ]; then
+        if [ "$force" != 1 ]; then
+            die "live targets already exist under $WORK (your live cache is present). Re-run with --force to REPLACE them with the snapshot's - conflicting live targets are MOVED ASIDE (*.pre-restore-*), never deleted."
+        fi
+        mt="$(date +%s)"
+        echo "kbuild: --force: moving conflicting live targets aside (*.pre-restore-$mt)"
+        for t in cache_ccache_x86_64 toolchain-apk-backup chroot_native workdir.cfg; do
+            if [ -e "$WORK/$t" ]; then sudo mv "$WORK/$t" "$WORK/$t.pre-restore-$mt"; fi
+        done
+    fi
+    sudo tar -xf "$snap/env.tar" -C "$WORK" || die "extraction failed"
+    echo "kbuild: extracted snapshot state into $WORK"
+    if [ -f "$CHROOT/lib/apk/db/installed" ]; then
+        echo "kbuild: re-applying toolchain pins + world holds ..."
+        "$PINSH" apply || echo "kbuild: WARNING: 'apply' reported problems - inspect its output above"
+    else
+        echo "kbuild: no native chroot in place - run a normal pmbootstrap build"
+        echo "kbuild: once to initialize it, then: scripts/kbuild --fix (locks pins)."
+    fi
+    echo "kbuild: RESTORED. Check with 'scripts/kbuild doctor', then build as usual."
+    echo "kbuild: NOTE: kernel SOURCE is not snapshotted - the mirror regenerates"
+    echo "kbuild:       from the submodule (build-and-flash.sh MODE=mirror), clean"
+    echo "kbuild:       mode pulls the pinned tarball from GitHub."
+}
+
+cmd_doctor() {
+    echo "== toolchain pins + host expectations =="
+    "$PINSH" check || true
+    echo
+    echo "== alpine feed (must be the frozen v3.25) =="
+    grep -n 'mirrordir_alpine' "$REPO/configs/channels.cfg" | sed 's/^/  channels.cfg: /'
+    sed 's/^/  chroot repos: /' "$CHROOT/etc/apk/repositories" 2>/dev/null || echo "  chroot repos: (no chroot yet)"
+    echo
+    echo "== world holds =="
+    { grep -c '=' "$CHROOT/etc/apk/world" 2>/dev/null || echo 0; } | sed 's/^/  exact-version entries in \/etc\/apk\/world: /'
+    echo
+    echo "== caches & backups =="
+    du -sh "$WORK/cache_ccache_x86_64" 2>/dev/null | sed 's/^/  ccache: /' || true
+    du -sh "$WORK/toolchain-apk-backup" 2>/dev/null | sed 's/^/  pinned .apk backups: /' || true
+    echo
+    echo "== durable snapshots (kbuild save) =="
+    if ls -1d "$SNAPDIR"/toolchain-env-* >/dev/null 2>&1; then
+        ls -1dt "$SNAPDIR"/toolchain-env-* 2>/dev/null | head -3 | while read -r s; do
+            age=$(( ( $(date +%s) - $(stat -c %Y "$s") ) / 86400 ))
+            printf '  %s  %s  %sd old\n' "$(basename "$s")" \
+                "$(du -sh "$s" 2>/dev/null | cut -f1)" "$age"
+        done
+        echo "  (dir: $SNAPDIR)"
+    else
+        echo "  (none yet - create one: scripts/kbuild save)"
+    fi
+    echo
+    echo "== last kernel artifacts =="
+    ls -lt "$WORK"/packages/*/aarch64/linux-google-redfin-*.apk 2>/dev/null | head -3 | sed 's/^/  /' || echo "  (none)"
+    echo
+    echo "== disk =="
+    df -h "$WORK" | tail -1 | sed 's/^/  /'
+}
+
+cmd_freeze() {
+    [ -f "$CHROOT/lib/apk/db/installed" ] || die "native chroot missing ($CHROOT)"
+    local ts dir f
+    ts="$(date +%Y%m%d-%H%M%S)"
+    dir="$WORK/toolchain-apk-backup/freezes"
+    mkdir -p "$dir"
+    f="$dir/toolchain-freeze-$ts.txt"
+    {
+        echo "# toolchain freeze $ts - every package version installed in chroot_native"
+        echo "# audit trail / disaster reference. The ENFORCED compile-critical subset"
+        echo "# lives in configs/toolchain.versions (committed); this file records ALL."
+        awk '/^P:/{p=substr($0,3)} /^V:/{print p"="substr($0,3)}' \
+            "$CHROOT/lib/apk/db/installed" | sort
+    } > "$f"
+    { echo; echo "# ---- /etc/apk/world @ $ts ----"; cat "$CHROOT/etc/apk/world"; } >> "$f"
+    { echo; echo "# ---- /etc/apk/repositories @ $ts ----"; cat "$CHROOT/etc/apk/repositories"; } >> "$f"
+    { echo; echo "# ---- configs/toolchain.versions @ $ts ----"; cat "$REPO/configs/toolchain.versions"; } >> "$f"
+    { echo; echo "# ---- configs/channels.cfg mirrordir @ $ts ----"; grep 'mirrordir_alpine' "$REPO/configs/channels.cfg"; } >> "$f"
+    echo "kbuild: froze $(wc -l < "$f") lines -> $f"
+}
+
+cmd="${1:-build}"
+[ $# -gt 0 ] && shift || true
+case "$cmd" in
+    build)   cmd_build "$@" ;;
+    doctor)  cmd_doctor ;;
+    freeze)  cmd_freeze ;;
+    save)    cmd_save "$@" ;;
+    restore) cmd_restore "$@" ;;
+    --help|-h|help)
+        cat <<'USAGE'
+kbuild - pinned-environment kernel builder for linux-google-redfin.
+
+  scripts/kbuild                 verify pins -> build kernel apk -> report
+  scripts/kbuild --fix           realign chroot to configs/toolchain.versions first
+  scripts/kbuild --force         pass --force to pmbootstrap
+  scripts/kbuild doctor          read-only health overview (never builds)
+  scripts/kbuild freeze          full installed-package snapshot (audit trail)
+  scripts/kbuild save [dest] [--with-chroot]
+                                 durable archive of ccache + pinned .apks +
+                                 freezes + cfgs (default dest:
+                                 ~/source/toolchain-snapshots or $KBUILD_SNAP_DIR)
+  scripts/kbuild restore <dir> [--force]
+                                 bring such an archive back into $WORK
+
+The live environment IS build/chroot_native + build/cache_ccache_x86_64 under
+the repo; save/restore make that state durable (disk loss / machine migration
+/ pre-bump-day safety net). Details: ~/cleanup-plan-pixel5.md.
+USAGE
+        ;;
+    *) die "unknown subcommand '$cmd' (build|doctor|freeze|save|restore|--help)" ;;
+esac

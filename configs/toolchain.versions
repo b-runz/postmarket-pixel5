@@ -1,0 +1,34 @@
+# configs/toolchain.versions — pyenv-style pinning of the kernel build toolchain
+# Enforced/installed by scripts/toolchain-pin.sh {check,status,apply,bump}.
+# Versions = exact origin strings in build/chroot_native (Alpine apk DB),
+# snapshot known-good 2026-12-28 (the H5/H6-verified compile era).
+#
+# WHY: a clang/musl/headers revision bump silently invalidates the whole cross-
+# build ccache -> every pickup costs a full ~2h kernel rebuild. These pins +
+# apk world holds stop that from EVER happening by accident.
+#
+# Deliberate refresh ("bump day"): edit versions here -> run apply -> expect
+# ONE full kernel rebuild (by design) -> commit this file. Nothing else moves.
+# Exact .apk backups of the core set live in build/toolchain-apk-backup/ so
+# pinned versions stay installable even if the Alpine feeds prune them.
+clang23=23.1.7-r0
+clang23-ccache=23.1.7-r0
+clang23-headers=23.1.7-r0
+clang23-libs=23.1.7-r0
+lld23=23.1.7-r0
+lld23-libs=23.1.7-r0
+llvm=23-r0
+llvm23=23.1.7-r1
+llvm23-libs=23.1.7-r1
+llvm23-linker-tools=23.1.7-r1
+llvm-linker-tools=23-r0
+musl=1.2.6-r7
+musl-dev=1.2.6-r7
+musl-utils=1.2.6-r7
+musl-fts=1.2.7-r7
+musl-obstack=1.2.3-r2
+linux-headers=7.3.9-r0
+binutils=2.45.1-r1
+
+# Host-side (Arch Linux) expectations, verified by `toolchain-pin.sh check`:
+host.pmbootstrap=3.13.0-1
