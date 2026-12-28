@@ -1,0 +1,96 @@
+# Maintainer: b-runz <b-runz@users.noreply.github.com>
+# nasjelly USB hardware-transcode daemon — device side of the plan
+# docs/plan-libusb-android-transcoding.md (§6.2 + §11.3 D3), postmarket-pixel5.
+# Wire format: FROZEN v1, byte-compatible with the host crate nasjelly-tc-proto
+# (interop-verified; see README.md "Language decision" + "Build notes").
+pkgname=nasjelly-tcd
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="USB hardware-transcode daemon for the nasjelly appliance (Pixel 5 / redfin, f_fs gadget)"
+arch="aarch64"
+url="https://postmarketos.org"
+license="MIT"
+# Runtime: the ffmpeg engine is only needed for --transcode mode (--echo G3
+# loopback works without it); device-google-redfin already depends on ffmpeg.
+depends="ffmpeg"
+# clang/lld are pinned core toolchain in chroot_native (configs/toolchain.versions):
+# declaring them documents intent and is a satisfied no-op (no new installs, no drift).
+makedepends="clang lld"
+options="!check !archcheck !tracedeps pmb:cross-native"
+
+# Payload files live flat next to this APKBUILD (repo convention: pmbootstrap
+# copies every aport entry except "src"/"pkg" into $srcdir — see
+# pmb/build/other.py copy_to_buildpath()). The aarch64 musl sysroot is the
+# frozen feed's OWN musl-dev apk (version-identical to the pinned native
+# musl-dev 1.2.6-r7), fetched like any remote source and extracted in prepare().
+source="
+	Makefile
+	README.md
+	nj_wire.h
+	nj_wire.c
+	nasjelly-tcd.c
+	nasjelly-tcd.initd
+	nasjelly-tcd.confd
+	musl-dev-aarch64.apk::https://dl-3.alpinelinux.org/alpine/v3.25/main/aarch64/musl-dev-1.2.6-r7.apk
+"
+
+prepare() {
+	# Extract the aarch64 musl sysroot (headers + libc.a + crt objects) from
+	# the pinned musl-dev apk. APKv3 is a gzip tar; abuild does not auto-unpack
+	# unknown ".apk" sources, so we do it explicitly into a private dir.
+	mkdir -p "$srcdir/sysroot"
+	tar -xzf "$srcdir/musl-dev-aarch64.apk" -C "$srcdir/sysroot"
+	test -f "$srcdir/sysroot/usr/lib/libc.a" || {
+		echo "FATAL: sysroot extraction failed (no usr/lib/libc.a)" >&2
+		exit 1
+	}
+	test -f "$srcdir/sysroot/usr/include/stdio.h" || {
+		echo "FATAL: sysroot headers missing" >&2
+		exit 1
+	}
+}
+
+build() {
+	# Cross recipe driven explicitly (NEITHER abuild's $CC nor its default
+	# flags): pmbootstrap exports CC=<aarch64 triple>-gcc for pmb:cross-native,
+	# and no such cross-gcc exists in this frozen-feed chroot — the same reason
+	# linux-google-redfin drives clang via LLVM=1 directly. We use the PINNED
+	# clang23 + lld23 with the extracted musl sysroot, static musl link
+	# (hermetic appliance binary; no -lpthread on musl).
+	make -C "$srcdir" \
+		CC="clang --target=aarch64-linux-musl --sysroot=$srcdir/sysroot -fuse-ld=lld" \
+		CFLAGS="-O2 -std=c11 -Wall -Wextra" \
+		LDFLAGS="-static" \
+		all
+	# Sanity: the artifact must be an AArch64 static musl ELF, not a host binary.
+	file "$srcdir/nasjelly-tcd" 2>/dev/null || true
+	readelf -h "$srcdir/nasjelly-tcd" | grep -q "AArch64" || {
+		echo "FATAL: nasjelly-tcd is not an AArch64 ELF" >&2
+		exit 1
+	}
+}
+
+package() {
+	install -Dm755 "$srcdir/nasjelly-tcd" "$pkgdir/usr/bin/nasjelly-tcd"
+
+	# --- etc/init.d/nasjelly-tcd + runlevels/boot symlink (exact precedent:
+	# device-google-redfin/APKBUILD serial-console pattern) ---
+	install -Dm755 "$srcdir/nasjelly-tcd.initd" "$pkgdir/etc/init.d/nasjelly-tcd"
+	mkdir -p "$pkgdir/etc/runlevels/boot"
+	ln -sf /etc/init.d/nasjelly-tcd "$pkgdir/etc/runlevels/boot/nasjelly-tcd"
+
+	# --- etc/conf.d/nasjelly-tcd (TCD_* tunables; empty ep overrides =
+	# autodiscovery until the D1 spike pins node names) ---
+	install -Dm644 "$srcdir/nasjelly-tcd.confd" "$pkgdir/etc/conf.d/nasjelly-tcd"
+}
+
+sha512sums="
+fc65734041b3917b6b358cca091af940809379fc07cc58788a945a92aef41c3ce65eac00bcaca452e3bf2e8b62c692bea492b6d1b652d4ee6af167914c4a2ae7  Makefile
+6d24f670db458e5a782447acbb6b804ca5a01b7f67c19daed8d869bb2b04ec2d6fa81a5f6224fc1b627c4ffaa45c6b76dc7ea1b4fea59bd4f3e4a69af740247c  README.md
+3b4e48de77cf9685b3cd3d0f9030d8e21551ab4c2f1bd3f528ad6df843c970d14950d79b1c626e9a4ceb5dd9840e51ac8722541173b3e5c652ca76fa6d98cf1b  nj_wire.h
+9f014feeb3b0c492a709a9563f1c9ee105aa9dfcf19316d0c0ca06198030c2f629e31ae734a6428a130b7919276769d58d694d0412dbffdc5dec0930ce8ca9ab  nj_wire.c
+471b59e1c91655bce6bcebeb617536ab82068872b68be1226a819c6ccdfa8e1af0bd463fa407761c45d6a5a1ba095d5a90168cfae6a7e4642926fe6956281117  nasjelly-tcd.c
+3e4091a89ab33f0003dbe1ff8770e35ae54a9079aaa73165446de60e3755842f13d067d73958c66107550ec939e54f7b5fabad14183aa5001d837c758c03b87d  nasjelly-tcd.initd
+b9ea85e70d1022831989498d096888ec7057061cb0f5ad244564367aa80a254c1b34554e702795d7ec6a5170f9371fee7c7e71ee8b4ca415d6411dfab3ade41a  nasjelly-tcd.confd
+ac835defb732d6ce7117a64e54ce2d79529db61f72f0c24610d9444f9ae277cb941f887fe4a12d9d8d6c4c8d3a186db8f4f4627ab47421353c633bb9bd75ae40  musl-dev-aarch64.apk
+"

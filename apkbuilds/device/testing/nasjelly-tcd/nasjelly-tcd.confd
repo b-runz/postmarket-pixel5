@@ -1,0 +1,45 @@
+# Tunables for /etc/init.d/nasjelly-tcd (nasjelly-tcd appliance daemon).
+# All values below are the daemon's built-in defaults — the file exists so the
+# knobs are discoverable and adjustable without repackaging. Endpoint/node
+# overrides default to EMPTY = daemon AUTODISCOVERY (it mounts its own
+# functionfs under /run/nasjelly-tcd/ffs and uses ep0/ep1/ep2 by declaration
+# index; pin the exact nodes here once the D1 spike fixes them — see README).
+
+# Mode: "transcode" (ffmpeg -c:v h264_v4l2m2m engine) or "echo"
+# (gate-G3 loopback passthrough; works without ffmpeg present).
+TCD_MODE="transcode"
+
+# STAT ticker cadence in ms. HOST CONTRACT: emit every ~5-20 ms (the host sends
+# no DATA_IN before the first STAT and polls credit every ~5 ms with a 10 s
+# starvation deadline). Raising this above 20 can fail gate G3.
+TCD_TICK_MS="15"
+
+# Input ring size in MiB. Its true free-bytes value is what every STAT frame
+# advertises (the host REPLACES its credit ledger with it — never accumulates).
+TCD_RING_MIB="8"
+
+# Session watchdog: tear the engine down after this much idleness mid-session
+# (fd-close/kill teardown; EVENT reported to the host).
+TCD_STALL_TIMEOUT_MS="30000"
+
+# --- FunctionFS / endpoint overrides (EMPTY = autodiscovery) ---------------
+TCD_MOUNT_POINT=""
+TCD_EP_CTL=""        # ep0 events/setup file
+TCD_EP_OUT=""        # bulk OUT host->device (we read)  [default <mount>/ep1]
+TCD_EP_IN=""         # bulk IN device->host (we write)  [default <mount>/ep2]
+TCD_FUNC_NAME="tc"   # configfs function suffix: functions/ffs.<name>
+TCD_GADGET_DIR=""    # e.g. /sys/kernel/config/usb_gadget/g1 (autodiscovered)
+TCD_UDC=""           # e.g. the dwc3 instance name (autodiscovered)
+#TCD_NO_BIND="1"     # uncomment to let something else bind the UDC
+
+# --- engine (transcode mode) -----------------------------------------------
+TCD_FFMPEG_BIN="/usr/bin/ffmpeg"
+# Input container hint for pipe:0. PROVISIONAL (D2/G2 tunes this): MKV sources
+# may want TCD_INPUT_FMT="matroska" plus probing hints in TCD_EXTRA_ARGS.
+TCD_INPUT_FMT="mpegts"
+TCD_BITRATE_KBPS="4000"
+#TCD_EXTRA_ARGS="-analyzeduration 5M -probesize 5M"
+
+# Verbatim CLI arguments appended to the daemon invocation; they win over the
+# TCD_* env vars above. Gate-G3 example:  TCD_OPTS="--echo --tick-ms 10"
+TCD_OPTS=""

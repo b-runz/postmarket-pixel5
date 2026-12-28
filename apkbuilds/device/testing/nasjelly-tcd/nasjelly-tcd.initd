@@ -1,0 +1,28 @@
+#!/sbin/openrc-run
+# nasjelly USB hardware transcode daemon — Pixel 5 (redfin) appliance.
+# Spec: nasjelly repo docs/plan-libusb-android-transcoding.md §6.2 / §11.3 D3.
+#
+# Sequencing: nasjelly-gadget (device package) composes the ffs.tc FUNCTION into
+# the existing composite gadget and deliberately leaves the UDC UNBOUND; this
+# daemon mounts its own functionfs instance, writes the f_fs descriptors
+# (which flips configfs `ready`), and THEN binds the UDC — the composite only
+# binds once every linked function is ready (f_fs.c ffs_do_functionfs_bind ->
+# -ENODEV otherwise). The daemon also WAITS patiently for the function to
+# appear, so service-order races self-heal. See README.md "Boot sequencing".
+#
+# Privileges: runs as ROOT in this skeleton (needs configfs/functionfs access
+# plus Venus /dev/video* for the ffmpeg child; priv-drop decision + future plan
+# documented in README.md).
+#
+# Tunables: /etc/conf.d/nasjelly-tcd (TCD_* env vars). TCD_OPTS is passed
+# through verbatim as extra CLI arguments (CLI wins over env). command_background
+# supplies the pidfile below (foreground daemon process by design).
+description="nasjelly USB hardware transcode daemon (ffs.tc appliance)"
+command="/usr/bin/nasjelly-tcd"
+command_args="${TCD_OPTS:-}"
+command_background="yes"
+pidfile="/run/nasjelly-tcd.pid"
+
+depend() {
+	need nasjelly-gadget
+}
