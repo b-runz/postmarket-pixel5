@@ -134,13 +134,30 @@ cmd_build() {
     fi
     np="$(ls "$WORK"/packages/*/aarch64/linux-google-redfin-7.3.0_p*.apk 2>/dev/null | wc -l)" || np=0
     [ "$np" -gt 0 ] && echo "kbuild: hygiene note: $np timestamped (_p*) kernel apks accumulated (~54M each) - prune occasionally"
-    # Post-build sanity: did anything move the toolchain DURING the build?
+    # Post-build sanity + SELF-HEAL: the build's dependency phase runs
+    # 'apk add <names>' which REWRITES /etc/apk/world entries for any pinned
+    # package whose literal name appears in that list (observed 2026-12-28:
+    # llvm + linux-headers holds stripped by build #7). Versions themselves
+    # rarely move; the holds just need re-writing. Auto-restore ONLY when
+    # versions still match (NO-HOLD-only failure) - real DRIFT gets a loud
+    # warning instead of a silent package change.
     local out
     if out="$("$PINSH" check 2>&1)"; then
         echo "kbuild: post-build pin check: $(printf '%s\n' "$out" | tail -1)"
+    elif printf '%s\n' "$out" | grep -q '\[NO-HOLD\]' \
+         && ! printf '%s\n' "$out" | grep -qE '\[(DRIFT|MISSING|PATCH-MISSING)\]'; then
+        echo "kbuild: post-build check: apk add stripped some world holds during"
+        echo "kbuild: the dependency phase - versions all still match, restoring holds..."
+        if "$PINSH" apply >/dev/null 2>&1 && "$PINSH" check >/dev/null 2>&1; then
+            echo "kbuild: holds restored - ALL PINNED COMPONENTS MATCH"
+        else
+            echo "kbuild: WARNING: auto-restore incomplete - run when idle:"
+            echo "kbuild:   scripts/toolchain-pin.sh apply"
+        fi
     else
-        echo "kbuild: WARNING: post-build pin check FAILED (toolchain moved during the build?):"
-        printf '%s\n' "$out"
+        echo "kbuild: WARNING: post-build pin check found real drift/missing pieces:"
+        printf '%s\n' "$out" | grep -E '\[(DRIFT|MISSING|PATCH-MISSING)\]' | sed 's/^/  /' || true
+        echo "kbuild: inspect with: scripts/toolchain-pin.sh status / check"
     fi
     echo "kbuild: DONE"
 }
