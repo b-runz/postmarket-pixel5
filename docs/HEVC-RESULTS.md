@@ -216,5 +216,5 @@ per owner decision:
   `c6bf3511db79f04c2c4a82c86528daf2bf1c9643c9bd9bf6e2aa7b1b12a21da9` (77526 B),
   module count 1734 (`.ko.zst`), vmlinuz text_offset `00 00 08 00 00 00 00 00`,
   lz4 frame magic `04 22 4d 18`.
-- See README "Kernel re-pin" for the full record, and
-  `docs/evidence/H6/RE-PIN-ADDENDUM.md` for the note alongside the H6 evidence.
+- This section is the full record; `docs/evidence/H6/RE-PIN-ADDENDUM.md`
+  carries the companion note alongside the H6 evidence.

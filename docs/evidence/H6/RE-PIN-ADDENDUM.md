@@ -44,10 +44,10 @@ By owner decision the project is **re-pinned to `1afdfe0ab`**. The original
 
 The clean-mode tarball build with the new pin (run after the H6-era mirror
 run) re-verifies these content gates; the exact release strings it produces
-are recorded in the verification log / README "Kernel re-pin".
+are recorded in the verification log / docs/HEVC-RESULTS.md ("Kernel re-pin").
 
 ## Where the full record lives
 
-- README.md — "Kernel re-pin (2026-12-21)" section + "Build modes".
-- docs/HEVC-RESULTS.md — "Kernel re-pin (2026-12-21)" addendum.
-- apkbuilds/device/testing/linux-google-redfin/APKBUILD — `_commit` comment.
+- docs/HEVC-RESULTS.md — "Kernel re-pin (2026-12-21)" section (full record).
+- README.md — "Build modes" (+ kernel repo/pin descriptions).
+- apkbuilds/device/testing/linux-google-redfin/APKBUILD — the `_commit=` pin.
