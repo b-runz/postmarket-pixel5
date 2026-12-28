@@ -1,0 +1,188 @@
+/dts-v1/;
+
+/*
+ * Google Pixel 5 (redfin) minimal mainline bring-up DTS draft.
+ *
+ * This is intentionally a small boot + WiFi-oriented board file skeleton.
+ * It is not expected to compile unmodified against every mainline kernel
+ * because upstream SM7250/QCOM label names differ by kernel version.
+ *
+ * Primary downstream references used:
+ * - lito-redbull-common.dtsi
+ * - lito-redbull-memory.dtsi
+ * - lito-redfin-usb.dtsi
+ *
+ * Bring-up priorities:
+ * - boot
+ * - serial/debug
+ * - UFS
+ * - ramoops
+ * - PCIe root complex
+ * - QCA6390 via ath11k
+ */
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/usb/pd.h>
+
+/*
+ * Adjust these includes to match the exact upstream kernel tree.
+ * Depending on kernel version, PMIC pieces may be pulled in by a higher-level
+ * board .dtsi instead of directly here.
+ */
+#include "sm7250.dtsi"
+#include "pm8150.dtsi"
+#include "pm8150a.dtsi"
+#include "pm8150l.dtsi"
+#include "pm7250b.dtsi"
+
+/ {
+	model = "Google Pixel 5";
+	compatible = "google,redfin", "qcom,sm7250";
+
+	/*
+	 * Keep bootargs conservative during first bring-up. Remove the
+	 * ignore_unused flags once clocks, power domains, and PCIe are stable.
+	 */
+	chosen {
+		bootargs = "clk_ignore_unused pd_ignore_unused";
+		stdout-path = "serial0:115200n8";
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+		label = "gpio-keys";
+
+		vol_up {
+			label = "volume_up";
+			linux,code = <KEY_VOLUMEUP>;
+			gpios = <&pm8150l_gpios 5 GPIO_ACTIVE_LOW>;
+			debounce-interval = <15>;
+			wakeup-source;
+		};
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/*
+		 * Downstream uses multiple debug pools. For early mainline boot,
+		 * keep only ramoops. Revisit the base address after checking the
+		 * actual memory map exposed by the boot chain you use.
+		 */
+		ramoops@b7e41000 {
+			compatible = "ramoops";
+			reg = <0x0 0xb7e41000 0x0 0x00400000>;
+			record-size = <0x00020000>;
+			console-size = <0x00100000>;
+			pmsg-size = <0x00080000>;
+			no-map;
+		};
+	};
+};
+
+/*
+ * UFS rail hookup copied from downstream board DT:
+ * - ufs phy: pm8150_l5 / pm8150_l9
+ * - ufshc:   pm8150a_l7 / pm8150_s4
+ *
+ * The node labels below may differ in your target mainline tree.
+ */
+&ufsphy_mem {
+	status = "okay";
+	vdda-phy-supply = <&pm8150_l5>;
+	vdda-pll-supply = <&pm8150_l9>;
+};
+
+&ufshc_mem {
+	status = "okay";
+	vcc-supply = <&pm8150a_l7>;
+	vccq2-supply = <&pm8150_s4>;
+};
+
+/*
+ * The downstream tree also configures sdhc_1 and sdhc_2, but Pixel 5 bring-up
+ * does not need them for the first mainline boot.
+ */
+
+/*
+ * Minimal USB-C connector description.
+ *
+ * Keep this small during first boot. If your target tree already has a usable
+ * qcom/pmic USB-C description in a shared .dtsi, prefer extending that instead
+ * of duplicating it here.
+ */
+&pm7250b_pdphy {
+	usb_con: connector {
+		compatible = "usb-c-connector";
+		label = "USB-C";
+		data-role = "dual";
+		power-role = "dual";
+		try-power-role = "sink";
+		self-powered;
+		source-pdos = <PDO_FIXED(5000, 900,
+					 PDO_FIXED_SUSPEND
+					 | PDO_FIXED_USB_COMM
+					 | PDO_FIXED_DATA_SWAP
+					 | PDO_FIXED_DUAL_ROLE)>;
+		sink-pdos = <PDO_FIXED(5000, 3000,
+				       PDO_FIXED_USB_COMM
+				       | PDO_FIXED_DATA_SWAP
+				       | PDO_FIXED_DUAL_ROLE)
+			     PDO_FIXED(9000, 2200, 0)>;
+		op-sink-microwatt = <7600000>;
+	};
+};
+
+/*
+ * Bring up the root complex before adding the WiFi endpoint.
+ *
+ * Replace &pcie0 with the correct label for the SM7250 root complex in your
+ * target mainline tree. Some versions use labels such as &pcie, &pcie0, or a
+ * different controller numbering scheme.
+ */
+&pcie0 {
+	status = "okay";
+};
+
+/*
+ * QCA6390 endpoint draft for ath11k.
+ *
+ * This node is intentionally incomplete because the exact parent bus path,
+ * reset GPIO, wake GPIO, and power rails must match the upstream PCIe/QCOM
+ * bindings in the kernel tree you will actually build against.
+ *
+ * Use this as a bring-up checkpoint after the PCIe root complex enumerates.
+ * Do not force downstream cnss2 concepts into the final mainline DTS.
+ */
+&pcie0 {
+	wifi@0,0 {
+		reg = <0x00010000 0 0 0 0>;
+		compatible = "qcom,qca6390";
+
+		/*
+		 * MHI-backed ath11k endpoint.
+		 * The exact property set may differ with kernel version.
+		 * Fill in supplies / GPIOs only after PCIe enumeration works.
+		 */
+		status = "disabled";
+	};
+};
+
+/*
+ * Conservative PMIC regulator overrides that mirror the downstream board DT.
+ * If the upstream PMIC descriptions in your kernel already define appropriate
+ * voltages, drop these overrides.
+ */
+&L1C {
+	regulator-min-microvolt = <1800000>;
+	regulator-max-microvolt = <1800000>;
+};
+
+&L16A {
+	regulator-min-microvolt = <3000000>;
+	regulator-max-microvolt = <3000000>;
+};
