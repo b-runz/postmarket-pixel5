@@ -1231,6 +1231,9 @@ static nj_encoder_t tx_enc; /* OUR device->host flow encoder: independent, start
 static pthread_mutex_t tx_lk = PTHREAD_MUTEX_INITIALIZER; /* serializes encoder + tq pushes */
 
 static int fd_ep0 = -1, fd_ep_out = -1, fd_ep_in = -1;
+/* Gadget dir captured at function discovery (set by wait_for_function).
+ * ffs_teardown() needs it to undo a half-composed composite. */
+static char g_gadget[512];
 static int selfpipe[2] = {-1, -1};
 static volatile sig_atomic_t g_stop = 0;
 
@@ -1740,17 +1743,21 @@ static int wait_for_function(char *gadget_out, size_t gosz)
 			gpath[0] = '\0';
 		}
 		if (gpath[0]) {
-			snprintf(funcpath, sizeof(funcpath), "%s/functions/%s", gpath, cfg.func_name);
+			/* configfs instance dir is "ffs.<suffix>" (mkdir functions/ffs.tc
+			 * registers ffs_dev "tc"; the mount SOURCE stays the bare suffix) */
+			snprintf(funcpath, sizeof(funcpath), "%s/functions/ffs.%s", gpath, cfg.func_name);
 			if (path_exists(funcpath)) {
 				if (gadget_out && gosz)
 					snprintf(gadget_out, gosz, "%s", gpath);
-				LOGI("function functions/%s present in %s", cfg.func_name, gpath);
+				/* remember for ffs_teardown()'s self-disable fallback */
+				snprintf(g_gadget, sizeof(g_gadget), "%s", gpath);
+				LOGI("function functions/ffs.%s present in %s", cfg.func_name, gpath);
 				return 0;
 			}
 		}
 		tries++;
 		if (tries % 10 == 1)
-			LOGI("waiting for configfs functions/%s (try %u) — is nasjelly-gadget enabled?",
+			LOGI("waiting for configfs functions/ffs.%s (try %u) — is nasjelly-gadget enabled?",
 			     cfg.func_name, tries);
 		msleep(tries < 60 ? 1000 : 5000);
 	}
@@ -1824,7 +1831,7 @@ static int ffs_setup(void)
 	 * ffs_ready() during the strings write). */
 	{
 		char rpath[600], val[32];
-		snprintf(rpath, sizeof(rpath), "%s/functions/%s/ready", gadget, cfg.func_name);
+		snprintf(rpath, sizeof(rpath), "%s/functions/ffs.%s/ready", gadget, cfg.func_name);
 		if (read_first_line(rpath, val, sizeof(val)) == 0)
 			LOGI("configfs functions/%s ready=%s", cfg.func_name, val);
 		else
@@ -1869,6 +1876,107 @@ static int ffs_setup(void)
 		LOGI("--no-bind: skipping UDC bind (external orchestration)");
 	}
 	return 0;
+}
+
+/* Self-disable fallback (follow-up to f5a80b3): when bring-up has failed for
+ * good, take OUR function out of the composite so whatever is left (the
+ * proven rndis rescue link) can bind again. A configfs composite refuses to
+ * bind while ANY linked function is not ready (-ENODEV from
+ * ffs_do_functionfs_bind) — a dead ffs.tc must not hold the rescue path
+ * hostage. Best-effort throughout: every step logs and continues. Not used
+ * on SIGTERM shutdown (there the function stays composed; only a FAILED
+ * bring-up self-disables). */
+static void ffs_teardown(void)
+{
+	char p[600], cur[280];
+	DIR *cd;
+	struct dirent *de;
+	int have_mount = 0;
+
+	if (fd_ep0 >= 0) { close(fd_ep0); fd_ep0 = -1; }
+	if (fd_ep_out >= 0) { close(fd_ep_out); fd_ep_out = -1; }
+	if (fd_ep_in >= 0) { close(fd_ep_in); fd_ep_in = -1; }
+
+	/* 1. detach our mount if one exists (lazy: closing the ep files above
+	 *    released the acquisition; MNT_DETACH survives a busy tree). */
+	{
+		FILE *f = fopen("/proc/self/mounts", "r");
+		if (f) {
+			char line[512];
+			while (fgets(line, sizeof(line), f))
+				if (strstr(line, cfg.mount_point) && strstr(line, "functionfs"))
+					have_mount = 1;
+			fclose(f);
+		}
+	}
+	if (have_mount) {
+		if (umount2(cfg.mount_point, MNT_DETACH) == 0)
+			LOGI("self-disable: detached %s", cfg.mount_point);
+		else
+			LOGW("self-disable: cannot detach %s: %s", cfg.mount_point, strerror(errno));
+	}
+
+	if (!g_gadget[0]) {
+		LOGW("self-disable: gadget dir unknown (never discovered) — nothing to undo");
+		return;
+	}
+
+	/* 2. unlink functions/ffs.<name> from every configuration first:
+	 *    rmdir on a still-linked function fails with EBUSY. */
+	if ((cd = opendir(g_gadget))) { /* configs */
+		while ((de = readdir(cd))) {
+			char cdir[600], link[700];
+			if (de->d_name[0] == '.')
+				continue;
+			snprintf(cdir, sizeof(cdir), "%s/configs/%s", g_gadget, de->d_name);
+			snprintf(link, sizeof(link), "%s/ffs.%s", cdir, cfg.func_name);
+			if (!path_exists(link))
+				continue;
+			if (unlink(link) == 0)
+				LOGI("self-disable: unlinked ffs.%s from %s", cfg.func_name, cdir);
+			else
+				LOGW("self-disable: unlink %s: %s", link, strerror(errno));
+		}
+		closedir(cd);
+	}
+
+	/* 3. remove the configfs instance itself. */
+	snprintf(p, sizeof(p), "%s/functions/ffs.%s", g_gadget, cfg.func_name);
+	if (rmdir(p) == 0)
+		LOGI("self-disable: removed configfs functions/ffs.%s", cfg.func_name);
+	else
+		LOGW("self-disable: rmdir %s: %s", p, strerror(errno));
+
+	/* 4. restore enumeration for what remains: rebind the UDC only when it
+	 *    is currently unbound (a healthy bind owns its own lifecycle). */
+	snprintf(p, sizeof(p), "%s/UDC", g_gadget);
+	if (read_first_line(p, cur, sizeof(cur)) == 0 && cur[0]) {
+		LOGI("self-disable: UDC already bound to '%s' — leaving as-is", cur);
+	} else {
+		char udc[280], bindval[300];
+		int fd;
+		if (cfg.udc_name)
+			snprintf(udc, sizeof(udc), "%s", cfg.udc_name);
+		else if (discover_udc(udc, sizeof(udc)) != 0) {
+			LOGW("self-disable: no UDC to rebind — rescue composite stays down until manual bind");
+			return;
+		}
+		fd = open(p, O_WRONLY | O_CLOEXEC);
+		if (fd < 0) {
+			LOGW("self-disable: open %s: %s", p, strerror(errno));
+			return;
+		}
+		snprintf(bindval, sizeof(bindval), "%s\n", udc);
+		if (write_full(fd, bindval, strlen(bindval)) == 0)
+			LOGI("self-disable: rebound %s to UDC %s — remaining composite enumerating", g_gadget, udc);
+		else
+			LOGW("self-disable: UDC rebind failed: %s", strerror(errno));
+		close(fd);
+	}
+
+	/* The host never saw a link, so an EVENT frame cannot ride it — this
+	 * syslog line IS the event (journal: `journalctl -t nasjelly-tcd`). */
+	LOGE("EVENT self-disable: ffs.%s removed after failed bring-up; rescue path restored (manual rerun: rc-service nasjelly-tcd start)", cfg.func_name);
 }
 
 /* ----------------------------------------------------------------- main */
@@ -1932,7 +2040,8 @@ int main(int argc, char **argv)
 			if (ffs_setup() == 0)
 				break;
 			if (attempt >= 10) {
-				LOGE("FunctionFS setup failed %d times — giving up", attempt);
+				LOGE("FunctionFS setup failed %d times — self-disabling", attempt);
+				ffs_teardown();
 				return 1;
 			}
 			LOGW("FunctionFS setup failed (attempt %d/10) — retrying in 3 s", attempt);

@@ -205,6 +205,25 @@ Linux hosts match RNDIS by class, unaffected):
    (ready=1, ep1/ep2 appear) → bind UDC → STAT ticker + protocol loop.
    Order races self-heal (patient wait + retrying setup).
 
+**Self-disable fallback** (incident f5a80b3 follow-up): if daemon bring-up
+fails 10 times in a row it does NOT sit there holding the composite hostage —
+a configfs composite cannot bind while ANY linked function is not ready
+(`-ENODEV` from `ffs_do_functionfs_bind`), which is exactly how r14 lost the
+rescue rndis link. On final failure the daemon tears itself out: close ep
+files → lazy-detach the functionfs mount → unlink `ffs.tc` from every
+`configs/c*` → `rmdir functions/ffs.tc` → rebind the UDC when it is currently
+unbound, so the remaining composite (rescue rndis) enumerates again → syslog
+`EVENT self-disable: …`. Recovery is then a manual `rc-service nasjelly-tcd
+start` once the cause is fixed. Shutdown on SIGTERM never self-disables (the
+function stays composed; only FAILED bring-up unwinds).
+
+Naming note (bug fix, pkgrel 2): the configfs instance DIRECTORY is
+`functions/ffs.<suffix>` while the functionfs MOUNT SOURCE is the bare
+`<suffix>` (`mkdir functions/ffs.tc` registers `ffs_dev` "tc"). The daemon
+previously probed `functions/<suffix>` and could therefore never see the
+function `nasjelly-gadget.sh` created — discovery/ready checks now use
+`functions/ffs.<suffix>` everywhere; the mount source stays `TCD_FUNC_NAME`.
+
 VID/PID: left at the gadget defaults for now; if D1 pins `0x1234:0x0001`
 (host default discovery values), set them on the gadget directory in
 `nasjelly-gadget.sh` (documented there + noted in caps JSON
