@@ -5,7 +5,7 @@
 # (interop-verified; see README.md "Language decision" + "Build notes").
 pkgname=nasjelly-tcd
 pkgver=0.1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="USB hardware-transcode daemon for the nasjelly appliance (Pixel 5 / redfin, f_fs gadget)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -101,11 +101,15 @@ package() {
 	# toolchain (llvm23-linker-tools) present in every build chroot.
 	llvm-strip --strip-all "$pkgdir/usr/bin/nasjelly-tcd"
 
-	# --- etc/init.d/nasjelly-tcd + runlevels/boot symlink (exact precedent:
-	# device-google-redfin/APKBUILD serial-console pattern) ---
+	# --- etc/init.d/nasjelly-tcd (installed, NOT auto-enabled yet) ----------
 	install -Dm755 "$srcdir/nasjelly-tcd.initd" "$pkgdir/etc/init.d/nasjelly-tcd"
-	mkdir -p "$pkgdir/etc/runlevels/boot"
-	ln -sf /etc/init.d/nasjelly-tcd "$pkgdir/etc/runlevels/boot/nasjelly-tcd"
+	# BRING-UP ROUND (2026-12-28): auto-enable deferred alongside
+	# nasjelly-gadget (see device-google-redfin/APKBUILD comment): the D1/M0
+	# gadget spike runs manually over the proven rescue link first. The init.d
+	# stays installed so `rc-service nasjelly-tcd start` works per the runbook.
+	# Re-enable after gates G1-G3 pass: restore the two lines below + pkgrel.
+	# mkdir -p "$pkgdir/etc/runlevels/boot"
+	# ln -sf /etc/init.d/nasjelly-tcd "$pkgdir/etc/runlevels/boot/nasjelly-tcd"
 
 	# --- etc/conf.d/nasjelly-tcd (TCD_* tunables; empty ep overrides =
 	# autodiscovery until the D1 spike pins node names) ---
