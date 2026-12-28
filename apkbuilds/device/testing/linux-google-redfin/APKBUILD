@@ -96,8 +96,14 @@ prepare() {
 		# suffix and matches the pinned-commit reference builds. (rm -rf
 		# removes the symlink itself, not the rsync copy it pointed at.)
 		if [ -f /mnt/pmbootstrap/git/redfin-linux.mirror-mode ]; then
-			rm -rf "$builddir"
-			git clone /mnt/pmbootstrap/git/redfin-linux.git "$builddir"
+			# Incremental-friendly (cleanup plan 2026-12-28): reuse an existing
+			# clone when present - unchanged files keep their mtimes, so make only
+			# recompiles what a merge/patch touched (ccache is the second layer).
+			# Fetch problems fall back to a fresh clone.
+			if [ ! -d "$builddir/.git" ] || ! git -C "$builddir" fetch --quiet origin; then
+				rm -rf "$builddir"
+				git clone /mnt/pmbootstrap/git/redfin-linux.git "$builddir"
+			fi
 			git -C "$builddir" checkout --detach "$_commit"
 			if [ "$(git -C "$builddir" rev-parse HEAD)" != "$_commit" ]; then
 				echo "ERROR: expected $_commit, got $(git -C "$builddir" rev-parse HEAD)" >&2
