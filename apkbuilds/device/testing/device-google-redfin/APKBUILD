@@ -113,13 +113,12 @@ package() {
 	# the UDC unbound while the daemon did not finish describe+bind in time ->
 	# -ENODEV deadlock killed usb0/ttyGS entirely (host dmesg: two brief
 	# enumerations, then permanent silence). Per spec M0 discipline the gadget
-	# spike runs MANUALLY over the proven rescue link first (runbook:
-	# apkbuilds/device/testing/nasjelly-tcd/README.md). Re-enable after gates
-	# G1-G3 pass: restore the two lines below + pkgrel bump.
+	# spike runs MANUALLY over the proven rescue link first. Re-enable after
+	# gates G1-G3 pass: restore the two lines below + pkgrel bump.
 	# mkdir -p "$pkgdir"/etc/runlevels/boot
 	# ln -sf /etc/init.d/nasjelly-gadget "$pkgdir"/etc/runlevels/boot/nasjelly-gadget
 
-	# --- etc/runlevels/boot/connman (Wi-Fi: plan/serial.md phase 2) ---
+	# --- etc/runlevels/boot/connman (Wi-Fi) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
 	# associates from stored credentials unattended. One-time provisioning of
 	# SSID/PSK happens over the serial console (connmanctl) or by dropping a

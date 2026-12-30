@@ -1,8 +1,8 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
-# nasjelly USB hardware-transcode daemon — device side of the plan
-# docs/plan-libusb-android-transcoding.md (§6.2 + §11.3 D3), postmarket-pixel5.
+# nasjelly USB hardware-transcode daemon — device side (host spec lives in the
+# nasjelly repo; integration brief: docs/PLAN-2026-12-31-normal-os.md).
 # Wire format: FROZEN v1, byte-compatible with the host crate nasjelly-tc-proto
-# (interop-verified; see README.md "Language decision" + "Build notes").
+# (interop-verified against golden vectors from the real proto crate).
 pkgname=nasjelly-tcd
 pkgver=0.1.0
 pkgrel=4
@@ -29,7 +29,6 @@ options="!check !archcheck !tracedeps !strip pmb:cross-native"
 # musl-dev 1.2.6-r7), fetched like any remote source and extracted in prepare().
 source="
 	Makefile
-	README.md
 	nj_wire.h
 	nj_wire.c
 	nasjelly-tcd.c
@@ -119,7 +118,6 @@ package() {
 
 sha512sums="
 fc65734041b3917b6b358cca091af940809379fc07cc58788a945a92aef41c3ce65eac00bcaca452e3bf2e8b62c692bea492b6d1b652d4ee6af167914c4a2ae7  Makefile
-a249711789bbd92061b46c94e72a3056af816d5a2aab93a5e5bc31309d54c9cae92bcdc33abb5df969327302e927dc51ec0b36b6c871b95d3755e0f12218a238  README.md
 3b4e48de77cf9685b3cd3d0f9030d8e21551ab4c2f1bd3f528ad6df843c970d14950d79b1c626e9a4ceb5dd9840e51ac8722541173b3e5c652ca76fa6d98cf1b  nj_wire.h
 9f014feeb3b0c492a709a9563f1c9ee105aa9dfcf19316d0c0ca06198030c2f629e31ae734a6428a130b7919276769d58d694d0412dbffdc5dec0930ce8ca9ab  nj_wire.c
 5d0e3985c875110a7c5c48acdaaf8f2d8f6de01a09c0d2885334c7e85ff3b430a2a5a463666127122f394c861bb83f5a6282f91353e2fd53321b39f5e314af99  nasjelly-tcd.c

@@ -1,129 +1,162 @@
-# Plan: `normal-os` — single-rootfs standard Linux appliance
+# Plan: `normal-os` — single-rootfs standard Linux appliance (Pixel 5 redfin)
 
-Date: 2026-12-31 · Branch: `normal-os` (from `feat/usb-transcode` @ `2298f40`)
-Status: PLANNED — implementation happens in a fresh session; this doc is the
-complete brief. Companion reading: `docs/HANDOFF-2026-12-30-nasjelly-transcode.md`
-(incl. the "Session result 2026-12-30/31" appendix with the full bug post-mortem).
+This is the ONLY planning doc in this repo and the complete brief for the task.
+Source code and scripts are the truth — if anything here drifts from what the
+scripts/APKBUILDs actually do, trust the code.
+
+## Strategy — production release, assembled once
+
+We know the final layout; every component is tested. This is a **production
+release**, not an iteration exercise:
+
+1. **The OS is assembled once, through the pmbootstrap chroot pipeline** —
+   frozen feeds + version holds make it deterministic AND fast (~4 min warm).
+   A clean clone + `scripts/build-and-flash.sh` must yield the identical
+   flashed boot set + userdata image. Reproducibility IS the requirement;
+   hand-assembled or native-only images cannot claim it.
+2. **Everything is baked in as packages.** No runtime staging scripts,
+   no gitignored rootfs extras — appliance content lives in aports and is
+   installed into the rootfs by the build chain.
+3. **Post-release bug policy is two-track:**
+   - *Triage*: rebuild the small binary natively (clang cross recipe below)
+     and scp it to the running phone — seconds, no reflash.
+   - *Permanent*: land the fix in its aport, rerun the production pipeline,
+     reflash. An scp'd binary is NEVER the deliverable; the shipped image is
+     always reproducible from the repo.
+4. Host-native builds of whole images (`scripts/native-cross-build.sh`) are a
+   **triage aid only** — never part of the release chain.
 
 ## Goal
 
-One filesystem. One world. A normal Linux phone:
+One filesystem on disk. Normal Linux phone:
 
 ```
-ABL bootloader
-  └─ boot.img: kernel + tiny initramfs      ← ONLY RAM component (bootstrap)
-       └─ mounts rootfs (ext4) from UFS → switch_root
-            └─ OpenRC boots services: sshd, nasjelly-gadget, nasjelly-tcd, ...
-                 ONE ext4 rootfs on disk: all binaries, configs, services
+ABL bootloader (unlocked)
+  └─ boot.img: kernel + tiny initramfs        ← only RAM component (bootstrap)
+       └─ mounts ext4 rootfs from userdata → switch_root
+            └─ OpenRC: sshd, nasjelly-engine, nasjelly-gadget, nasjelly-tcd
 ```
 
-Daily dev loop becomes:
+Daily dev loop afterwards: `scp <bin> root@172.16.42.1:...`, edit
+`/etc/conf.d/nasjelly-tcd`, `rc-service nasjelly-tcd restart`. Reflash only
+when kernel / Venus modules / gadget topology change (rare). No rebuild-cpio →
+repack-vendor_boot → button-hold cycle for daemon/engine tweaks.
 
-- push a binary: `scp <bin> root@172.16.42.1:/usr/local/bin/` (or wherever)
-- adjust behavior: edit `/etc/conf.d/nasjelly-tcd` (authoritative again)
-- apply: `rc-service nasjelly-tcd restart`
-- reflash only when kernel / Venus modules / gadget topology change (rare)
+## Device facts (established, do not re-derive)
 
-No more rebuild-cpio → repack-vendor_boot → fastboot → physical-button cycle
-for daemon/engine tweaks. No RAM/disk split-brain.
+- Pixel 5 `redfin`, fastboot serial `0A211FDD4001BN`, slot **b** active,
+  bootloader unlocked (`verifiedbootstate=orange`). **Never relock.**
+- Kernel: mainline-redfin-kernel (`kernel/linux` submodule, pinned
+  `1afdfe0ab03e5c4251186bb0f47ff861a5a9dd02`), release string
+  `7.3.0-next-20261021-*`, pmOS config. Venus V4L2 encoder VERIFIED working
+  (`h264_v4l2m2m`, `/dev/video0`=encoder, `/dev/video1`=decoder).
+- USB gadget composite `acm.usb0 + ffs.tc + ncm.usb0`; host sees
+  `1d6b:0104`. NCM IPv4: device `172.16.42.1`, host NIC `enp0s20f0u2i2`
+  = `172.16.42.2/24`.
+- SSH over USB: `ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no
+  root@172.16.42.1` (appliance image) or `mainline@172.16.42.1` password
+  `flow-test-dummy` (standard pmbootstrap install user; password-only).
+- Fastboot entry is MANUAL: hold Volume-Down + Power ~3–5 s. No automatic
+  reboot tricks are wanted or needed. If the phone ever drops back to fastboot
+  after a reboot (unconfirmed-slot behavior), recovery = reflash the last
+  signed boot set, `fastboot set_active b`, reboot.
 
-## Why — pain that motivated this (verified 2026-12-30/31)
+## Build & flash
 
-Current architecture is a RAM initramfs appliance baked into `vendor_boot`,
-with the phone's REAL pmOS installation loop-mounted read-only at `/pmos` as a
-legacy engine fallback, plus chroot wrapper shims. Consequences observed:
+**pmbootstrap + its chroots are REQUIRED to complete this plan.** The base OS,
+the device/firmware/kernel packages, and the userdata rootfs GPT image all
+come from the pmbootstrap pipeline (`init` → `build` → `install`) running in
+`build/chroot_native` and the package chroots. There is no native-build-only
+route to a finished phone: host-native builds produce individual binaries or a
+boot set, never the installable rootfs. The one host-native script below is a
+triage aid, NEVER part of the release chain.
 
-- Every daemon iteration cost ~10 min (native build → rootfs cpio → pack
-  vendor_boot+vbmeta → fastboot flash) **plus a manual Volume-Down+Power hold**
-  (`reboot bootloader` is not honored by the init).
-- `/etc/init.d/nasjelly-tcd` never sourced `/etc/conf.d/nasjelly-tcd` (this
-  OpenRC build does not auto-export conf.d), so `TCD_FFMPEG_BIN` silently fell
-  back to the default `/usr/bin/ffmpeg` — a 49-byte chroot wrapper running the
-  DISTRO ffmpeg inside `/pmos` instead of our patched build. Cost a day of
-  `/proc` forensics to find. Fixed in `1416d5b`; the pattern must survive any
-  migration.
-- Runtime edits to the RAM rootfs are wiped by every reboot.
+### Standard path — `scripts/build-and-flash.sh` (pmbootstrap)
 
-## Current state (facts established, do not re-derive blindly)
+One command does everything (stale-state cleanup → `pmbootstrap init` → build
+`linux-google-redfin device-google-redfin firmware-google-redfin` →
+`pmbootstrap install` → AVB sign → flash slot b → wait for SSH):
 
-### Boot & storage
-- Flash pipeline: `build/native/build-console-vendor-boot.sh` packs
-  `build/native/p5work/rootfs.cpio.lz4` (+ kernel/dtbo passthrough) into
-  `build/native/console-images/{vendor_boot,vbmeta}.img`; flashed to
-  `vendor_boot_b` + `vbmeta_b`. **`boot.img`/`dtbo.img` were never touched by
-  this pipeline** — the original pmOS boot.img may still be installed
-  (VERIFY in Phase 0; if intact, Phase 1 gets much cheaper).
-- Slot `_b` active; `androidboot.mode=recovery`/`bootreason=watchdog` observed;
-  bootloader unlocked (`verifiedbootstate=orange`, `device_state=unlocked`).
-- Kernel: `7.3.0-next-20261021-...-g1afdfe0ab03e` aarch64, redfin.
-- `/` today = initramfs (`rootfs on / type rootfs`), ~193 binaries in
-  `/usr/bin` (busybox-ish + openrc + our staged pieces).
-- `/pmos` = **the phone's original, properly-flashed pmOS rootfs**:
-  `/dev/loop0` ← `/dev/sda19` @ offset `511705088`, ext4, mounted ro. 693
-  binaries incl. dynamic distro ffmpeg (`/pmos/usr/bin/ffmpeg`, 461 KB, needs
-  `/pmos` libs — cannot run outside the chroot). Mounted at boot by
-  `nasjelly-engine` service via `build/native/tmp/nasjelly-engine.sh`
-  (also modprobes Venus and stages the `/usr/bin/ffmpeg` wrapper).
-- The sda19-offset layout suggests the rootfs image sits embedded in a larger
-  partition rather than as a clean standalone partition → map the GPT in
-  Phase 0 before deciding whether to reuse as-is or repartition properly
-  (repartition touches userdata: user decision + hands-on window).
-
-### Appliance software (all committed on `feat/usb-transcode`, carried here)
-- `apkbuilds/device/testing/nasjelly-tcd/` — daemon C source + APKBUILD +
-  initd/confd. Daemon is static musl, built natively (host clang recipe below).
-- `apkbuilds/device/testing/device-google-redfin/` (r16) — gadget composition
-  scripts + venus modules-load conf + oneshot gadget initd fix.
-- Service order: `nasjelly-engine` (Venus mods + pmos loop mount + wrapper) →
-  `nasjelly-gadget` (composes ffs.tc function into composite; leaves UDC
-  unbound) → `nasjelly-tcd` (mounts functionfs, writes f_fs descriptors →
-  flips configfs ready, binds UDC, forks the ffmpeg engine per session).
-- `/usr/local/bin/ffmpeg-patched` = our FFmpeg `N-131120-gec563a2e06` +
-  extradata patch (FFmpeg repo commit `5274abbb0f`, repo
-  `/home/brj/source/FFmpeg`). Staged by `EXTRAS_PATCHED_FFMPEG=1` in
-  `build/native/make-rootfs-extras.sh` (gitignored dir — provenance of the
-  staged binary should be pinned down during migration; ideally becomes an APK).
-- Host side: `/home/brj/source/nasjelly` @ `79f4eeb` (branch feat/usb-transcode).
-
-### End-to-end status: GREEN
-`sudo -n target/release/nasjelly usb-transcode-test --config
-/tmp/opencode/nasjelly-test.toml /tmp/opencode/nasjelly-test.ts` →
-`pushed 94 KiB, received 397 KiB of transcoded output in ~0.8s — OK`,
-verified from cold boot on the r19 image (no live patches). Fixtures live in
-PC `/tmp/opencode` (toml + 2 s testsrc `.ts`); recreate if wiped (recipe in
-session logs / handoff appendix). Known-good image checksums:
-`build/native/console-images/SHA256SUMS.txt`.
-
-### Device access
-- SSH: `ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no
-  root@172.16.42.1` over the NCM leg of the USB gadget (host NIC
-  `enp0s20f0u2i2` = 172.16.42.2/24). Gadget `1d6b:0104`; fastboot serial
-  `0A211FDD4001BN`.
-- No scp/sftp-server binary on device yet (policy: system tools may be
-  installed with `apk add` on the phone).
-- Entering fastboot requires the physical hold (Vol-Down + Power ~3–5 s);
-  `fastboot reboot` / ssh reboot work fine otherwise.
-- `busybox syslogd` is NOT started by default; daemon `syslog(3)` output is
-  lost unless you start it manually (`busybox syslogd` → `/var/log/messages`).
-  Consider making this permanent in the new rootfs (logger/syslog service).
-
-### Load-bearing fixes that MUST survive migration
-1. **conf.d sourcing**: init script does `set -a; . /etc/conf.d/<svc>; set +a`
-   (committed `1416d5b`). Any new service follows the same pattern.
-2. **EOD race fix**: stdin closed only after `in_ring` drains
-   (`input_close_pending`). Closing early truncates the source and wedges
-   ffmpeg finalize forever (`wchar=0`, `__futex_wait`).
-3. **ffs stall guards** (kernel 7.3.0-next pathology): epfile reads/writes can
-   park inside `ffs_epfile_io` despite `O_NONBLOCK`, and ops larger than the
-   UDC's posted requests (~4 KiB class) NEVER complete. Daemon uses 4 KiB
-   slices + one-shot SIGALRM park-breaker + rx cooldown + tx-before-rx poll
-   order + heartbeat/ring-trace telemetry. Do not delete during porting; they
-   also fixed the "service refuses to stop" pathology (`rc-service restart`
-   is clean now).
-4. `send_ok()` length fix (9→11 bytes) — trivial but was fatal.
-
-### Native build recipe (project policy tooling)
+```sh
+AVB_KEY=/path/to/avb.pem scripts/build-and-flash.sh
 ```
+
+- `AVB_KEY` (RSA-2048 PEM, never committed) is required; signing parameters
+  are baked into `scripts/avb-sign.sh`. This device trusts it because the
+  bootloader is unlocked.
+- Modes: default `clean` (GitHub tarball source, checksummed); `MODE=mirror`
+  (offline, uses `build/cache_git/redfin-linux.git`); `BUILD_ONLY=1` /
+  `IMAGES_ONLY=1` stop before flash/device stages; `FORCE=1` forces rebuild.
+  **Do NOT use `DEV=1`** — `--src` builds stamp date-versioned `_p*` apks that
+  destroy package-version reuse (see speed rules below).
+- Manual equivalent commands (all need the channels cfg):
+
+```sh
+export PMB_CHANNELS_CFG=configs/channels.cfg
+pmbootstrap -c configs/pmbootstrap.cfg init
+pmbootstrap -c configs/pmbootstrap.cfg build --lax \
+    linux-google-redfin device-google-redfin firmware-google-redfin
+pmbootstrap -c configs/pmbootstrap.cfg install --password flow-test-dummy
+scripts/avb-sign.sh   # then flash per below
+```
+
+### Toolchain discipline (why builds stay fast)
+
+- Frozen Alpine v3.25 feed (`configs/channels.cfg`), exact-version holds in
+  `build/chroot_native/etc/apk/world`, pins in `configs/toolchain.versions`.
+  Health gate: `scripts/kbuild doctor`; realign with `scripts/kbuild --fix`.
+- **NEVER run `pmbootstrap zap`** — it destroys the preserved chroot + holds.
+- Use `/usr/bin/pmbootstrap` (3.13.0). `~/.local/bin/pmbootstrap` is 3.10 and
+  refuses this work dir.
+- Speed lever: unchanged inputs → identical apk version → pmbootstrap skips
+  the package entirely (~4 min total installs). Keep `_commit`/pkgrel stable;
+  never randomize versions.
+- `PMB_CHANNELS_CFG=configs/channels.cfg` is required for every manual
+  pmbootstrap invocation (`apkbuilds/` has no git remote).
+
+### Triage-only — `scripts/native-cross-build.sh` (never a release path)
+
+Builds the kernel on the host (x86_64→aarch64 cross, ccache-incremental) from
+the local bare mirror, stages into the `../pixel5-kernel` `$WORK` contract,
+runs that project's unmodified `rootfs.sh`/`firmware.sh`/`images.sh`, signs,
+and with `--flash` writes `boot/vendor_boot/dtbo/vbmeta_b` + `set_active b`.
+Proven bootable 2026-12-29. Output lands in `build/native/p5work/images/`.
+
+Limits: it produces ONLY the signed boot set — it has no rootfs/userdata
+production and bypasses the pinned package pipeline. Use it solely to answer
+kernel/boot-set questions on a live device; every release artifact comes from
+the pmbootstrap pipeline.
+
+### Flashing (phone already in fastboot — user puts it there manually)
+
+Partitions touched, nothing else — **never bootloader, radio, super, metadata**:
+`boot_b`, `vendor_boot_b`, `dtbo_b`, `vbmeta_b`, `userdata`.
+
+```sh
+fastboot getvar product | grep redfin     # sanity
+fastboot flash boot_b         <boot>.img
+fastboot flash vendor_boot_b  <vendor_boot>.img
+fastboot flash dtbo_b         <dtbo>.img
+fastboot flash vbmeta_b       <vbmeta>.img
+fastboot flash userdata       <rootfs-gpt-image>.img   # or: pmbootstrap flasher flash_rootfs
+fastboot set_active b
+fastboot reboot                            # or let the user power-cycle
+```
+
+Image locations: standard path → pmbootstrap work dir
+(`$WORK/install/*.img`, signed boot set staged in the chroot `boot/`) — this
+is the only source of the userdata GPT image; kernel-only script →
+`build/native/p5work/images/` (boot set only, no userdata); legacy RAM-appliance
+(vendor_boot-only, being retired) → `build/native/console-images/` with
+`SHA256SUMS.txt` known-good checksums.
+
+### Our own binaries (native = triage recipe + apport parity; releases are aports)
+
+- **`nasjelly-tcd` daemon** (static musl C, apport at
+  `apkbuilds/device/testing/nasjelly-tcd/`; gadget scripts in
+  `apkbuilds/device/testing/device-google-redfin/`):
+
+```sh
 W=build/native/tmp/tcd-sendok-fix
 make -C apkbuilds/device/testing/nasjelly-tcd \
   CC="clang --target=aarch64-linux-musl --sysroot=$W/sysroot \
@@ -131,97 +164,149 @@ make -C apkbuilds/device/testing/nasjelly-tcd \
   CFLAGS="-O2 -std=c11 -Wall -Wextra" LDFLAGS="-static -fuse-ld=lld" all
 llvm-strip --strip-all apkbuilds/device/testing/nasjelly-tcd/nasjelly-tcd
 ```
-Sysroot comes from cached `musl-dev-aarch64.apk` + `compiler-rt-aarch64.apk`
-in `build/cache_distfiles/`. Rootfs staging overrides: `NASJELLY_TCD_BIN=` /
-`NASJELLY_TCD_INITD=` in `make-rootfs-extras.sh`.
 
-## Policies & constraints (user rules — binding)
+  Sysroot comes from cached `musl-dev-aarch64.apk` + `compiler-rt-aarch64.apk`
+  in `build/cache_distfiles/`. This recipe is the TRIAGE path (patch a running
+  phone in seconds); the same tree builds the release APK through pmbootstrap.
+- **Patched FFmpeg** (V4L2 M2M extradata fix): repo `/home/brj/source/FFmpeg`
+  (patch committed there), built binary
+  `build/native/src/ffmpeg-build/ffmpeg` → deployed as
+  `/usr/local/bin/ffmpeg-patched` (reports `N-131120-gec563a2e06`). Release
+  form: an APKBUILD wrapping the pinned binary (Phase 2).
+- Missing system tools: install ON the phone with `apk add`.
 
-- **Our own binaries**: build with native/host toolchain ONLY — no chroot, no
-  pmbootstrap builds. Deploy directly over SSH for iteration; bake into images
-  only when persistence demands it.
-- **System tools** missing on the phone: install on the phone with `apk add`.
-- Black panel accepted; screen/display work stays on `exp/console-screen`
-  (out of scope here).
-- Prefer remote-recoverable steps; flag anything needing physical interaction
-  BEFORE doing it (fastboot entry, cable games, userdata-affecting
-  repartition).
-- PMOS packaging machinery may be used for OS-level operations (flashing the
-  base install), distinct from the "our binaries" policy — get user approval
-  at the decision point anyway.
+## Phases (implementation happens next session)
 
-## Phases
+### Phase 0 — collapsed: layout is decided
 
-### Phase 0 — fact-finding (read-only; safe over existing SSH)
-1. Dissect the currently-installed `boot.img` vs `vendor_boot.img` ramdisks
-   (they're on the PC or dumpable via fastboot): which init actually runs as
-   PID 1 today? Does the installed boot.img still contain the original pmOS
-   initramfs? Is its rootfs-finding logic usable as-is?
-2. Map the GPT of `/dev/sda`: partitions, sizes, fs types, labels. Can the
-   sda19 ext4 mount **rw**? Free space? Where is userdata; what would a
-   clean pmbootstrap-style layout look like vs. reusing what's there?
-3. Inspect the sda19 rootfs contents (mount it somewhere temp): pmOS version
-   (`/etc/os-release`, apk db), existing packages, sshd config, network setup,
-   whether it already has openssh + a working init.
-4. Inventory everything the RAM appliance provides that the disk rootfs must
-   absorb: `/etc/init.d/*` + runlevel symlinks, modules-load confs, mdev hooks,
-   ssh key staging, resolv/hosts, busybox applets the scripts rely on.
-5. Write findings into this doc (append a "Phase 0 findings" section) before
-   touching anything.
+The final layout is known and every component is tested: clean standard GPT
+(`pmOS_boot` + `pmOS_root`) produced by `pmbootstrap install`, fresh userdata.
+The old sda19-offset rootfs, the RAM-appliance concept, and the sda19-reuse
+question are NOT carried forward. The one open item is owner sign-off on the
+userdata wipe (it happens as part of flashing userdata). Optional 5-minute
+record before wiping: `sgdisk -p /dev/sda > build/native/logs/pre-migration-gpt.txt`.
 
-**Exit criterion:** a written answer to "can we boot the EXISTING sda19
-rootfs with the EXISTING boot.img, yes/no, and what's missing."
+### Phase 1 — production base install
 
-### Phase 1 — make stock pmOS the real system
-Decision point (needs user approval + possibly hands-on window):
-- **Cheap path** (if Phase 0 says boot.img is intact/original pmOS): point the
-  existing chain at the disk rootfs, bring up sshd + network, done.
-- **Full path**: reflash base pmOS via standard pmOS flashing machinery
-  (repartition implications → userdata wipe → explicit user sign-off).
-Acceptance: SSH into the DISK rootfs; survives reboot; appliance services
-disabled for now is fine. Keep the rescue gadget path working.
+Run the standard pmbootstrap chain ("Standard path" above): signed boot set +
+userdata GPT image from ONE reproducible pipeline → user puts the phone in
+fastboot manually → flash slot b.
 
-### Phase 2 — move the appliance in as a tenant
-- Install onto the disk rootfs: `nasjelly-tcd` (APK preferred; scp interim
-  OK), `ffmpeg-patched` (become a proper APK: `packaging` policy allows
-  host-built artifacts in an APKBUILD), gadget composition package
-  (device-google-redfin r16), Venus firmware/modules package.
-- Wire Venus module loading via modules-load conf / tiny initd — retire
-  `nasjelly-engine.sh`'s mount+wrapper sections (its modprobe role moves).
-- `TCD_FFMPEG_BIN` → the installed patched path; keep the conf.d `set -a`
-  pattern; consider adding a startup log of resolved engine path + version
-  banner (would have made the original bug visible in line one).
-- Enable runlevels; ordering deps already encode gadget→tcd sequencing.
-Acceptance: host-side `usb-transcode-test` GREEN against the disk-based
-appliance, verified from a cold boot.
+Acceptance: SSH into the DISK rootfs (`mainline@172.16.42.1`), survives
+reboot, USB-network/rescue path comes up.
+
+### Phase 2 — bake the appliance in as packages (no runtime staging)
+
+- Every piece becomes a package built by the pmbootstrap chain:
+  `nasjelly-tcd` (aport exists), gadget composition (`device-google-redfin`
+  r16), Venus firmware/modules, patched FFmpeg as an APKBUILD wrapping the
+  pinned binary. Wire them into the device package / rootfs install so
+  `pmbootstrap install` bakes them in — no `make-rootfs-extras.sh` staging.
+- Set `TCD_FFMPEG_BIN=/usr/local/bin/ffmpeg-patched` in
+  `/etc/conf.d/nasjelly-tcd`; keep the conf.d `set -a; . conf.d; set +a`
+  pattern (see load-bearing fixes); log resolved engine path + version at
+  startup.
+- Enable runlevels (ordering deps already encode gadget→tcd).
+
+Acceptance: host-side `usb-transcode-test` GREEN from a cold boot (test
+section below).
 
 ### Phase 3 — retire the scaffolding
-- Remove from the daily workflow: vendor_boot appliance packing (scripts stay
-  in repo marked legacy), `/pmos` loop-mount concept, `/usr/bin/ffmpeg`
-  wrapper, `NASJELLY_TCD_*` staging overrides (superseded by real packages).
-- Update `HANDOFF-2026-12-30-nasjelly-transcode.md`: new dev loop, recovery
-  procedure (what to reflash when), artifact locations.
-- Decide (user): clean partition layout vs. living with the sda19 offset
-  quirk forever.
-- Optional hygiene: promote gitignored `build/native` recipes into tracked
-  `scripts/` so the old flow remains reproducible for reference.
 
-## Risks & trade-offs (accepted-by-design list)
+- The gitignored `build/native` staging world (`make-rootfs-extras.sh`,
+  `build-console-vendor-boot.sh`, console-images) leaves the loop entirely;
+  delete or mark clearly legacy after the first green production image.
+- Remove the `/pmos` loop-mount concept, `/usr/bin/ffmpeg` chroot wrapper,
+  `NASJELLY_TCD_*` staging overrides (all superseded by packages).
 
-- Recovery profile changes: storage corruption now means unbootable-until-
-  reflash (vs. today's touch-storage-can't-hurt-it). Mitigation: keep a
-  known-good rootfs/boot image set on the PC; document recovery in handoff.
-- Boot slightly slower (mount 2.6 GB ext4 + full openrc vs bare initramfs).
-- SSH-over-USB comes up a few seconds later after power-on. Same automation.
-- Anything that assumed RAM-rootfs immutability (nothing should) goes away.
+## Load-bearing fixes (live in source; MUST survive migration)
 
-## Verification checklist (run at end of Phase 2 and after any change)
+1. **conf.d sourcing**: every init script does `set -a; . /etc/conf.d/<svc>;
+   set +a` (this OpenRC build does not auto-export conf.d — commit `1416d5b`).
+   New services follow the same pattern.
+2. **EOD race**: stdin to ffmpeg closes only after `in_ring` drains
+   (`input_close_pending`); early close truncates the source and wedges
+   ffmpeg finalize forever.
+3. **ffs stall guards** (kernel 7.3.0-next pathology): endpoint ops larger
+   than ~4 KiB never complete and epfile I/O can park despite `O_NONBLOCK`.
+   Daemon uses 4 KiB slices + one-shot SIGALRM park-breaker + rx cooldown +
+   tx-before-rx poll order + heartbeat telemetry. Do not delete during porting.
+4. `send_ok()` ack length (9→11 bytes) — trivial but was fatal.
+
+## How we test the bins once migrated
+
+Run after Phase 2 acceptance and after ANY change. Host repo:
+`/home/brj/source/nasjelly` (branch `feat/usb-transcode`, `cargo build --release`).
+
+### On-device checks (over SSH)
 
 1. `ping 172.16.42.1` after cold boot; ssh in.
-2. `rc-service nasjelly-gadget status` / `nasjelly-tcd status` → started.
-3. `sha256sum /proc/$(pidof nasjelly-tcd)/exe` matches expected build.
+2. `rc-service nasjelly-gadget status` and `rc-service nasjelly-tcd status`
+   → started.
+3. `sha256sum /proc/$(pidof nasjelly-tcd)/exe` matches the expected build.
 4. `tr '\0' '\n' < /proc/$(pidof nasjelly-tcd)/environ | grep TCD_` shows the
-   intended tunables (conf.d actually exported!).
-5. Host: `nasjelly usb-transcode-test` → received > 0 KiB, exit 0.
-6. Device log shows `transcode session finished` + `teardown: natural finish`
-   (not watchdog).
+   intended tunables (proves conf.d was exported).
+
+### Host-side end-to-end transcode test
+
+Fixtures live in PC `/tmp/opencode/` (recreate if wiped):
+
+- `nasjelly-test.toml`:
+
+```toml
+server_name = "NasJelly-Test"
+port = 8096
+username = "user"
+password = "test"
+ffmpeg = "ffmpeg"
+ffprobe = "ffprobe"
+
+[usb_device]
+enable = true
+vid = 0x1d6b
+pid = 0x0104
+require_vendor_class = true
+max_sessions = 1
+fallback_local = true
+
+[[folders]]
+name = "Test"
+path = "/tmp/opencode"
+```
+
+- `nasjelly-test.ts` (2 s H.264/AAC mpegts):
+
+```sh
+ffmpeg -f lavfi -i testsrc=duration=2:size=640x480:rate=30 \
+       -f lavfi -i sine=frequency=440:duration=2 \
+       -c:v libx264 -c:a aac -f mpegts /tmp/opencode/nasjelly-test.ts
+```
+
+Run:
+
+```sh
+cd /home/brj/source/nasjelly && cargo build --release
+sudo target/release/nasjelly usb-transcode-test \
+    --config /tmp/opencode/nasjelly-test.toml /tmp/opencode/nasjelly-test.ts
+```
+
+GREEN = `received > 0 KiB of transcoded output — OK`, exit 0, from a COLD
+boot with no live patches. Last known-good result: 94 KiB in / 397 KiB out in
+~0.8 s. Device log must show `transcode session finished` +
+`teardown: natural finish` (not watchdog).
+
+## Policies & constraints (binding)
+
+- **Two-track bug policy** (see Strategy): native rebuild + scp for triage on
+  a running phone; permanent fixes land in aports and ship through the
+  production pmbootstrap pipeline. Never ship an scp'd binary.
+- **System tools**: `apk add` on the phone.
+- Black panel accepted; screen/display work is out of scope.
+- Flag anything needing physical interaction (fastboot entry, cable games,
+  userdata-affecting repartition) BEFORE doing it.
+- Partitions: `boot_b`, `vendor_boot_b`, `dtbo_b`, `vbmeta_b`, `userdata`
+  only. Never relock the bootloader. Never `pmbootstrap zap`.
+- **pmbootstrap + chroot is mandatory** for anything that produces the OS:
+  base install, packages, userdata image. Host-native toolchains are only for
+  our own binaries (recipes above) and optional kernel boot-set iteration.
+- No pushes/tags from automation — the owner controls remotes.

@@ -3,7 +3,7 @@
 # using the normal pmbootstrap flow plus the one documented non-standard step
 # (AVB signing with the owner's key, which this device's ABL requires).
 #
-# Build modes (kernel source for linux-google-redfin; see README.md):
+# Build modes (kernel source for linux-google-redfin; see docs/PLAN-2026-12-31-normal-os.md):
 #   clean (default): the APKBUILD's standard pmaports source — the GitHub
 #       tarball pinned to _commit (source= + sha512sums). Needs no local
 #       kernel checkout/submodule; only the pinned tarball checksum.
@@ -18,11 +18,11 @@
 #       objects persist between runs -> incremental rebuilds). The host
 #       checkout is only READ by this mode. Takes precedence over MODE for the
 #       kernel package. NOTE: the rsync excludes .git, so DEV builds' kernel
-#       release string has no git-describe suffix (see README "Build modes").
+#       release string has no git-describe suffix (see docs/PLAN-2026-12-31-normal-os.md).
 #
 # Stages:
 #   1. stale-state cleanup (dangling loops, stale chroot_native/dev bind
-#      mounts - see docs/evidence/H5/boot-failure-rootcause.md - the old
+#      mounts the old
 #      envkernel-era kernel packages, and the old rootfs chroot, so the
 #      reproduction cannot silently reuse them)
 #   2. kernel source setup (per mode: clean = verify the APKBUILD checksum is
@@ -48,7 +48,7 @@
 #      vbmeta_b, userdata ONLY. Never: bootloader, radio, super, metadata.
 #   9. wait for the USB network (172.16.42.1) + SSH, print kernel/slot/id
 #
-# Prerequisites (README.md "Clean-clone reproduction"):
+# Prerequisites:
 #   - run from the root of a checkout of this repo (mirror/DEV modes need the
 #     kernel submodule initialized: git submodule update --init fetches it from
 #     https://github.com/b-runz/mainline-redfin-kernel.git; clean mode does not)
@@ -562,7 +562,7 @@ log "build-and-flash start (repo: $REPO, work: $WORK, MODE=$MODE DEV=$DEV BUILD_
 # --- stage 0: toolchain pin gate ---------------------------------------------
 # Refuse to build against a chroot whose toolchain drifted from
 # configs/toolchain.versions (drift silently invalidates ccache = the ~2h
-# full-rebuild ambush; see docs/fast-pickup.md). Fresh clones skip the gate
+# full-rebuild ambush). Fresh clones skip the gate
 # (no native chroot yet - nothing to drift from; after the first build the
 # gate protects it like scripts/kbuild does).
 if [ "${SKIP_PIN_GATE:-0}" != 1 ] \

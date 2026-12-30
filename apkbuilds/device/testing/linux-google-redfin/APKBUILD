@@ -9,7 +9,7 @@
 #     PMB_CHANNELS_CFG=configs/channels.cfg \
 #         pmbootstrap -c configs/pmbootstrap.cfg checksum linux-google-redfin
 #
-# Build modes (scripts/build-and-flash.sh; see README.md "Build modes"):
+# Build modes (scripts/build-and-flash.sh; see docs/PLAN-2026-12-31-normal-os.md):
 #  - clean (default): this tarball path (plain pmbootstrap build). Needs
 #    network + the pushed commit + the checksum step above.
 #  - MODE=mirror: offline fallback. The script builds with pmbootstrap's
@@ -153,8 +153,7 @@ package() {
 	install -Dm644 "$builddir"/include/config/kernel.release \
 		"$pkgdir"/usr/share/kernel/"$_flavor"/kernel.release
 
-	# Only the redfin DTB is needed (single-dtb target; the sha256 of the
-	# result matches the H5 reference - see docs/evidence/H6/).
+	# Only the redfin DTB is needed (single-dtb target).
 	make ARCH="$_carch" LLVM=1 qcom/sm7250-google-redfin.dtb
 	install -Dm644 "$builddir"/arch/arm64/boot/dts/qcom/sm7250-google-redfin.dtb \
 		"$pkgdir"/boot/dtbs/qcom/sm7250-google-redfin.dtb
