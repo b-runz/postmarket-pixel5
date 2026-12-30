@@ -17,6 +17,16 @@
 # Tunables: /etc/conf.d/nasjelly-tcd (TCD_* env vars). TCD_OPTS is passed
 # through verbatim as extra CLI arguments (CLI wins over env). command_background
 # supplies the pidfile below (foreground daemon process by design).
+# NB: this OpenRC build does NOT auto-export /etc/conf.d/<svc> into the
+# command environment (observed: TCD_FFMPEG_BIN etc. silently stuck at daemon
+# defaults -> distro ffmpeg via the /usr/bin/ffmpeg chroot wrapper!). Source
+# with set -a so every tunable actually reaches the daemon.
+if [ -r "/etc/conf.d/${SVCNAME}" ]; then
+	set -a
+	. "/etc/conf.d/${SVCNAME}"
+	set +a
+fi
+
 description="nasjelly USB hardware transcode daemon (ffs.tc appliance)"
 command="/usr/bin/nasjelly-tcd"
 command_args="${TCD_OPTS:-}"

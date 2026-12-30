@@ -5,7 +5,7 @@
 # (interop-verified; see README.md "Language decision" + "Build notes").
 pkgname=nasjelly-tcd
 pkgver=0.1.0
-pkgrel=2
+pkgrel=4
 pkgdesc="USB hardware-transcode daemon for the nasjelly appliance (Pixel 5 / redfin, f_fs gadget)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -15,11 +15,11 @@ license="MIT"
 depends="ffmpeg"
 # clang/lld are pinned core toolchain in chroot_native (configs/toolchain.versions):
 # declaring them documents intent and is a satisfied no-op (no new installs, no drift).
-makedepends="clang lld"
+makedepends="clang lld llvm23"
 # !strip: abuild's default stripper is the HOST binutils `strip`, which cannot
 # read foreign-format ELFs ("Unable to recognise the format"). We strip the
-# aarch64 binary ourselves in package() with llvm-strip (pinned
-# llvm23-linker-tools core toolchain).
+# aarch64 binary ourselves in package() with llvm-strip from the pinned
+# llvm23 toolchain (llvm23-linker-tools does not ship llvm-strip).
 options="!check !archcheck !tracedeps !strip pmb:cross-native"
 
 # Payload files live flat next to this APKBUILD (repo convention: pmbootstrap
@@ -98,8 +98,9 @@ package() {
 	install -Dm755 "$srcdir/nasjelly-tcd" "$pkgdir/usr/bin/nasjelly-tcd"
 	# Foreign-architecture strip: host binutils strip can't parse aarch64 ELFs
 	# (see options=!strip above); llvm-strip is part of the pinned core
-	# toolchain (llvm23-linker-tools) present in every build chroot.
-	llvm-strip --strip-all "$pkgdir/usr/bin/nasjelly-tcd"
+	# toolchain (llvm23). Use the versioned path: the llvm23 package does not
+	# install an unversioned /usr/bin/llvm-strip symlink.
+	/usr/lib/llvm23/bin/llvm-strip --strip-all "$pkgdir/usr/bin/nasjelly-tcd"
 
 	# --- etc/init.d/nasjelly-tcd (installed, NOT auto-enabled yet) ----------
 	install -Dm755 "$srcdir/nasjelly-tcd.initd" "$pkgdir/etc/init.d/nasjelly-tcd"
@@ -121,8 +122,8 @@ fc65734041b3917b6b358cca091af940809379fc07cc58788a945a92aef41c3ce65eac00bcaca452
 a249711789bbd92061b46c94e72a3056af816d5a2aab93a5e5bc31309d54c9cae92bcdc33abb5df969327302e927dc51ec0b36b6c871b95d3755e0f12218a238  README.md
 3b4e48de77cf9685b3cd3d0f9030d8e21551ab4c2f1bd3f528ad6df843c970d14950d79b1c626e9a4ceb5dd9840e51ac8722541173b3e5c652ca76fa6d98cf1b  nj_wire.h
 9f014feeb3b0c492a709a9563f1c9ee105aa9dfcf19316d0c0ca06198030c2f629e31ae734a6428a130b7919276769d58d694d0412dbffdc5dec0930ce8ca9ab  nj_wire.c
-0278e809d1a1576ab5977d80f835afeb1a4d6c5f415033f6d964196e37dd3966405cc922808d4450824eb242a315a921fd96b23076df21929951ba1dc292a9c3  nasjelly-tcd.c
-3e4091a89ab33f0003dbe1ff8770e35ae54a9079aaa73165446de60e3755842f13d067d73958c66107550ec939e54f7b5fabad14183aa5001d837c758c03b87d  nasjelly-tcd.initd
+5d0e3985c875110a7c5c48acdaaf8f2d8f6de01a09c0d2885334c7e85ff3b430a2a5a463666127122f394c861bb83f5a6282f91353e2fd53321b39f5e314af99  nasjelly-tcd.c
+87382f7e1324fd77f72812620862ea0adeecc18051f0052e26480f70524daca0589e5a39c77f36d1f55b35a4abac54c178bdaf9db58e9ab26e08adddf47e0c06  nasjelly-tcd.initd
 b9ea85e70d1022831989498d096888ec7057061cb0f5ad244564367aa80a254c1b34554e702795d7ec6a5170f9371fee7c7e71ee8b4ca415d6411dfab3ade41a  nasjelly-tcd.confd
 ac835defb732d6ce7117a64e54ce2d79529db61f72f0c24610d9444f9ae277cb941f887fe4a12d9d8d6c4c8d3a186db8f4f4627ab47421353c633bb9bd75ae40  musl-dev-aarch64.apk
 d58e7e9c8ad8df7741ccecf6fa13dd6047a9d6f482f91d236b38daf4e91ec3dcf458937bc944b359bb078aa922d26b6e14e7d961715084c2c3c5f719216ff64b  compiler-rt-aarch64.apk

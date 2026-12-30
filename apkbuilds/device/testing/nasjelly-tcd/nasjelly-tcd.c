@@ -69,6 +69,7 @@
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -742,12 +743,15 @@ static size_t ffs_section(uint8_t *dst, uint16_t maxps)
 	s[6] = 0x00;                    /* bInterfaceSubClass */
 	s[7] = 0x00;                    /* bInterfaceProtocol */
 	s[8] = 0x00;                    /* iInterface = 0 => no strings required */
-	s[9] = 0x07; s[10] = 0x07;      /* endpoint descriptor: len/type */
+	/* pkgrel-3: bDescriptorType MUST be USB_DT_ENDPOINT (0x05); r2 wrote
+	 * 0x07 (copy of bLength) -> kernel ffs_do_single_desc hit
+	 * "default: unknown descriptor: 7" -> -EINVAL on the ep0 desc write. */
+	s[9] = 0x07; s[10] = 0x05;      /* endpoint descriptor: len=7/type=0x05 */
 	s[11] = TCD_EP_OUT_ADDR;        /* bEndpointAddress: OUT ep1 */
 	s[12] = TCD_BULK_ATTR;          /* bmAttributes: bulk */
 	put_le16(s + 13, maxps);
 	s[15] = 0x00;                   /* bInterval (ignored for bulk) */
-	s[16] = 0x07; s[17] = 0x07;
+	s[16] = 0x07; s[17] = 0x05;     /* len=7/type=0x05 */
 	s[18] = TCD_EP_IN_ADDR;         /* bEndpointAddress: IN ep2 */
 	s[19] = TCD_BULK_ATTR;
 	put_le16(s + 20, maxps);
@@ -862,15 +866,21 @@ static int discover_gadget(char *out, size_t outsz)
 	while ((de = readdir(d))) {
 		if (de->d_name[0] == '.')
 			continue;
-		snprintf(cand, sizeof(cand), "%s/%s/functions/%s", base, de->d_name, cfg.func_name);
+		/* pkgrel-3: the configfs instance dir is "ffs.<suffix>" (mkdir
+		 * functions/ffs.tc registers ffs_dev "tc"); pkgrel-2 fixed the
+		 * funcpath/ready/self-disable checks but MISSED this discovery
+		 * probe, which therefore looked for functions/<suffix> and could
+		 * never see the function nasjelly-gadget.sh created -> the daemon
+		 * waited forever in wait_for_function() and never bound. */
+		snprintf(cand, sizeof(cand), "%s/%s/functions/ffs.%s", base, de->d_name, cfg.func_name);
 		if (path_exists(cand)) {
 			snprintf(out, outsz, "%s/%s", base, de->d_name);
-			LOGI("gadget candidate HIT: %s (owns functions/%s)", out, cfg.func_name);
+			LOGI("gadget candidate HIT: %s (owns functions/ffs.%s)", out, cfg.func_name);
 			found = 1;
 			break;
 		}
 		if (verbose)
-			LOGI("gadget candidate miss: %s (no functions/%s)", de->d_name, cfg.func_name);
+			LOGI("gadget candidate miss: %s (no functions/ffs.%s)", de->d_name, cfg.func_name);
 	}
 	closedir(d);
 	return found ? 0 : -1;
@@ -927,16 +937,22 @@ static int ffs_mount(void)
 			msleep(200);
 		}
 	}
-	if (mount("functionfs", cfg.mount_point, "functionfs", 0, cfg.func_name) == 0)
+	/* pkgrel-3: mount(2) argument order — the function name is the SOURCE
+	 * (kernel ffs_fs_get_tree: ffs_acquire_dev(fc->source)); the DATA string
+	 * is parsed as fs parameters (no_disconnect/rmode/fmode/mode/uid/gid per
+	 * ffs_fs_fs_parameters[] in 7.3-next f_fs.c). Passing the name as data
+	 * yielded "functionfs: Unknown parameter 'tc'" -> EINVAL on every mount.
+	 * Correct form: mount(<name>, <mnt>, "functionfs", 0, NULL). */
+	if (mount(cfg.func_name, cfg.mount_point, "functionfs", 0, NULL) == 0)
 		return 0;
 	if (errno == EBUSY) {
 		LOGW("mount EBUSY — lazy-detach + retry");
 		umount2(cfg.mount_point, MNT_DETACH);
 		msleep(200);
-		if (mount("functionfs", cfg.mount_point, "functionfs", 0, cfg.func_name) == 0)
+		if (mount(cfg.func_name, cfg.mount_point, "functionfs", 0, NULL) == 0)
 			return 0;
 	}
-	LOGE("mount functionfs '%s' at %s failed: %s (does functions/%s exist?)",
+	LOGE("mount functionfs '%s' at %s failed: %s (does functions/ffs.%s exist?)",
 	     cfg.func_name, cfg.mount_point, strerror(errno), cfg.func_name);
 	return -1;
 }
@@ -1154,9 +1170,13 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 		argv[na++] = (char *)cfg.input_fmt;
 		argv[na++] = (char *)"-i";
 		argv[na++] = (char *)"pipe:0";
+		argv[na++] = (char *)"-pix_fmt";
+		argv[na++] = (char *)"nv12";
 		argv[na++] = (char *)"-c:v";
 		argv[na++] = (char *)"h264_v4l2m2m";
-		snprintf(brbuf, sizeof(brbuf), "%llum", (unsigned long long)prof->bitrate_kbps);
+		/* NB: suffix MUST be 'k' — "%llum" shipped 4000 MEVAGABIT/s to ffmpeg
+			 * (parsed as ~4 bit/s, "extremely low" warning). Unit is kbps. */
+		snprintf(brbuf, sizeof(brbuf), "%lluk", (unsigned long long)prof->bitrate_kbps);
 		argv[na++] = (char *)"-b:v";
 		argv[na++] = brbuf;
 		if (prof->width && prof->height) {
@@ -1243,6 +1263,7 @@ static nj_engine_t engine = { .ops = &ffmpeg_ops };
 enum sess_state_e { SESS_IDLE, SESS_ACTIVE, SESS_DRAINING };
 static enum sess_state_e sess_state = SESS_IDLE;
 static int host_eod;            /* host finished sending the source */
+static int input_close_pending; /* close ffmpeg stdin once in_ring is drained */
 static uint64_t last_activity_ms, stall_reported_ms;
 
 /* observability counters (periodically journaled) */
@@ -1259,6 +1280,46 @@ static void sig_handler(int sig)
 		ssize_t rc = write(selfpipe[1], &b, 1);
 		(void)rc;
 	}
+}
+
+/* --- ep_out read stall guard ----------------------------------------------
+ * On-device observation (2026-12-30/31, pmOS redfin): read() on the bulk-OUT
+ * epfile can park inside ffs_epfile_io DESPITE O_NONBLOCK (/proc/<pid>/syscall
+ * shows the parked read; State S; stack ffs_epfile_io). The park happens mid
+ * poll-pass, so nothing behind it runs: no engine pump, no tx pump, no CTRL
+ * responses — the host sees silence and tears the session down. SIGTERM also
+ * "refuses to stop" because the signal merely EINTRs the parked read and the
+ * loop re-enters it.
+ *
+ * Guard: arm a one-shot SIGALRM (no-op handler, no SA_RESTART) around every
+ * ep_out read. A park is broken with EINTR after RX_ALARM_MS; ep_out reads
+ * then skip for RX_COOLDOWN_MS so pumps/STATs keep running meanwhile. A ring
+ * trace plus the main-loop heartbeat let stat_thread dump what happened if a
+ * pass ever exceeds 3 s.
+ * Trace codes: 1=read ok (val=bytes) | 2=read error (val=errno) |
+ *              3=alarm broke a park (val=episode #) | 4=setitimer arm failed |
+ *              5=ep_in write ok (val=bytes) | 6=ep_in write error (val=errno). */
+#define RX_ALARM_MS    50
+#define RX_COOLDOWN_MS 200
+static uint64_t rx_skip_until_ms;  /* cooldown deadline (mono ms) */
+static uint64_t rx_park_episodes;  /* parks broken by the alarm */
+static uint64_t main_heartbeat_ms; /* updated once per poll pass */
+#define RXTRACE_N 32
+struct rxtrace_ent { uint64_t ms; int code; long val; };
+static struct rxtrace_ent rxtrace[RXTRACE_N];
+static int rxtrace_idx;
+
+static void rxtrace_push(int code, long val)
+{
+	rxtrace[rxtrace_idx].ms   = mono_ms();
+	rxtrace[rxtrace_idx].code = code;
+	rxtrace[rxtrace_idx].val  = val;
+	rxtrace_idx = (rxtrace_idx + 1) % RXTRACE_N;
+}
+
+static void sig_alarm_handler(int sig)
+{
+	(void)sig; /* deliberately empty: the interruption IS the payload */
 }
 
 /* Encode + enqueue one device->host frame. The encoder advances ONLY when the
@@ -1315,11 +1376,25 @@ static void tx_send_stat(void)
 static void *stat_thread(void *arg)
 {
 	(void)arg;
+	uint64_t last_dump_ms = 0;
 	while (!g_stop) {
 		msleep(cfg.tick_ms);
 		if (g_stop)
 			break;
 		tx_send_stat();
+		/* Main-loop liveness watchdog: a pass stuck >3 s means an epfile op
+		 * parked; dump the read trace so the cause lands on record. */
+		uint64_t now = mono_ms();
+		if (main_heartbeat_ms && now - main_heartbeat_ms > 3000 &&
+		    now - last_dump_ms > 10000) {
+			last_dump_ms = now;
+			LOGW("MAIN LOOP STALLED (>3 s in one pass) — rx trace (oldest first):");
+			for (int k = 0; k < RXTRACE_N; k++) {
+				const struct rxtrace_ent *e = &rxtrace[(rxtrace_idx + k) % RXTRACE_N];
+				LOGW("  +%7llu ms code=%d val=%ld",
+				     (unsigned long long)e->ms, e->code, e->val);
+			}
+		}
 	}
 	return NULL;
 }
@@ -1328,7 +1403,10 @@ static void *stat_thread(void *arg)
 
 static void send_ok(void)
 {
-	tx_send(NJ_TCTRLRESP, (const uint8_t *)"{\"ok\":true}", 9);
+	/* NB: the literal is 11 bytes incl. braces — a hardcoded short length here
+	 * truncates the JSON and the host fails the parse (malformed CTRL_RESP). */
+	static const char ok_json[] = "{\"ok\":true}";
+	tx_send(NJ_TCTRLRESP, (const uint8_t *)ok_json, sizeof(ok_json) - 1);
 }
 
 static void send_err(const char *why)
@@ -1361,6 +1439,7 @@ static void session_teardown(const char *reason)
 	ring_reset(&out_ring);
 	sess_state = SESS_IDLE;
 	host_eod = 0;
+	input_close_pending = 0;
 	stall_reported_ms = 0;
 }
 
@@ -1504,8 +1583,13 @@ static void dispatch_frame(nj_frame_t *f)
 	case NJ_TEOD:
 		host_eod = 1;
 		LOGI("EOD from host: finishing the input side");
+		/* NB: do NOT close stdin here — in_ring may still hold unfed bytes
+		 * (DATA_IN dispatch only buffers; engine_pump feeds later). Closing now
+		 * truncates the source and wedges ffmpeg's finalize (observed: rchar
+		 * complete, wchar=0, __futex_wait forever). engine_pump closes the
+		 * moment the ring drains. */
 		if (!cfg.mode_echo && sess_state != SESS_IDLE)
-			engine.ops->finish_input(&engine); /* close stdin -> ffmpeg finalizes */
+			input_close_pending = 1;
 		/* echo mode answers with our EOD once the ring drains (main loop) */
 		break;
 	default:
@@ -1518,20 +1602,32 @@ static void dispatch_frame(nj_frame_t *f)
 
 /* ---------------------------------------------------------------- loops */
 
-/* Drain the tx queue into the bulk IN endpoint while it is writable. */
+/* Drain the tx queue into the bulk IN endpoint while it is writable.
+ * Writes are capped at TX_WRITE_CHUNK and alarm-guarded exactly like the rx
+ * side: on this kernel an epfile op sized beyond the UDC's posted requests
+ * never completes (see RXBUF_SZ note), and idle ops park despite O_NONBLOCK
+ * until the one-shot SIGALRM breaks them. EINTR here means "park broken":
+ * leave the queue intact and retry on a later poll pass. */
+#define TX_WRITE_CHUNK 4096
 static void pump_tx(void)
 {
 	static uint8_t buf[128 * 1024];
 	size_t n;
 
-	while ((n = txq_peek(&txq, buf, sizeof(buf))) > 0) {
-		ssize_t w = write(fd_ep_in, buf, n);
+	while ((n = txq_peek(&txq, buf, TX_WRITE_CHUNK)) > 0) {
+		struct itimerval itv_on  = { { 0, 0 }, { 0, RX_ALARM_MS * 1000 } };
+		struct itimerval itv_off = { { 0, 0 }, { 0, 0 } };
+		ssize_t w;
+		setitimer(ITIMER_REAL, &itv_on, NULL);
+		w = write(fd_ep_in, buf, n);
+		setitimer(ITIMER_REAL, &itv_off, NULL);
+		rxtrace_push(w >= 0 ? 5 : 6, w >= 0 ? (long)w : (long)errno);
 		if (w > 0) {
 			txq_consume(&txq, (size_t)w);
 			continue;
 		}
 		if (w < 0 && errno == EINTR)
-			continue;
+			break;
 		if (w < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
 			break; /* host not reading right now; retry on POLLOUT */
 		if (w < 0 && (errno == EPIPE || errno == ENODEV || errno == ESHUTDOWN)) {
@@ -1608,6 +1704,13 @@ static int engine_pump(void)
 				break; /* pipe full: wait for writability */
 			ring_consume(&in_ring, (size_t)w);
 		}
+		/* Host said EOD and every buffered byte reached the pipe: NOW closing
+		 * stdin gives ffmpeg complete input + clean EOF (see NJ_TEOD note). */
+		if (input_close_pending && ring_used(&in_ring) == 0) {
+			engine.ops->finish_input(&engine);
+			input_close_pending = 0;
+			LOGI("input ring drained — stdin closed (ffmpeg finalizing)");
+		}
 	}
 	return 0;
 }
@@ -1637,6 +1740,7 @@ static void echo_maybe_finish(void)
 	LOGI("echo: EOD sent to host (rx=%" PRIu64 " tx=%" PRIu64 ")", ctr_frames_in, ctr_frames_out);
 	sess_state = SESS_IDLE;
 	host_eod = 0;
+	input_close_pending = 0;
 }
 
 /* Pump ffmpeg's stderr lines into the journal (encoder debugging for D2/G2). */
@@ -1981,6 +2085,13 @@ static void ffs_teardown(void)
 
 /* ----------------------------------------------------------------- main */
 
+/* Per-read slice for the bulk-OUT endpoint. MUST stay small: the UDC posts
+ * endpoint requests in fixed (~4 KiB-class) chunks, and a read larger than a
+ * posted request NEVER completes on this kernel (observed: 64 KiB reads park
+ * forever with rx_frames=2 while 4 KiB reads drain the whole source). The
+ * alarm guard below covers idle parks; do not raise this without re-testing. */
+#define RXBUF_SZ 4096
+
 int main(int argc, char **argv)
 {
 	pthread_t stat_tid;
@@ -2010,6 +2121,9 @@ int main(int argc, char **argv)
 		sigaction(SIGTERM, &sa, NULL);
 		sigaction(SIGINT, &sa, NULL);
 		sigaction(SIGHUP, &sa, NULL);
+		/* NB: separate handler — sig_handler would set g_stop (shutdown)! */
+		sa.sa_handler = sig_alarm_handler;
+		sigaction(SIGALRM, &sa, NULL);
 	}
 
 	caps_build();
@@ -2026,7 +2140,7 @@ int main(int argc, char **argv)
 	}
 	nj_encoder_init(&tx_enc);
 	nj_decoder_init(&dec);
-	rxbuf = malloc(128 * 1024);
+	rxbuf = malloc(RXBUF_SZ);
 	if (!rxbuf) {
 		LOGE("rx buffer alloc failed");
 		return 1;
@@ -2070,7 +2184,7 @@ int main(int argc, char **argv)
 	pthread_setname_np(stat_tid, "tcd-stat");
 	LOGI("ready: STAT ticker every %u ms; waiting for host CTRL/frames", cfg.tick_ms);
 
-	last_summary_ms = mono_ms();
+	main_heartbeat_ms = last_summary_ms = mono_ms();
 	while (!g_stop) {
 		nfds = 0;
 		/* shutdown wake-up */
@@ -2085,17 +2199,19 @@ int main(int argc, char **argv)
 			pfds[nfds].revents = 0;
 			nfds++;
 		}
+		/* tx: bulk IN writability — registered BEFORE rx on purpose: the revents
+		 * scan is linear, so an rx-side stall can never starve device->host
+		 * output within a pass. */
+		if (fd_ep_in >= 0) {
+			pfds[nfds].fd = fd_ep_in;
+			pfds[nfds].events = POLLOUT;
+			pfds[nfds].revents = 0;
+			nfds++;
+		}
 		/* rx: bulk OUT (host -> device) */
 		if (fd_ep_out >= 0) {
 			pfds[nfds].fd = fd_ep_out;
 			pfds[nfds].events = POLLIN;
-			pfds[nfds].revents = 0;
-			nfds++;
-		}
-		/* tx: bulk IN writability */
-		if (fd_ep_in >= 0) {
-			pfds[nfds].fd = fd_ep_in;
-			pfds[nfds].events = POLLOUT;
 			pfds[nfds].revents = 0;
 			nfds++;
 		}
@@ -2128,6 +2244,7 @@ int main(int argc, char **argv)
 			LOGE("poll(): %s", strerror(errno));
 			break;
 		}
+		main_heartbeat_ms = mono_ms(); /* liveness beat for the stat watchdog */
 
 		for (i = 0; i < nfds; i++) {
 			int fd = pfds[i].fd, rv = pfds[i].revents;
@@ -2145,16 +2262,29 @@ int main(int argc, char **argv)
 				continue;
 			}
 			if (fd == fd_ep_out) {
-				ssize_t n;
 				if (!(rv & POLLIN)) {
 					if (rv & (POLLERR | POLLHUP)) {
-						LOGW("ep_out error/halt — clear_halt + decoder resync");
+						LOGW("ep_out error/halt \u2014 clear_halt + decoder resync");
 						ioctl(fd_ep_out, FUNCTIONFS_CLEAR_HALT, 0);
 						nj_decoder_init(&dec); /* fresh buffer; resync happens naturally */
 					}
 					continue;
 				}
-				n = read(fd_ep_out, rxbuf, 128 * 1024);
+				if (mono_ms() < rx_skip_until_ms)
+					continue; /* park cooldown: keep the other fds flowing */
+				/* Alarm-guarded read: a park inside ffs_epfile_io (observed on
+				 * this kernel despite O_NONBLOCK) is broken by the one-shot
+				 * SIGALRM; see sig_alarm_handler. */
+				/* NB field order: itimerval = { it_interval, it_value } — a
+			 * one-shot needs value set and interval ZERO (first cut had these
+			 * swapped and the alarm never fired). */
+				struct itimerval itv_on  = { { 0, 0 }, { 0, RX_ALARM_MS * 1000 } };
+				struct itimerval itv_off = { { 0, 0 }, { 0, 0 } };
+				if (setitimer(ITIMER_REAL, &itv_on, NULL) < 0)
+					rxtrace_push(4, (long)errno); /* arm failed — parks won't break */
+				ssize_t n = read(fd_ep_out, rxbuf, RXBUF_SZ);
+				setitimer(ITIMER_REAL, &itv_off, NULL);
+				rxtrace_push(n >= 0 ? 1 : 2, n >= 0 ? (long)n : (long)errno);
 				if (n > 0) {
 					nj_decoder_feed(&dec, rxbuf, (size_t)n);
 					for (;;) {
@@ -2167,7 +2297,7 @@ int main(int argc, char **argv)
 							break;
 						} else if (rc == NJ_ERR_OVERFLOW) {
 							ctr_overflow_events++;
-							LOGW("decoder flood guard tripped (> %d KiB buffered) — buffer discarded",
+							LOGW("decoder flood guard tripped (> %d KiB buffered) \u2014 buffer discarded",
 							     NJ_MAX_BUFFERED >> 10);
 							break;
 						} else {
@@ -2177,7 +2307,19 @@ int main(int argc, char **argv)
 					}
 				} else if (n == 0) {
 					/* spurious zero read; ignore */
-				} else if (errno != EAGAIN && errno != EINTR) {
+				} else if (errno == EINTR) {
+					/* Either the alarm broke a park or a benign signal hit a
+					 * pending read \u2014 indistinguishable, both harmless. Cool
+					 * down ep_out briefly so pumps/STATs keep running. */
+					rx_park_episodes++;
+					rx_skip_until_ms = mono_ms() + RX_COOLDOWN_MS;
+					rxtrace_push(3, (long)rx_park_episodes);
+					if ((rx_park_episodes % 25) == 1)
+						LOGW("ep_out read parked \u2014 SIGALRM broke it after %d ms (episode #%llu)",
+						     RX_ALARM_MS, (unsigned long long)rx_park_episodes);
+				} else if (errno == EAGAIN || errno == EWOULDBLOCK) {
+					/* latched POLLIN with nothing buffered: harmless here */
+				} else {
 					LOGW("ep_out read error: %s", strerror(errno));
 					ioctl(fd_ep_out, FUNCTIONFS_CLEAR_HALT, 0);
 				}
