@@ -61,6 +61,31 @@ repack-vendor_boot → button-hold cycle for daemon/engine tweaks.
   after a reboot (unconfirmed-slot behavior), recovery = reflash the last
   signed boot set, `fastboot set_active b`, reboot.
 
+## Source of truth & custody (established 2026-12-30)
+
+- **Kernel**: `kernel/linux` (this repo's submodule) is THE ONE kernel
+  checkout — remote `git@github.com:b-runz/mainline-redfin-kernel.git`,
+  branch `redfin` at the APKBUILD `_commit` pin, tree clean. Every kernel
+  change is committed and pushed there (owner pushes manually).
+  `~/source/pixel5-kernel/linux/` is dead metadata (empty dir, submodule
+  target path gone) — ignore it; pixel5-kernel stays as the private
+  keys/firmware/archive repo only.
+- **Scripts / packages / configs**: this repo —
+  `git@github.com:b-runz/postmarket-pixel5.git`.
+- **Private material lives OUTSIDE public git**, locally under
+  `~/source/pixel5-kernel/`: AVB signing key (`keys/avb.pem`), EFS/modem
+  firmware blobs, proven stage scripts. Never publish that repo. Action:
+  keep an off-machine backup of `avb.pem`.
+- **Known-good recovery sets stay on disk** until a green production image
+  replaces them: `build/native/console-images/` (+ SHA256SUMS) and
+  `build/native/p5work/images/` (signed boot set).
+- **Native build environment kept intact for now**: `build/cache_ccache_x86_64`
+  (chroot-path rebuild saver), `build/native/src/out` (the native path's
+  incremental state — NOT covered by ccache), `build/toolchain-apk-backup`,
+  `build/cache_distfiles` (exact kernel tarball + vendored sysroot apks).
+  `build/native/src/clone` was removed 2026-12-30; `native-cross-build.sh`
+  recreates it from the mirror automatically when needed.
+
 ## Build & flash
 
 **pmbootstrap + its chroots are REQUIRED to complete this plan.** The base OS,
