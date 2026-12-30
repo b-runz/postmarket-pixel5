@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=16
+pkgrel=17
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -14,6 +14,7 @@ depends="
 	firmware-google-redfin-venus
 	firmware-google-redfin-wlan
 	ffmpeg
+	ffmpeg-patched
 	linux-google-redfin
 	nasjelly-tcd
 	postmarketos-base
@@ -106,17 +107,16 @@ package() {
 	# never touches initramfs/rescue files (spec D4 hard rule).
 	install -Dm755 "$srcdir"/nasjelly-gadget.sh "$pkgdir"/usr/lib/device-google-redfin/nasjelly-gadget.sh
 
-	# --- etc/init.d/nasjelly-gadget (installed, NOT auto-enabled yet) -------
+	# --- etc/init.d/nasjelly-gadget + runlevels/boot/nasjelly-gadget (ENABLED)
+	# PHASE 2 (docs/PLAN-2026-12-31-normal-os.md): the r14 -ENODEV deadlock
+	# era is over — nasjelly-tcd now waits for ffs.tc, writes the descriptors
+	# itself and binds the UDC only once everything is ready, and the full
+	# appliance ran end-to-end green (handoff 2026-12-30). Enabled at boot;
+	# ordering: `before nasjelly-tcd` in this unit, `need nasjelly-gadget`
+	# in the daemon's unit.
 	install -Dm755 "$srcdir"/nasjelly-gadget.initd "$pkgdir"/etc/init.d/nasjelly-gadget
-	# BRING-UP ROUND (2026-12-28, first-hardware-contact): auto-enable DEFERRED.
-	# Observed failure on r14: composing ffs.tc into the rescue composite left
-	# the UDC unbound while the daemon did not finish describe+bind in time ->
-	# -ENODEV deadlock killed usb0/ttyGS entirely (host dmesg: two brief
-	# enumerations, then permanent silence). Per spec M0 discipline the gadget
-	# spike runs MANUALLY over the proven rescue link first. Re-enable after
-	# gates G1-G3 pass: restore the two lines below + pkgrel bump.
-	# mkdir -p "$pkgdir"/etc/runlevels/boot
-	# ln -sf /etc/init.d/nasjelly-gadget "$pkgdir"/etc/runlevels/boot/nasjelly-gadget
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/nasjelly-gadget "$pkgdir"/etc/runlevels/boot/nasjelly-gadget
 
 	# --- etc/runlevels/boot/connman (Wi-Fi) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
