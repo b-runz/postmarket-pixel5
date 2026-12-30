@@ -2092,6 +2092,61 @@ static void ffs_teardown(void)
  * alarm guard below covers idle parks; do not raise this without re-testing. */
 #define RXBUF_SZ 4096
 
+/* ------------------------------------------------------------- engine id */
+
+/* Log the resolved transcode engine (binary path + its first '-version'
+ * line) once at daemon startup — plan Phase 2 requirement
+ * (docs/PLAN-2026-12-31-normal-os.md): ops debugging always starts with
+ * "which ffmpeg did we actually get" (distro vs /usr/local/bin/ffmpeg-
+ * patched is exactly the kind of drift this catches). Deliberately cheap
+ * and NON-FATAL: a missing/unreadable engine must not stop the daemon
+ * (echo mode still works; `apk add` recovery later needs no reflash).
+ * Skipped entirely in echo mode, where the engine is never spawned. */
+static void log_engine_banner(void)
+{
+	int pfd[2], status = 0;
+	pid_t pid;
+	char buf[192];
+	char *nl;
+	ssize_t n;
+
+	if (cfg.mode_echo)
+		return;
+	if (pipe(pfd)) {
+		LOGW("engine probe: pipe(): %s", strerror(errno));
+		return;
+	}
+	pid = fork();
+	if (pid < 0) {
+		LOGW("engine probe: fork(): %s", strerror(errno));
+		close(pfd[0]);
+		close(pfd[1]);
+		return;
+	}
+	if (pid == 0) {
+		close(pfd[0]);
+		dup2(pfd[1], STDOUT_FILENO);
+		dup2(pfd[1], STDERR_FILENO);
+		close(pfd[1]);
+		execl(cfg.ffmpeg_bin, "ffmpeg", "-version", (char *)NULL);
+		_exit(127); /* exec failed: parent sees empty output */
+	}
+	close(pfd[1]);
+	n = read(pfd[0], buf, sizeof(buf) - 1);
+	close(pfd[0]);
+	waitpid(pid, &status, 0);
+	if (n <= 0 || (WIFEXITED(status) && WEXITSTATUS(status) == 127)) {
+		LOGW("engine %s: '%s -version' produced no output (missing or not executable?)",
+		     cfg.ffmpeg_bin, cfg.ffmpeg_bin);
+		return;
+	}
+	buf[n] = '\0';
+	nl = strchr(buf, '\n');
+	if (nl)
+		*nl = '\0';
+	LOGI("engine: %s (%s)", cfg.ffmpeg_bin, buf);
+}
+
 int main(int argc, char **argv)
 {
 	pthread_t stat_tid;
@@ -2132,6 +2187,7 @@ int main(int argc, char **argv)
 	     TCD_NAME, TCD_VERSION, cfg.mode_echo ? "echo" : "transcode",
 	     cfg.tick_ms, cfg.ring_bytes >> 20, cfg.stall_timeout_ms,
 	     cfg.mount_point, cfg.func_name);
+	log_engine_banner();
 
 	if (ring_init(&in_ring, cfg.ring_bytes) || ring_init(&out_ring, 4u * 1024 * 1024) ||
 	    txq_init(&txq, TXQ_CAP)) {

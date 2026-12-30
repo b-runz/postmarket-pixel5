@@ -5,14 +5,17 @@
 # (interop-verified against golden vectors from the real proto crate).
 pkgname=nasjelly-tcd
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="USB hardware-transcode daemon for the nasjelly appliance (Pixel 5 / redfin, f_fs gadget)"
 arch="aarch64"
 url="https://postmarketos.org"
 license="MIT"
-# Runtime: the ffmpeg engine is only needed for --transcode mode (--echo G3
-# loopback works without it); device-google-redfin already depends on ffmpeg.
-depends="ffmpeg"
+# Runtime engine: the PATCHED ffmpeg package (V4L2 M2M extradata fix), wired
+# as TCD_FFMPEG_BIN in /etc/conf.d/nasjelly-tcd (Phase 2 of the normal-os
+# plan). Echo/loopback modes never spawn it, but the dependency is
+# unconditional so `pmbootstrap install` always bakes the engine into the
+# rootfs — no runtime staging, no distro-ffmpeg fallback ambiguity.
+depends="ffmpeg-patched"
 # clang/lld are pinned core toolchain in chroot_native (configs/toolchain.versions):
 # declaring them documents intent and is a satisfied no-op (no new installs, no drift).
 makedepends="clang lld llvm23"
@@ -101,15 +104,18 @@ package() {
 	# install an unversioned /usr/bin/llvm-strip symlink.
 	/usr/lib/llvm23/bin/llvm-strip --strip-all "$pkgdir/usr/bin/nasjelly-tcd"
 
-	# --- etc/init.d/nasjelly-tcd (installed, NOT auto-enabled yet) ----------
+	# --- etc/init.d/nasjelly-tcd + runlevels/boot/nasjelly-tcd (ENABLED) ----
+	# PHASE 2 (docs/PLAN-2026-12-31-normal-os.md): bring-up complete — the
+	# USB transcode appliance ran end-to-end green (handoff 2026-12-30), so
+	# the service is enabled at boot instead of deferring to manual starts.
+	# Ordering is encoded in the unit deps and needs no extra wiring here:
+	# this unit has `need nasjelly-gadget`, the gadget oneshot (device
+	# package) has `before nasjelly-tcd` — composite composition always
+	# precedes descriptor-write + UDC bind, and the daemon waits for ffs.tc
+	# anyway, so boot-order races self-heal.
 	install -Dm755 "$srcdir/nasjelly-tcd.initd" "$pkgdir/etc/init.d/nasjelly-tcd"
-	# BRING-UP ROUND (2026-12-28): auto-enable deferred alongside
-	# nasjelly-gadget (see device-google-redfin/APKBUILD comment): the D1/M0
-	# gadget spike runs manually over the proven rescue link first. The init.d
-	# stays installed so `rc-service nasjelly-tcd start` works per the runbook.
-	# Re-enable after gates G1-G3 pass: restore the two lines below + pkgrel.
-	# mkdir -p "$pkgdir/etc/runlevels/boot"
-	# ln -sf /etc/init.d/nasjelly-tcd "$pkgdir/etc/runlevels/boot/nasjelly-tcd"
+	mkdir -p "$pkgdir/etc/runlevels/boot"
+	ln -sf /etc/init.d/nasjelly-tcd "$pkgdir/etc/runlevels/boot/nasjelly-tcd"
 
 	# --- etc/conf.d/nasjelly-tcd (TCD_* tunables; empty ep overrides =
 	# autodiscovery until the D1 spike pins node names) ---
@@ -120,9 +126,9 @@ sha512sums="
 fc65734041b3917b6b358cca091af940809379fc07cc58788a945a92aef41c3ce65eac00bcaca452e3bf2e8b62c692bea492b6d1b652d4ee6af167914c4a2ae7  Makefile
 3b4e48de77cf9685b3cd3d0f9030d8e21551ab4c2f1bd3f528ad6df843c970d14950d79b1c626e9a4ceb5dd9840e51ac8722541173b3e5c652ca76fa6d98cf1b  nj_wire.h
 9f014feeb3b0c492a709a9563f1c9ee105aa9dfcf19316d0c0ca06198030c2f629e31ae734a6428a130b7919276769d58d694d0412dbffdc5dec0930ce8ca9ab  nj_wire.c
-5d0e3985c875110a7c5c48acdaaf8f2d8f6de01a09c0d2885334c7e85ff3b430a2a5a463666127122f394c861bb83f5a6282f91353e2fd53321b39f5e314af99  nasjelly-tcd.c
+1b1d6a74a1de154d8a01cab69ce65da4090a75579dd1d229b1aa0974d69dfd0b7fb898adbba1c1ebf3d233611aff4936fd0cd374809ed62cc46342fd59dea621  nasjelly-tcd.c
 87382f7e1324fd77f72812620862ea0adeecc18051f0052e26480f70524daca0589e5a39c77f36d1f55b35a4abac54c178bdaf9db58e9ab26e08adddf47e0c06  nasjelly-tcd.initd
-b9ea85e70d1022831989498d096888ec7057061cb0f5ad244564367aa80a254c1b34554e702795d7ec6a5170f9371fee7c7e71ee8b4ca415d6411dfab3ade41a  nasjelly-tcd.confd
+b28b2984072da6d809500df1e895bae805a835c74d8167aa94cdfd5d565f202fd4321565044d9e7e58c3aeabdd386c169edd1839f4d06189eed466059cfb1027  nasjelly-tcd.confd
 ac835defb732d6ce7117a64e54ce2d79529db61f72f0c24610d9444f9ae277cb941f887fe4a12d9d8d6c4c8d3a186db8f4f4627ab47421353c633bb9bd75ae40  musl-dev-aarch64.apk
 d58e7e9c8ad8df7741ccecf6fa13dd6047a9d6f482f91d236b38daf4e91ec3dcf458937bc944b359bb078aa922d26b6e14e7d961715084c2c3c5f719216ff64b  compiler-rt-aarch64.apk
 "
