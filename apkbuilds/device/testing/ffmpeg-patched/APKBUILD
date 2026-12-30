@@ -29,7 +29,14 @@
 # bump pkgrel, commit. Never scp a rebuilt binary as the deliverable — the
 # shipped image must stay reproducible from the repo (plan: two-track policy).
 pkgname=ffmpeg-patched
-pkgver=131120_gec563a2e06
+# apk's version grammar (apk_version_validate) rejects the raw upstream string
+# "N-131120-gec563a2e06" (uppercase + unrecognized _suffix words), so the
+# pkgver uses Alpine's standard git-snapshot encoding, dated at the freeze of
+# this blob (2026-12-30). Exact upstream identity lives in _upstream_version
+# and the header comments below — `ffmpeg-patched -version` on the device
+# prints it verbatim.
+_upstream_version="N-131120-gec563a2e06"
+pkgver=0_git20261230
 pkgrel=0
 pkgdesc="Patched FFmpeg (V4L2 M2M encoder extradata fix) - pinned prebuilt aarch64 binary for the nasjelly appliance"
 arch="aarch64"
