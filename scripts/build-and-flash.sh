@@ -118,6 +118,28 @@ if [ ! -w "$WORK/tmp" ]; then
 fi
 export TMPDIR="$WORK/tmp"
 
+# --- pmbootstrap binary guard ---------------------------------------------
+# Resolve the pmbootstrap binary ONCE and verify it meets the floor declared
+# in pmaports.cfg (pmbootstrap_min_version). Rationale (2026-12-31 run):
+# PATH order shadowed /usr/bin/pmbootstrap (3.13.x) with an older copy in
+# ~/.local/bin (3.10), which cannot read a work dir created by 3.13
+# ("work folder version needs to be migrated ... from version 9 to 8") and
+# died mid-stage-3 after the cleanup stages had already run. Every
+# invocation below goes through $PMB_BIN, so one resolution = one binary
+# for the whole pipeline, and the wrong-binary trap fails here at t=0.
+PMB_BIN="$(command -v pmbootstrap 2>/dev/null)" \
+    || die "pmbootstrap not found in PATH"
+PMB_VER="$("$PMB_BIN" --version 2>/dev/null | head -1 | tr -d '[:space:]')"
+PMB_MIN="$(sed -n 's/^pmbootstrap_min_version=//p' "$REPO/apkbuilds/pmaports.cfg" | head -1)"
+[ -n "$PMB_MIN" ] || PMB_MIN="3.11.0"
+if [ -z "$PMB_VER" ] \
+   || [ "$(printf '%s\n%s\n' "$PMB_MIN" "$PMB_VER" | sort -V | head -1)" != "$PMB_MIN" ]; then
+    die "pmbootstrap at $PMB_BIN reports '$PMB_VER' < required $PMB_MIN - PATH shadowing?
+the known-good binary on this host class is /usr/bin/pmbootstrap (check
+~/.local/bin/pmbootstrap as well; see docs/PLAN-2026-12-31-normal-os.md)"
+fi
+log "pmbootstrap: $PMB_BIN ($PMB_VER >= $PMB_MIN)"
+
 DEVICE=google-redfin
 ROOTFS_CHROOT="$WORK/chroot_rootfs_$DEVICE"
 BOOT_DIR="$ROOTFS_CHROOT/boot"
@@ -154,7 +176,7 @@ MIRROR_MARKER="$WORK/cache_git/redfin-linux.mirror-mode"
 mkdir -p "$WORK"
 exec > >(tee -a "$LOG") 2>&1
 
-pmb() { pmbootstrap -c "$CFG" "$@"; }
+pmb() { "$PMB_BIN" -c "$CFG" "$@"; }
 
 ssh_device() {
     sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
