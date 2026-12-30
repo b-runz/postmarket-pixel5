@@ -67,15 +67,22 @@ repack-vendor_boot → button-hold cycle for daemon/engine tweaks.
   checkout — remote `git@github.com:b-runz/mainline-redfin-kernel.git`,
   branch `redfin` at the APKBUILD `_commit` pin, tree clean. Every kernel
   change is committed and pushed there (owner pushes manually).
-  `~/source/pixel5-kernel/linux/` is dead metadata (empty dir, submodule
-  target path gone) — ignore it; pixel5-kernel stays as the private
-  keys/firmware/archive repo only.
 - **Scripts / packages / configs**: this repo —
   `git@github.com:b-runz/postmarket-pixel5.git`.
-- **Private material lives OUTSIDE public git**, locally under
-  `~/source/pixel5-kernel/`: AVB signing key (`keys/avb.pem`), EFS/modem
-  firmware blobs, proven stage scripts. Never publish that repo. Action:
-  keep an off-machine backup of `avb.pem`.
+- **Private material lives OUTSIDE public git**, in one plain directory:
+  `~/source/pixel5-private/` (NOT a git repo): AVB signing key
+  (`keys/avb.pem`), EFS/modem firmware blobs, vendored tools
+  (`avbtool.py`, `mkbootimg/`, `mkcpio.py`, `mkdtboimg.py`), the proven
+  stage scripts (`config.sh`, `rootfs.sh`, `firmware.sh`, `images.sh`,
+  `flash.sh`, `kernel.sh`, `build.sh`, `dtb_sanity.sh`), the 69 pinned
+  baseline apks (`rootfs/apk/`), `dtbo/nomatch.dts`, and
+  `pixel5-kernel-history.bundle` (full history of the former private
+  repo — restore with `git clone pixel5-kernel-history.bundle`).
+  The old `~/source/pixel5-kernel/` working copy was removed 2026-12-31
+  after a verified byte-compare of everything needed. Production needs
+  NOTHING from here except `AVB_KEY` pointing at `keys/avb.pem` — the
+  firmware aport vendors its own blobs/tools. Action: keep an off-machine
+  backup of `avb.pem` (+ optionally the bundle).
 - **Known-good recovery sets stay on disk** until a green production image
   replaces them: `build/native/console-images/` (+ SHA256SUMS) and
   `build/native/p5work/images/` (signed boot set).
@@ -142,7 +149,7 @@ scripts/avb-sign.sh   # then flash per below
 ### Triage-only — `scripts/native-cross-build.sh` (never a release path)
 
 Builds the kernel on the host (x86_64→aarch64 cross, ccache-incremental) from
-the local bare mirror, stages into the `../pixel5-kernel` `$WORK` contract,
+the local bare mirror, stages into the `~/source/pixel5-private` `$WORK` contract,
 runs that project's unmodified `rootfs.sh`/`firmware.sh`/`images.sh`, signs,
 and with `--flash` writes `boot/vendor_boot/dtbo/vbmeta_b` + `set_active b`.
 Proven bootable 2026-12-29. Output lands in `build/native/p5work/images/`.

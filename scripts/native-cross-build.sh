@@ -3,13 +3,13 @@
 # host (x86_64 -> aarch64 cross), with ZERO pmbootstrap invocations. Proven run of 2026-12-29:
 # device booted the result from slot b (build/native/logs/f1-boot-verify.txt).
 #
-# Stages: kernel (native cross) -> stage into pixel5-kernel $WORK/kernel contract ->
-#         unmodified pixel5-kernel rootfs.sh / firmware.sh / images.sh -> fastboot slot b.
+# Stages: kernel (native cross) -> stage into pixel5-private $WORK/kernel contract ->
+#         unmodified pixel5-private rootfs.sh / firmware.sh / images.sh -> fastboot slot b.
 # Usage:  bash scripts/native-cross-build.sh            # build+sign only
 #         bash scripts/native-cross-build.sh --flash    # ...then flash boot/vendor_boot/dtbo/vbmeta_b
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-P5="${P5:-$REPO/../pixel5-kernel}"                 # old project: tools + proven image scripts
+P5="${P5:-$HOME/source/pixel5-private}"            # private material: keys, tools, proven image scripts
 N="$REPO/build/native"                             # work area (src/out/p5work/images/logs/tmp)
 export TMPDIR="$N/tmp"; mkdir -p "$N"/{logs,tmp,p5work}
 AVB_KEY="${AVB_KEY:-$P5/keys/avb.pem}"             # never printed, never committed
@@ -34,7 +34,7 @@ make -C "$CLONE" ARCH=arm64 LLVM=1 O="$OUT" olddefconfig
 make -C "$CLONE" ARCH=arm64 LLVM=1 O="$OUT" -j"$(nproc)" \
     Image modules qcom/sm7250-google-redfin.dtb
 
-# ---- 3. stage into the pixel5-kernel $WORK/kernel contract -------------------------------------
+# ---- 3. stage into the pixel5-private $WORK/kernel contract ------------------------------------
 bash "$N/make-p5work-kernel.sh"                    # text_offset patch, lz4-frame, modules_install, nomatch dtbo
 
 # ---- 4-6. UNMODIFIED old-project stages -------------------------------------------------------
