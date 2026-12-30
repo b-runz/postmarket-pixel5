@@ -34,11 +34,13 @@ TCD_UDC=""           # e.g. the dwc3 instance name (autodiscovered)
 
 # --- engine (transcode mode) -----------------------------------------------
 # PHASE 2 (docs/PLAN-2026-12-31-normal-os.md): the appliance engine is the
-# V4L2-M2M-extradata-patched FFmpeg shipped by the ffmpeg-patched package at
-# /usr/local/bin/ffmpeg-patched — NOT the distro /usr/bin/ffmpeg. The daemon
-# logs the resolved path + version line at startup (journal tag nasjelly-tcd),
-# so a wrong/missing engine is visible in the journal immediately.
-TCD_FFMPEG_BIN="/usr/local/bin/ffmpeg-patched"
+# V4L2-M2M-extradata-patched FFmpeg shipped by the ffmpeg-patched package —
+# NOT the distro /usr/bin/ffmpeg. Path is /usr/bin/ffmpeg-patched, not the
+# plan's /usr/local/bin: Alpine's abuild rejects packages owning /usr/local
+# (see the ffmpeg-patched APKBUILD header). The daemon logs the resolved
+# path + version line at startup (journal tag nasjelly-tcd), so a
+# wrong/missing engine is visible in the journal immediately.
+TCD_FFMPEG_BIN="/usr/bin/ffmpeg-patched"
 # Input container hint for pipe:0. PROVISIONAL (D2/G2 tunes this): MKV sources
 # may want TCD_INPUT_FMT="matroska" plus probing hints in TCD_EXTRA_ARGS.
 TCD_INPUT_FMT="mpegts"

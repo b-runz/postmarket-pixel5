@@ -2097,8 +2097,8 @@ static void ffs_teardown(void)
 /* Log the resolved transcode engine (binary path + its first '-version'
  * line) once at daemon startup — plan Phase 2 requirement
  * (docs/PLAN-2026-12-31-normal-os.md): ops debugging always starts with
- * "which ffmpeg did we actually get" (distro vs /usr/local/bin/ffmpeg-
- * patched is exactly the kind of drift this catches). Deliberately cheap
+ * "which ffmpeg did we actually get" (distro ffmpeg vs the packaged
+ * ffmpeg-patched is exactly the kind of drift this catches). Cheap
  * and NON-FATAL: a missing/unreadable engine must not stop the daemon
  * (echo mode still works; `apk add` recovery later needs no reflash).
  * Skipped entirely in echo mode, where the engine is never spawned. */

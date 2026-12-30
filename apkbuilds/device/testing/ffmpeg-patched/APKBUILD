@@ -20,6 +20,14 @@
 #                 (no external GPL libs linked -> LGPL terms apply; revisit this
 #                 line if a rebuild ever adds --enable-lib* components)
 #   reports     : "FFmpeg version N-131120-gec563a2e06" (`ffmpeg-patched -version`)
+# DEPLOY PATH NOTE: the plan text says /usr/local/bin/ffmpeg-patched, but
+# Alpine's abuild postcheck flatly rejects packages owning /usr/local
+# ("Packages must not put anything under /usr/local") — /usr/local is
+# reserved for admin installs OUTSIDE the package manager, and shipping it
+# via a post-install hack would defeat the reproducible-package goal. The
+# packaged home is therefore /usr/bin/ffmpeg-patched (distinct name, no
+# clash with the distro ffmpeg); TCD_FFMPEG_BIN in nasjelly-tcd's conf.d
+# points there. Owner sign-off on the path deviation: see session report.
 #   sha256      : 74f8492acc48604be2de77a90a86a81a16eb016e47e45e2387dae0d299237b21
 #   ELF         : aarch64 PIE, dynamic, interpreter /lib/ld-musl-aarch64.so.1,
 #                 NEEDED: libc.so only (all FFmpeg libs linked in statically)
@@ -52,7 +60,7 @@ options="!check !archcheck !strip !tracedeps pmb:cross-native"
 source="ffmpeg-patched"
 
 package() {
-	install -Dm755 "$srcdir"/ffmpeg-patched "$pkgdir"/usr/local/bin/ffmpeg-patched
+	install -Dm755 "$srcdir"/ffmpeg-patched "$pkgdir"/usr/bin/ffmpeg-patched
 }
 
 sha512sums="
