@@ -182,3 +182,50 @@ Under `postmarket-pixel5/build/native/logs/`:
   the pmOS ffmpeg closure; the patched static-ish binary is staged separately.
 - `build/` is gitignored. The current image recipe lives in
   `build/native/make-rootfs-extras.sh`; it is not yet a tracked deliverable.
+
+## Session result 2026-12-30/31 — END-TO-END GREEN
+
+`nasjelly usb-transcode-test` passes against the flashed appliance:
+`pushed 94 KiB, received 397 KiB of transcoded output in ~0.8s — OK`, verified
+from a cold boot with no live patches. Bugs found and fixed on the way:
+
+**Host (nasjelly repo)**
+- `usb_dev.rs`: skip `set_active_configuration()` when the composite is already
+  at the target config (re-setting on a bound composite returns EBUSY).
+- Harness ordering: `drop(session)` before the output drain fire-and-forgets the
+  CTRL close, killing ffmpeg mid-flush; now waits for natural completion, then
+  awaits a graceful `close()` before exit (stops device-side session leaks that
+  made the next open refuse `busy`).
+
+**Device daemon (`nasjelly-tcd.c`)**
+- `send_ok()` shipped a hardcoded 9-byte length for an 11-byte JSON ack — every
+  successful CTRL response was malformed on the host.
+- **EOD race (the engine hang):** `NJ_TEOD` closed ffmpeg's stdin immediately
+  while `in_ring` still held unfed bytes; the feed loop is gated on
+  `input_closed`, so the source was truncated and ffmpeg's finalize wedged
+  (`rchar` complete, `wchar=0`, `__futex_wait`). Close is now deferred until the
+  ring drains (`input_close_pending`).
+- **kernel ffs stall guards** (pmOS kernel 7.3.0-next): epfile reads/writes can
+  park inside `ffs_epfile_io` despite `O_NONBLOCK`, and ops sized beyond the
+  UDC's posted requests (~4 KiB class) never complete at all. Both endpoint I/O
+  paths now use 4 KiB slices wrapped in a one-shot 500→50 ms SIGALRM that breaks
+  parks with EINTR (+ rx cooldown), tx is registered before rx in the poll set,
+  and a heartbeat + ring trace lets the STAT thread dump the cause if a pass
+  ever exceeds 3 s. Side effect: SIGTERM responsiveness restored (the old
+  "start-stop-daemon refuses to stop" was EINTR → re-enter the same parked op).
+- `-b:v` suffix typo: `%llum` shipped `4000m` (≈4 bit/s) to ffmpeg; now `%lluk`.
+
+**Packaging/init**
+- **The last-mile bug:** `/etc/init.d/nasjelly-tcd` never sourced
+  `/etc/conf.d/nasjelly-tcd` (this OpenRC build does not auto-export conf.d), so
+  `TCD_FFMPEG_BIN` silently fell back to the default `/usr/bin/ffmpeg` chroot
+  wrapper → the *distro* ffmpeg ran instead of `ffmpeg-patched` and hung at
+  Venus. Init script now does `set -a; . conf.d; set +a`.
+- `make-rootfs-extras.sh` gained `NASJELLY_TCD_BIN=` / `NASJELLY_TCD_INITD=`
+  staging overrides (native-build policy: our binaries never via pmbootstrap).
+- FFmpeg tree: V4L2 M2M extradata patch committed (encoder emits SPS/PPS with
+  the first packet; harvest → NEW_EXTRADATA side data → Matroska CodecPrivate
+  reservation).
+
+Remaining per the plan: H3 packaging/seek semantics, H4 failover, and promoting
+`build/native` recipes into tracked deliverables.
