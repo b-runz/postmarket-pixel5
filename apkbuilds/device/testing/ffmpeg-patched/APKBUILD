@@ -1,0 +1,53 @@
+# Maintainer: b-runz <b-runz@users.noreply.github.com>
+# Patched FFmpeg for the nasjelly appliance — PHASE 2 release form per
+# docs/PLAN-2026-12-31-normal-os.md: "an APKBUILD wrapping the pinned binary".
+#
+# WHY a prebuilt binary and not a from-source build: the V4L2 M2M extradata
+# fix lives in the owner's FFmpeg fork (/home/brj/source/FFmpeg, commit
+# 5274abbb0f "v4l2: expose encoder extradata emitted with the first packet"),
+# cross-built once with the triage toolchain (see the plan's "Our own
+# binaries" recipe) and then FROZEN. Vendoring the exact artifact (same
+# pattern as firmware-google-redfin vendoring its blobs/tools) makes every
+# pmbootstrap run reproduce byte-identical package content from the repo
+# alone — no private dir, no host build state, nothing gitignored needed.
+#
+# Provenance of the vendored blob (do not edit by hand):
+#   source tree : /home/brj/source/FFmpeg @ ec563a2e06 + working-tree fix,
+#                 committed as 5274abbb0f (patch content == the frozen blob)
+#   configure   : --arch=aarch64 --target-os=linux --cross-prefix=aarch64-linux-musl-
+#                 --enable-cross-compile --enable-gpl --disable-doc --disable-debug
+#                 --enable-static --disable-shared --enable-v4l2_m2m --pkg-config=false
+#                 (no external GPL libs linked -> LGPL terms apply; revisit this
+#                 line if a rebuild ever adds --enable-lib* components)
+#   reports     : "FFmpeg version N-131120-gec563a2e06" (`ffmpeg-patched -version`)
+#   sha256      : 74f8492acc48604be2de77a90a86a81a16eb016e47e45e2387dae0d299237b21
+#   ELF         : aarch64 PIE, dynamic, interpreter /lib/ld-musl-aarch64.so.1,
+#                 NEEDED: libc.so only (all FFmpeg libs linked in statically)
+#
+# Re-pin procedure (owner only): rebuild the binary with the triage recipe,
+# verify on-device behavior, replace this file's blob, refresh sha512sums,
+# bump pkgrel, commit. Never scp a rebuilt binary as the deliverable — the
+# shipped image must stay reproducible from the repo (plan: two-track policy).
+pkgname=ffmpeg-patched
+pkgver=131120_gec563a2e06
+pkgrel=0
+pkgdesc="Patched FFmpeg (V4L2 M2M encoder extradata fix) - pinned prebuilt aarch64 binary for the nasjelly appliance"
+arch="aarch64"
+url="https://ffmpeg.org"
+license="LGPL-2.1-or-later"
+# No dependencies beyond the rootfs musl libc: readelf -d shows NEEDED=libc.so
+# only (statically linked FFmpeg libs). depends is deliberately empty.
+options="!check !archcheck !strip !tracedeps pmb:cross-native"
+
+# Flat layout (repo convention): pmbootstrap copies every aport entry except
+# src/pkg into $srcdir; the blob is verified against sha512sums before the
+# build starts, so package() is a pure install.
+source="ffmpeg-patched"
+
+package() {
+	install -Dm755 "$srcdir"/ffmpeg-patched "$pkgdir"/usr/local/bin/ffmpeg-patched
+}
+
+sha512sums="
+bcfc93caf5e287a904b9fe47991e13f69b1a77c250d3d58084c451e67d83a376d5440713cc86a4f686ca66323c20d33b1f8d53ea2ff18f9962868d4994261ded  ffmpeg-patched
+"
