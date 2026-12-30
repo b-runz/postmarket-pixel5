@@ -7,4 +7,13 @@
 # linked function is ready. See nasjelly-gadget.sh header for the full
 # sequencing + the single-UDC resolution of spec D1/D4's "g-tc" wording.
 description="nasjelly transcode gadget composition (ffs.tc alongside rndis)"
-command="/usr/lib/device-google-redfin/nasjelly-gadget.sh"
+
+depend() {
+	before nasjelly-tcd
+}
+
+start() {
+	ebegin "Composing nasjelly ffs.tc gadget"
+	/usr/lib/device-google-redfin/nasjelly-gadget.sh
+	eend $?
+}
