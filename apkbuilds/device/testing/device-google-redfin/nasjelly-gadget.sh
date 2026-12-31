@@ -22,15 +22,16 @@
 # re-enumeration). Consequence: the composite enumerates once with BOTH the
 # RNDIS network function and the vendor f_fs interface.
 #
-# VID/PID policy: gadget DEFAULTS are kept (this script does not touch
-# idVendor/idProduct — surgical change, rescue/debug identity preserved). If
-# the D1 spike pins the host-discovery values 0x1234:0x0001 (nasjelly
-# src/usb_dev.rs DEFAULT_VID/PID), do it HERE, once, e.g.:
-#     echo 0x1234 > "$gadget/idVendor" && echo 0x0001 > "$gadget/idProduct"
-# (accepting that the WHOLE composite device identity changes, rndis included;
-# Linux hosts match RNDIS by class, so usb0/SSH is unaffected). bDeviceClass
-# likewise stays the composite's own; our INTERFACE carries class 0xFF from
-# the descriptor blob the daemon writes.
+# VID/PID policy (RESOLVED — D1 pin landed via dev-pass 2026-12-31 F6):
+# the host-discovery values 0x1234:0x0001 (nasjelly src/usb_dev.rs
+# DEFAULT_VID/PID) are pinned HERE, at step 2b, on every boot. Accepting
+# that the WHOLE composite device identity changes, rndis included: Linux
+# hosts match RNDIS by class, so usb0/SSH is unaffected, and the nasjelly
+# host config carries BOTH ids in its `candidates` during the transition
+# (campaign R7). deviceinfo_usb_idVendor/idProduct carry the same pair for
+# the initfs composition, so image-built and live-composed gadgets agree.
+# bDeviceClass stays the composite's own; our INTERFACE carries class 0xFF
+# from the descriptor blob the daemon writes.
 #
 # Runs as an openrc boot-runlevel oneshot from /etc/init.d/nasjelly-gadget;
 # idempotent and safe on every reboot. ROOTFS BOOT ONLY — never touches the
@@ -66,6 +67,23 @@ if [ -z "$gadget" ]; then
 	exit 1
 fi
 log "working on gadget $gadget"
+
+# --- 2b. pin the D1 host-discovery identity (0x1234:0x0001) ------------------
+# Idempotent; unbinds first when needed (identity writes land at the next
+# bind/enumeration — step 5 leaves the UDC unbound and nasjelly-tcd binds).
+udc="$(cat "$gadget/UDC" 2>/dev/null)"
+if [ -n "$udc" ]; then
+	echo "" > "$gadget/UDC" || log "warning: failed to unbind UDC ($udc) for the ID pin"
+fi
+old_vid="$(cat "$gadget/idVendor" 2>/dev/null)"
+old_pid="$(cat "$gadget/idProduct" 2>/dev/null)"
+if echo 0x1234 > "$gadget/idVendor" && echo 0x0001 > "$gadget/idProduct"; then
+	if [ "$old_vid:$old_pid" != "0x1234:0x0001" ]; then
+		log "pinned D1 identity ${old_vid}:${old_pid} -> 0x1234:0x0001"
+	fi
+else
+	log "warning: could not pin idVendor/idProduct (keeping ${old_vid}:${old_pid})"
+fi
 
 # --- 3. add the f_fs function (skip entirely when already present) ----------
 if [ -d "$gadget/functions/$FFS_FUNC" ]; then
