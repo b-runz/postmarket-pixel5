@@ -205,7 +205,8 @@ static void usage(const char *argv0)
 		"  --ep-in P            bulk IN ep file  (default <mount>/ep2)\n"
 		"  --ep-ctl P           ep0 events file  (default <mount>/ep0)\n"
 		"  --ffmpeg-bin P       ffmpeg binary (default /usr/bin/ffmpeg)\n"
-		"  --input-fmt F        ffmpeg -f for pipe:0 (default mpegts)\n"
+		"  --input-fmt F        fallback ffmpeg -f for pipe:0 when the per-session\n"
+		"                       input sniff is inconclusive (default mpegts)\n"
 		"  --bitrate-kbps N     default bitrate when the profile omits it\n"
 		"  --extra-args STR     extra ffmpeg args (space-separated string)\n"
 		"\nEnv equivalents (TCD_*): defaults live in /etc/conf.d/nasjelly-tcd.\n"
@@ -511,8 +512,125 @@ static void txq_reset(tcd_txq_t *q)
  * config before negotiation lands. Emitted (a) as an EVENT frame right after
  * link-up, (b) in reply to CTRL {"cmd":"caps"}, (c) to
  * /run/nasjelly-tcd-caps.json for local inspection. */
-#define CAPS_JSON_MAX 3072
+#define CAPS_JSON_MAX 12288 /* F2: the enumerated audio_decode list is ~5 KiB (226 decoders on the pinned build) */
 static char caps_json[CAPS_JSON_MAX];
+
+/* F2 (dev-pass 2026-12-31): caps audio_decode was a hardcoded literal that
+ * drifted from the pinned engine — it claimed no DTS while the deployed
+ * ffmpeg-patched build decodes DTS and re-encodes AC3 5.1 live (campaign
+ * row H-c). Enumerate the engine's REAL audio decoders once at startup so
+ * caps cannot drift from the build again. `ffmpeg -decoders` line shape:
+ * " A..... <name>  <description>" — a column-1 'A' marks audio decoders.
+ * Host gating matches MediaInfo-style codec names (usb_ctrl::decodes_audio)
+ * and ffmpeg calls DTS "dca": when dca enumerates, "dts" is advertised too
+ * so both spellings gate correctly. Fallback (engine missing/unparsable):
+ * the historic literal extended with dts/dca for the pinned build. */
+#define AUDIO_DECODE_FALLBACK \
+	"\"aac\",\"ac3\",\"mp3\",\"opus\",\"flac\",\"vorbis\",\"dca\",\"dts\""
+#define AUDIO_DECODE_MAX 256 /* pinned ffmpeg-patched enumerates 226 audio decoders */
+
+static char audio_decode_json[8192];
+
+static void caps_enum_audio_decoders(void)
+{
+	int pfd[2], status = 0;
+	pid_t pid;
+	static char buf[65536]; /* -decoders output measured 27.5 KB on the pinned build */
+	char out[sizeof(audio_decode_json)];
+	size_t len = 0, o = 0;
+	char *p, *nl, *s;
+	int count = 0, have_dca = 0;
+	ssize_t n;
+
+	out[0] = '\0';
+	if (pipe(pfd))
+		goto fallback;
+	pid = fork();
+	if (pid < 0) {
+		close(pfd[0]);
+		close(pfd[1]);
+		goto fallback;
+	}
+	if (pid == 0) {
+		close(pfd[0]);
+		dup2(pfd[1], STDOUT_FILENO);
+		dup2(pfd[1], STDERR_FILENO);
+		close(pfd[1]);
+		execl(cfg.ffmpeg_bin, "ffmpeg", "-hide_banner", "-decoders", (char *)NULL);
+		_exit(127);
+	}
+	close(pfd[1]);
+	while (len < sizeof(buf) - 1) {
+		n = read(pfd[0], buf + len, sizeof(buf) - 1 - len);
+		if (n <= 0)
+			break;
+		len += (size_t)n;
+	}
+	close(pfd[0]);
+	waitpid(pid, &status, 0);
+	buf[len] = '\0';
+	if (len == 0 || (WIFEXITED(status) && WEXITSTATUS(status) == 127))
+		goto fallback;
+
+	p = buf;
+	while ((nl = strchr(p, '\n')) != NULL) {
+		*nl = '\0';
+		s = p;
+		while (*s == ' ')
+			s++;
+		if (*s != 'A') { /* column 1: 'A' = audio decoder */
+			p = nl + 1;
+			continue;
+		}
+		s++;                    /* skip the type char ... */
+		while (*s && *s != ' ') /* ... and the flag column */
+			s++;
+		while (*s == ' ')
+			s++;
+		if (count < AUDIO_DECODE_MAX && o + 40 < sizeof(out)) {
+			char nm[32];
+			size_t l = 0;
+			while (*s && *s != ' ' && l < sizeof(nm) - 1) {
+				char ch = *s++;
+				if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+				    (ch >= '0' && ch <= '9') || ch == '_')
+					nm[l++] = ch;
+			}
+			nm[l] = '\0';
+			if (l) {
+				if (count)
+					out[o++] = ',';
+				out[o++] = '"';
+				memcpy(out + o, nm, l);
+				o += l;
+				out[o++] = '"';
+				out[o] = '\0';
+				count++;
+				if (!strcmp(nm, "dca"))
+					have_dca = 1;
+			}
+		}
+		p = nl + 1;
+	}
+	if (!count)
+		goto fallback;
+	if (have_dca && o + 8 < sizeof(out)) {
+		out[o++] = ',';
+		out[o++] = '"';
+		memcpy(out + o, "dts", 3);
+		o += 3;
+		out[o++] = '"';
+		out[o] = '\0';
+	}
+	memcpy(audio_decode_json, out, o + 1);
+	LOGI("caps: audio_decode enumerated from %s: [%s]", cfg.ffmpeg_bin, audio_decode_json);
+	return;
+
+fallback:
+	snprintf(audio_decode_json, sizeof(audio_decode_json), "%s", AUDIO_DECODE_FALLBACK);
+	LOGW("caps: engine decoder enumeration failed — fallback audio_decode list [%s]",
+	     audio_decode_json);
+}
 
 static void caps_build(void)
 {
@@ -522,7 +640,7 @@ static void caps_build(void)
 		"\"daemon\":{\"name\":\"%s\",\"version\":\"%s\",\"proto_version\":%u},"
 		"\"mode\":\"%s\","
 		"\"transport\":{\"interface_class\":255,"
-		"\"vid_pid_policy\":\"gadget-default (D1 may pin 0x1234:0x0001)\","
+		"\"vid_pid_policy\":\"pinned 0x1234:0x0001 (D1; gadget script step 2b + deviceinfo)\","
 		"\"bulk_max_packet\":{\"fs\":64,\"hs\":512,\"ss\":1024}},"
 		"\"profiles\":{"
 		"\"decode\":["
@@ -532,11 +650,11 @@ static void caps_build(void)
 		"\"encode\":["
 		"{\"codec\":\"h264\",\"engine\":\"v4l2m2m\",\"device\":\"/dev/video1\",\"note\":\"profiles/levels TBD @G2 (venus-enc untested)\"}"
 		"],"
-		"\"audio_decode\":[\"aac\",\"ac3\",\"mp3\",\"opus\",\"flac\",\"vorbis\"],"
+		"\"audio_decode\":[%s],"
 		"\"audio_encode\":[\"aac\",\"ac3\"],"
 		"\"video_copy\":true,"
 		"\"audio_encoders\":[\"aac\",\"ac3\"],"
-		"\"audio_note\":\"DTS/DTS-HD not decodable by Alpine ffmpeg builds -> re-encode to the profile's audio target (r7: aac|ac3)\""
+		"\"audio_note\":\"audio_decode enumerated from the running engine at startup (F2); DTS cores decode and re-encode to the profile audio target (r7: aac|ac3) — sources outside the list are converted host-side (GL4)\""
 		"},"
 		"\"limits\":{"
 		"\"max_width\":1920,\"max_height\":1080,\"max_fps\":30,"
@@ -551,6 +669,7 @@ static void caps_build(void)
 		"}",
 		CAPS_SCHEMA, TCD_NAME, TCD_VERSION, NJ_VERSION,
 		cfg.mode_echo ? "echo" : "transcode",
+		audio_decode_json,
 		cfg.ring_bytes, cfg.tick_ms);
 	if (n < 0 || (size_t)n >= sizeof(caps_json))
 		LOGE("capability JSON truncated (snprintf=%d)", n);
@@ -979,6 +1098,15 @@ typedef struct {
 	uint32_t    audio_channels;
 } nj_profile_t;
 
+/* F1 (dev-pass 2026-12-31): session-scoped open profile + sniffed input
+ * format. The engine spawn is deferred to the first buffered input bytes
+ * (sess_try_start_engine): sess_input_fmt carries the per-session sniff
+ * result (EBML -> matroska, 0x47 sync cadence -> mpegts); NULL => ff_start
+ * falls back to cfg.input_fmt (legacy behaviour). Both are reset by
+ * session_teardown; the strings inside sess_prof are owned by the session. */
+static nj_profile_t sess_prof;
+static const char *sess_input_fmt;
+
 /* Pluggable transcode-engine vtable (spec §6.2: ffmpeg stands in for M2; M3+
  * may swap in a hand-rolled V4L2 request-API pipeline implementing the same
  * ops — the spec's VIDIOC_REQBUFS-reset teardown maps to fd-close/kill for a
@@ -1111,12 +1239,18 @@ static void ff_finish_input(nj_engine_t *e)
  *          { -c:v h264_v4l2m2m -b:v <N>k [-s WxH] [-r fps]   (default)
  *          | -c:v copy }                                      (r7: video:"copy")
  *          { -c:a <aac|ac3> -ac N | -an } -f matroska pipe:1
+ * <fmt> is the PER-SESSION SNIFF result (F1, sess_input_fmt: EBML ->
+ * matroska, 0x47 sync cadence -> mpegts), falling back to cfg.input_fmt —
+ * the old hard-forced mpegts returned 0 bytes on Matroska input.
  * Matroska (not MP4) on the stdout pipe: streamable, no end-of-file moov.
  * Audio: re-encode to the profile's target (validated against the advertised
- * audio_encoders in handle_open; absent => AAC — DTS et al. undecodable on
- * Alpine ffmpeg builds, spec §11.7); "-an" only when the profile says
- * none/off. The r7 copy branch backs tier-1 audio offload (§12.4): the input
- * is an audio-only MPEG-TS slice, so no video ever crosses the USB link. */
+ * audio_encoders in handle_open; absent => AAC, spec §11.7); "-an" only when
+ * the profile says none/off. Source-codec gating is host-side and honest:
+ * caps audio_decode is enumerated from THIS engine at startup (F2 — the
+ * pinned ffmpeg-patched build decodes DTS and converts to the target live,
+ * campaign row H-c). The r7 copy branch backs tier-1 audio offload (§12.4):
+ * the input is an audio-only MPEG-TS slice, so no video ever crosses the USB
+ * link. */
 static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 {
 	ff_ctx_t *c;
@@ -1167,7 +1301,7 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 		argv[na++] = (char *)"-loglevel";
 		argv[na++] = (char *)"warning";
 		argv[na++] = (char *)"-f";
-		argv[na++] = (char *)cfg.input_fmt;
+		argv[na++] = (char *)(sess_input_fmt ? sess_input_fmt : cfg.input_fmt);
 		argv[na++] = (char *)"-i";
 		argv[na++] = (char *)"pipe:0";
 		if (video_copy) {
@@ -1259,7 +1393,8 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 	e->started = 1;
 	e->input_closed = 0;
 	LOGI("engine started: pid %d, input-fmt=%s, target=h264_v4l2m2m %" PRIu64 "kbps, %ux%u@%u, audio=%s",
-	     (int)pid, cfg.input_fmt, prof->bitrate_kbps, prof->width, prof->height, prof->fps,
+	     (int)pid, sess_input_fmt ? sess_input_fmt : cfg.input_fmt,
+	     prof->bitrate_kbps, prof->width, prof->height, prof->fps,
 	     prof->audio_codec ? prof->audio_codec : "aac(default)");
 	return 0;
 }
@@ -1474,6 +1609,10 @@ static void session_teardown(const char *reason)
 	host_eod = 0;
 	input_close_pending = 0;
 	stall_reported_ms = 0;
+	free((char *)sess_prof.video);
+	free((char *)sess_prof.audio_codec);
+	memset(&sess_prof, 0, sizeof(sess_prof));
+	sess_input_fmt = NULL;
 }
 
 /* caps@0.2 (§12.4): the audio encode targets this engine can produce. The
@@ -1490,75 +1629,101 @@ static int audio_target_ok(const char *codec)
 	return !strcasecmp(codec, "aac") || !strcasecmp(codec, "ac3");
 }
 
+/* F3 contract (dev-pass 2026-12-31): the open payload's "path" is
+ * INFORMATIONAL. Source bytes always arrive as DATA_IN frames on the bulk-OUT
+ * endpoint; the daemon never stats/opens/probes the path and never passes it
+ * to the engine — a path that does not exist ON THE PHONE is the normal case
+ * (the file lives on the host). Every open therefore gets a CTRL_RESP within
+ * milliseconds (ok, busy, or a clean refusal below), so a source-path-shaped
+ * CTRL timeout cannot originate from this daemon. Journaled truncated. */
 static void handle_open(const char *payload, size_t len)
 {
 	char *path_s;
-	nj_profile_t prof;
+	char pathd[128];
+	nj_profile_t *prof = &sess_prof;
 	char ev[320];
 
 	if (sess_state != SESS_IDLE) {
 		send_err("busy"); /* single session v1 */
 		return;
 	}
-	memset(&prof, 0, sizeof(prof));
-	prof.video = json_get_string(payload, len, "video");
-	prof.audio_codec = json_get_string(payload, len, "audio_codec");
-	prof.width = (uint32_t)json_get_u64(payload, len, "width", 0);
-	prof.height = (uint32_t)json_get_u64(payload, len, "height", 0);
-	prof.fps = (uint32_t)json_get_u64(payload, len, "fps", 0);
-	prof.bitrate_kbps = json_get_u64(payload, len, "video_bitrate_kbps", 0);
-	prof.audio_channels = (uint32_t)json_get_u64(payload, len, "audio_channels", 0);
+	memset(prof, 0, sizeof(*prof));
+	prof->video = json_get_string(payload, len, "video");
+	prof->audio_codec = json_get_string(payload, len, "audio_codec");
+	prof->width = (uint32_t)json_get_u64(payload, len, "width", 0);
+	prof->height = (uint32_t)json_get_u64(payload, len, "height", 0);
+	prof->fps = (uint32_t)json_get_u64(payload, len, "fps", 0);
+	prof->bitrate_kbps = json_get_u64(payload, len, "video_bitrate_kbps", 0);
+	prof->audio_channels = (uint32_t)json_get_u64(payload, len, "audio_channels", 0);
 	path_s = json_get_string(payload, len, "path");
+	if (path_s)
+		snprintf(pathd, sizeof(pathd), "%.120s", path_s);
+	else
+		snprintf(pathd, sizeof(pathd), "?");
 
 	/* Provisional limit enforcement (advertised maxima; real negotiation is
 	 * TODO(H3)). Clamps are logged, never silent. */
-	if (prof.width > 1920) { LOGW("clamping width %u -> 1920", prof.width); prof.width = 1920; }
-	if (prof.height > 1080) { LOGW("clamping height %u -> 1080", prof.height); prof.height = 1080; }
-	if (prof.fps > 30) { LOGW("clamping fps %u -> 30", prof.fps); prof.fps = 30; }
-	if (prof.bitrate_kbps == 0)
-		prof.bitrate_kbps = cfg.def_bitrate_kbps;
-	if (prof.bitrate_kbps > 8000) {
-		LOGW("clamping bitrate %" PRIu64 " -> 8000 kbps", prof.bitrate_kbps);
-		prof.bitrate_kbps = 8000;
+	if (prof->width > 1920) { LOGW("clamping width %u -> 1920", prof->width); prof->width = 1920; }
+	if (prof->height > 1080) { LOGW("clamping height %u -> 1080", prof->height); prof->height = 1080; }
+	if (prof->fps > 30) { LOGW("clamping fps %u -> 30", prof->fps); prof->fps = 30; }
+	if (prof->bitrate_kbps == 0)
+		prof->bitrate_kbps = cfg.def_bitrate_kbps;
+	if (prof->bitrate_kbps > 8000) {
+		LOGW("clamping bitrate %" PRIu64 " -> 8000 kbps", prof->bitrate_kbps);
+		prof->bitrate_kbps = 8000;
 	}
 
 	if (cfg.mode_echo) {
 		sess_state = SESS_ACTIVE;
 		last_activity_ms = mono_ms();
 		send_ok();
-		LOGI("echo session opened (path=%s)", path_s ? path_s : "?");
+		LOGI("echo session opened (path=%s)", pathd);
 	} else {
-		/* §12.4 r7: unsupported audio target => clean error BEFORE engine
-		 * spawn (session stays IDLE; the host falls back locally). */
-		if (!audio_target_ok(prof.audio_codec)) {
+		/* §12.4 r7: unsupported audio target => clean error BEFORE the
+		 * engine spawns (session stays IDLE; the host falls back locally). */
+		if (!audio_target_ok(prof->audio_codec)) {
 			char msg[96];
 			snprintf(msg, sizeof(msg), "unsupported audio target '%.32s'",
-			     prof.audio_codec ? prof.audio_codec : "?");
+			     prof->audio_codec ? prof->audio_codec : "?");
 			LOGW("open refused: %s", msg);
 			send_err(msg);
-			goto out;
+			goto refuse;
 		}
-		if (engine.ops->start(&engine, &prof) != 0) {
-			send_err("engine start failed");
-			goto out;
+		/* F1 (dev-pass 2026-12-31): the engine spawn is DEFERRED — the
+		 * first bytes buffered in in_ring sniff the input container
+		 * (sess_try_start_engine) before ffmpeg is spawned, so Matroska
+		 * and MPEG-TS both work with one daemon. A missing/unexecutable
+		 * engine is still a clean synchronous refusal here (the session
+		 * stays IDLE — no leak, no watchdog noise). */
+		if (access(cfg.ffmpeg_bin, X_OK) != 0) {
+			char msg[160];
+			snprintf(msg, sizeof(msg), "engine unavailable: %s (%s)",
+			     cfg.ffmpeg_bin, strerror(errno));
+			LOGW("open refused: %s", msg);
+			send_err(msg);
+			goto refuse;
 		}
 		sess_state = SESS_ACTIVE;
 		last_activity_ms = mono_ms();
 		send_ok();
 		snprintf(ev, sizeof(ev),
 			 "{\"event\":\"session\",\"state\":\"started\",\"video\":\"%s\",\"audio\":\"%s\"}",
-			 prof.video ? prof.video : "?",
-			 prof.audio_codec ? prof.audio_codec : "aac");
+			 prof->video ? prof->video : "?",
+			 prof->audio_codec ? prof->audio_codec : "aac");
 		send_event(ev);
-		LOGI("transcode session opened: path=%s src-video=%s %ux%u@%u audio=%s",
-		     path_s ? path_s : "?", prof.video ? prof.video : "?",
-		     prof.width, prof.height, prof.fps,
-		     prof.audio_codec ? prof.audio_codec : "aac");
+		LOGI("transcode session opened: path=%s src-video=%s %ux%u@%u audio=%s "
+		     "(engine deferred: input sniff)",
+		     pathd, prof->video ? prof->video : "?",
+		     prof->width, prof->height, prof->fps,
+		     prof->audio_codec ? prof->audio_codec : "aac");
 	}
-out:
 	free(path_s);
-	free((char *)prof.video);
-	free((char *)prof.audio_codec);
+	return;
+refuse:
+	free(path_s);
+	free((char *)prof->video);
+	free((char *)prof->audio_codec);
+	memset(prof, 0, sizeof(*prof));
 }
 
 static void handle_ctrl_req(const nj_frame_t *f)
@@ -1725,6 +1890,71 @@ static void pump_out_frames(void)
 	}
 }
 
+/* ------------------------------------------------- input sniff (F1) --------
+ * Deferred engine spawn: open buffers input without spawning ffmpeg; the
+ * first bytes in in_ring pick the demuxer per session, THEN the engine
+ * spawns. The sniff only peeks — every byte stays queued for the pump:
+ *   EBML magic 1A 45 DF A3           -> matroska
+ *   0x47 sync byte every 188 B (x3)  -> mpegts
+ *   EOD with < 3 packets buffered, or no magic in the first 64 KiB
+ *                                   -> cfg.input_fmt (legacy behaviour)
+ */
+#define SNIFF_EBML_LEN 4
+/* Three 0x47 sync checks at packet starts 0/188/376 => need byte 376,
+ * i.e. 2*188+1 bytes buffered (the old 3*188 threshold exceeded the 512-byte
+ * peek window and made the TS branch unreachable — found same-day). */
+#define SNIFF_TS_LEN   (2 * 188 + 1)
+#define SNIFF_GIVEUP   (64 * 1024) /* no-magic cap: fall back, never wait forever */
+
+static void sess_try_start_engine(void)
+{
+	static uint8_t head[512];
+	size_t used = ring_used(&in_ring);
+	const char *fmt = NULL;
+	const char *why = NULL;
+
+	if (engine.started)
+		return;
+	if (used == 0 && !host_eod)
+		return; /* wait for the first DATA_IN (or an EOD-only session) */
+
+	if (used >= SNIFF_EBML_LEN) {
+		size_t got = ring_peek(&in_ring, head, sizeof(head));
+		if (got >= SNIFF_EBML_LEN &&
+		    !memcmp(head, "\x1a\x45\xdf\xa3", SNIFF_EBML_LEN)) {
+			fmt = "matroska";
+			why = "EBML magic";
+		} else if (got >= SNIFF_TS_LEN && head[0] == 0x47 &&
+			   head[188] == 0x47 && head[376] == 0x47) {
+			fmt = "mpegts";
+			why = "0x47 sync cadence";
+		}
+	}
+	if (!fmt) {
+		if (used >= SNIFF_GIVEUP) {
+			fmt = cfg.input_fmt;
+			why = "no container magic in first 64 KiB";
+		} else if (host_eod) {
+			fmt = cfg.input_fmt;
+			why = "EOD before the sniff window filled";
+		} else {
+			return; /* more input expected: keep the ring buffered */
+		}
+	}
+
+	sess_input_fmt = fmt;
+	LOGI("input sniff: %zu bytes buffered -> -f %s (%s); spawning engine",
+	     used, fmt, why);
+	if (engine.ops->start(&engine, &sess_prof) != 0) {
+		LOGE("deferred engine start failed (input-fmt=%s)", fmt);
+		send_event("{\"event\":\"session\",\"state\":\"engine_error\","
+			  "\"reason\":\"deferred engine start failed\"}");
+		session_teardown("deferred engine start failed");
+	}
+}
+
+static void echo_pump(void); /* G3 loopback passthrough (defined near echo_maybe_finish) */
+
 /* Feed the engine from the input ring; pull engine stdout into the output
  * ring. Returns 1 when a hard engine error occurred (caller tears down). */
 static int engine_pump(void)
@@ -1732,8 +1962,15 @@ static int engine_pump(void)
 	static uint8_t tmp[64 * 1024];
 	size_t n;
 
-	if (!engine.started)
+	if (!engine.started) {
+		if (sess_state == SESS_ACTIVE) {
+			if (cfg.mode_echo)
+				echo_pump(); /* G3 loopback passthrough */
+			else
+				sess_try_start_engine(); /* F1: sniff, then spawn */
+		}
 		return 0;
+	}
 
 	/* stdout -> output ring (skip reading while nearly full: backpressure) */
 	if (ring_free(&out_ring) >= sizeof(tmp) / 2) {
@@ -1787,13 +2024,44 @@ static int session_finishable(void)
 	return ring_used(&out_ring) == 0;
 }
 
-/* Echo-mode completion: after host EOD, once the ring is empty, answer with
- * our EOD (same tx FIFO => ordered after any queued DATA_OUT bytes). */
+/* G3 loopback data path (was promised by the header/usage/caps but never
+ * implemented — found during the F5 dev-pass 2026-12-31: echo sessions took
+ * the input and returned NOTHING). DATA_IN bytes ride straight back as
+ * DATA_OUT under the same backpressure discipline as the engine path:
+ * out_ring full => pump_out_frames stops consuming => we stop copying. */
+static void echo_pump(void)
+{
+	static uint8_t tmp[16 * 1024];
+	size_t n, room, w;
+
+	for (;;) {
+		room = ring_free(&out_ring);
+		if (room < 1024)
+			return; /* output backpressure: resume next pass */
+		n = ring_peek(&in_ring, tmp, sizeof(tmp));
+		if (!n)
+			return; /* input drained */
+		w = n < room ? n : room;
+		if (ring_push(&out_ring, tmp, w) != 0)
+			return; /* raced full: resume next pass */
+		ring_consume(&in_ring, w);
+		last_activity_ms = mono_ms();
+		if (w < n)
+			return; /* out_ring filled mid-chunk */
+	}
+}
+
+/* Echo-mode completion: after host EOD, once BOTH rings are empty, answer
+ * with our EOD. in_ring alone is NOT enough: bytes still sitting in out_ring
+ * have not been framed into DATA_OUT yet, and an EOD queued now would land
+ * in the tx FIFO AHEAD of them (ordering violation the host would see as
+ * end-of-stream before the tail of the echoed data). With out_ring empty,
+ * every echoed byte is already in the tx queue => our EOD follows them. */
 static void echo_maybe_finish(void)
 {
 	if (!cfg.mode_echo || !host_eod)
 		return;
-	if (ring_used(&in_ring) != 0)
+	if (ring_used(&in_ring) != 0 || ring_used(&out_ring) != 0)
 		return;
 	tx_send(NJ_TEOD, NULL, 0);
 	LOGI("echo: EOD sent to host (rx=%" PRIu64 " tx=%" PRIu64 ")", ctr_frames_in, ctr_frames_out);
@@ -2240,6 +2508,7 @@ int main(int argc, char **argv)
 		sigaction(SIGALRM, &sa, NULL);
 	}
 
+	caps_enum_audio_decoders(); /* F2: caps audio_decode mirrors the real engine */
 	caps_build();
 	caps_write_file();
 	LOGI("%s %s starting: mode=%s tick=%ums ring=%zuMiB stall=%ums mount=%s func=%s",

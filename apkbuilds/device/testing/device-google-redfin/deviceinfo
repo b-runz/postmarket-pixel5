@@ -22,10 +22,14 @@ deviceinfo_chassis="handset"
 # device-side address so the link does not depend on initramfs timing, and
 # unudhcpd (172.16.42.1, boot runlevel) serves DHCP on it.
 deviceinfo_usb_network_function="ncm.usb0"
-# Gadget identity of the proven appliance composite: the host side (plan
-# "Device facts", nasjelly usb-transcode-test config) matches 1d6b:0104.
-deviceinfo_usb_idVendor="0x1D6B"
-deviceinfo_usb_idProduct="0x0104"
+# Gadget identity — D1 PIN (dev-pass 2026-12-31 F6): the host-discovery pair
+# 0x1234:0x0001 (nasjelly src/usb_dev.rs DEFAULT_VID/PID). nasjelly-gadget.sh
+# step 2b asserts the same pair at runtime on every boot; the host config
+# carries both this and the old gadget default 1d6b:0104 in `candidates`
+# during the transition (campaign R7). Takes effect in shipped images at the
+# next production build (initfs composition reads these values).
+deviceinfo_usb_idVendor="0x1234"
+deviceinfo_usb_idProduct="0x0001"
 # The initramfs must be a legacy lz4 ramdisk (magic 02214c18) for the redfin ABL
 deviceinfo_initfs_compression="lz4"
 
