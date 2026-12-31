@@ -223,7 +223,7 @@ jobs:
           find pkgs-cache -type f -exec ls -lh {} +
 
       - name: Collect firmware/device evidence (non-fatal)
-        # plan/serial.md phase 1+2 packaging evidence, collected post-build so
+        # packaging evidence, collected post-build so
         # a miss is visible in the run log without extra CI cycles. Never fails
         # the run (exit 0 at the end).
         run: |

@@ -1,11 +1,19 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=13
+# r20: K3s kernel prep (docs/PLAN-k3s-kernel-prep.md) - iptables frontend dep
+# (Alpine's nft-based "iptables" package) + cgroup2 boot mount service.
+pkgrel=20
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
 license="MIT"
+# K3s prep (docs/PLAN-k3s-kernel-prep.md step 3): "iptables" is the frozen
+# Alpine v3.25 feed's nft-based firewall frontend (provides cmd:iptables-nft,
+# cmd:xtables-nft-multi, ip6tables*) - the plan's "iptables-nft" is the Debian
+# name for it; the legacy binaries live in the separate iptables-legacy
+# package, which is NOT wanted. NOTE: no comments inside depends= - apk
+# parses every line as a dependency name.
 depends="
 	android-tools-mkbootimg
 	connman
@@ -14,7 +22,10 @@ depends="
 	firmware-google-redfin-venus
 	firmware-google-redfin-wlan
 	ffmpeg
+	ffmpeg-patched
+	iptables
 	linux-google-redfin
+	nasjelly-tcd
 	postmarketos-base
 	soc-qcom
 	unudhcpd
@@ -33,17 +44,22 @@ install="$pkgname.post-install $pkgname.post-upgrade"
 # "pkg" (pmb/build/other.py), so a vendored "src" tree never reaches the build
 # chroot and $startdir/src/... cannot be installed.
 source="
+	cgroup2-mount.initd
 	deviceinfo
 	files-initfs
 	kernel-cmdline.conf
 	machine-info
 	modules-initfs
 	modules-load-venus.conf
+	nasjelly-gadget.initd
+	nasjelly-gadget.sh
 	pmos-default-route.start
 	pmos-time-sync.start
 	serial-console.initd
 	serial-console.sh
 	unudhcpd-usb0.conf
+	usb0-address.initd
+	usb0-address.sh
 "
 
 package() {
@@ -96,7 +112,54 @@ package() {
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/serial-console "$pkgdir"/etc/runlevels/boot/serial-console
 
-	# --- etc/runlevels/boot/connman (Wi-Fi: plan/serial.md phase 2) ---
+	# --- usr/lib/device-google-redfin/nasjelly-gadget.sh (f_fs gadget helper) ---
+	# Composes ffs.tc into the EXISTING composite gadget alongside rndis.usb0
+	# (single-UDC resolution of spec D1/D4's "g-tc" wording; leaves the UDC
+	# unbound — nasjelly-tcd binds after writing descriptors). Rootfs-boot only;
+	# never touches initramfs/rescue files (spec D4 hard rule).
+	install -Dm755 "$srcdir"/nasjelly-gadget.sh "$pkgdir"/usr/lib/device-google-redfin/nasjelly-gadget.sh
+
+	# --- etc/init.d/nasjelly-gadget + runlevels/boot/nasjelly-gadget (ENABLED)
+	# PHASE 2 (docs/PLAN-2026-12-31-normal-os.md): the r14 -ENODEV deadlock
+	# era is over — nasjelly-tcd now waits for ffs.tc, writes the descriptors
+	# itself and binds the UDC only once everything is ready, and the full
+	# appliance ran end-to-end green (handoff 2026-12-30). Enabled at boot;
+	# ordering: `before nasjelly-tcd` in this unit, `need nasjelly-gadget`
+	# in the daemon's unit.
+	install -Dm755 "$srcdir"/nasjelly-gadget.initd "$pkgdir"/etc/init.d/nasjelly-gadget
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/nasjelly-gadget "$pkgdir"/etc/runlevels/boot/nasjelly-gadget
+
+	# --- usr/lib/device-google-redfin/usb0-address.sh + init.d + runlevel ----
+	# R18 (normal-os 2026-12-31): the device-side USB network address is now
+	# asserted by this oneshot BEFORE unudhcpd.usb0 — the initramfs assignment
+	# it replaces raced gadget bind/enumeration and silently did not stick
+	# (ARP black hole on an enumerated composite). See usb0-address.sh header.
+	install -Dm755 "$srcdir"/usb0-address.sh "$pkgdir"/usr/lib/device-google-redfin/usb0-address.sh
+	install -Dm755 "$srcdir"/usb0-address.initd "$pkgdir"/etc/init.d/usb0-address
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/usb0-address "$pkgdir"/etc/runlevels/boot/usb0-address
+
+	# --- etc/init.d/cgroup2-mount + runlevels/boot -------------------------
+	# K3s prep (docs/PLAN-k3s-kernel-prep.md step 3): cgroup v2 unified mount
+	# at /sys/fs/cgroup. Verified absent on the running appliance (plain sysfs
+	# dir; openrc's own cgroups script disabled + v1-only) - see the initd
+	# header. Enabled at boot; stop() is a deliberate no-op (shutdown race).
+	install -Dm755 "$srcdir"/cgroup2-mount.initd "$pkgdir"/etc/init.d/cgroup2-mount
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/cgroup2-mount "$pkgdir"/etc/runlevels/boot/cgroup2-mount
+
+	# --- etc/runlevels/boot/syslog (message logging) -----------------------
+	# R19 (normal-os 2026-12-31): busybox-openrc ships /etc/init.d/syslog but
+	# nothing enabled it — every syslog(3) line (nasjelly-tcd engine banner,
+	# session lifecycle, ffs telemetry) was dropped, leaving the plan's
+	# device-log evidence ("transcode session finished", "teardown: natural
+	# finish") nowhere to land. Enabled here: logs go to the 4 MiB SHM ring
+	# (/etc/conf.d/syslog, -C4048) visible via `logread`. Durable/file logging
+	# stays a possible follow-up decision, not this fix's scope.
+	ln -sf /etc/init.d/syslog "$pkgdir"/etc/runlevels/boot/syslog
+
+	# --- etc/runlevels/boot/connman (Wi-Fi) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
 	# associates from stored credentials unattended. One-time provisioning of
 	# SSID/PSK happens over the serial console (connmanctl) or by dropping a
@@ -105,15 +168,20 @@ package() {
 }
 
 sha512sums="
-d544b8d27779c4797579b0f98529ccd67eef9ba6dce439d4c92a32eeccf9c6b19e3ba8312055d49ff114c87b316646b0af61d7fb58d4b7ed21b80911e08a46fe  deviceinfo
+6e07ce6832e8d21d3e12b7dc4e7429da4d6c136796ec8d34d0b96cde8c9c597d0ca65f845c1ec5629bdb220d3623b168cce160ed8bd95de3e9bd7928a00a261b  cgroup2-mount.initd
+873b344a9a6f8199f3fab5371ca7847d98d049311883528c2fb0bc27b97fe83d90c8e59df52349fcfef4851f941a6a9fbdc4f99d16be642072a8b34c5dfac997  deviceinfo
 6584a9dea4c22ac4d9c5f9c06987a2b8c7abfb11bc1edc08a034972f5c105d31d01fb50f35b2629292ba1b3d547c3c490095cdcfe6144da56670f8a83227aa79  files-initfs
 8abfcd3ea9a2923677ec680a62e6dc81d4318dbdc61ab0caf31e3c32e7ca13f195a7c3180b60c188d43ecc7854e771d0a1a15de952089e84bdc33ccbcc63995f  kernel-cmdline.conf
 d27926153f9e2d76c0c88646b91217d916dab70da8bf8971b94326aea4b5beec0bf07378e072a0191c6f29504f1441cff9c39337838dcb74aa60cad4b0aaa7ee  machine-info
 92dac02cbeeab83f2750193f8b89726c22350586ad360b3a5cb5e007ab48a71d89d41502a39f1dd2692bee4177c2ec816fb994a467643a176118f4da63c21d4a  modules-initfs
 55a07689f603b3ea2cb63d587aa1d8f45915e1c12f1d85f48dd46b7df36130adee763602352370ceb8f8e6aa88c0f72d8352519ca2890a0cd288640edea2297e  modules-load-venus.conf
-0ea8687aaea71f55df152b042e005fc3d00290ce6af6c1266241b54f0babe8122c2008171079af2c8506c82bcb5819761d291f83657956f81f49151e6acd3ac9  pmos-default-route.start
+bcff61ca050b0e6d939d6137961772c57351891ad0c5d8d538b0f398b725a0678cb515a5dceb20f74f1ebb786dad97c6d894acd82c81bf7fa3a16eae2c767335  nasjelly-gadget.initd
+1209a297048ebb385f313898b0481ecb23ea70c209c42853b9bcdc177b28edb4696f9219dccaa4ec8ae9503b8e508e5af17306b7694deaad8bc79e9d39b6cae7  nasjelly-gadget.sh
+e2c9ada414866f19a383c011abe1373d545ff965874d9c52a10f153b060755d2dfa10237f10881057b00b86fcf3a6995b6000d7d614d4c95c2d2b58c79983227  pmos-default-route.start
 49315ca49d15509e1abce6af2cf522b833855a1b53901a254726c90aa65815f54407fdef4148803c789a8e4270d1da8276fa2aaa9401bd878775fe915b684c7e  pmos-time-sync.start
 ee9f02277b71998323414847d85ae03c1d2de1c710a3d86f9dddc1ab6c34e3ff13da46611d34b80691d61e32646d2398fedfa38e9e120ed0eb43cf1e742c9eb3  serial-console.initd
-aeb7e17dcfc911217f560e1fa12dd913c3a17d0abc73c46aff70036f77eebd543664fe23b0b2006ec070abd031f8e6eb19a9f2e7b44fb022458a1349e508158b  serial-console.sh
+e6860cc45e5ec14a614cccd10091983cdf9b061d954f80230407494ed7a9559e186070b9b26598cda377828913069c2d083a6a9354e4943ce43dd76a0e7c101b  serial-console.sh
 8df9cc1b30dabffea5f7617aa44962b9e932bb416e6e0a40f708eab86e7c6ea9c0f6e1d71c5ea15886b59e42a5f7cfa29f87c5d85eef957db21c3fa9837867af  unudhcpd-usb0.conf
+769d2f60c651c6899c457a545f8a8a9cbab20a9b99e75363979412736b60efeb0c1a5fe648528732e0cfc55914dd19c5d003e5e0070339d803bbaed1e0a5f78d  usb0-address.initd
+1590b7cb8a15e3fa37e16dfe121ec856e3bb15bd820e184aff70f25f4ab528965f9eeb514dcc128f3d7cdd52fb478a063079bac687f125e14fe233ec9f7cc618  usb0-address.sh
 "

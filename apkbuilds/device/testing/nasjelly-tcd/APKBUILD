@@ -1,0 +1,134 @@
+# Maintainer: b-runz <b-runz@users.noreply.github.com>
+# nasjelly USB hardware-transcode daemon — device side (host spec lives in the
+# nasjelly repo; integration brief: docs/PLAN-2026-12-31-normal-os.md).
+# Wire format: FROZEN v1, byte-compatible with the host crate nasjelly-tc-proto
+# (interop-verified against golden vectors from the real proto crate).
+pkgname=nasjelly-tcd
+pkgver=0.2.0
+pkgrel=0
+pkgdesc="USB hardware-transcode daemon for the nasjelly appliance (Pixel 5 / redfin, f_fs gadget)"
+arch="aarch64"
+url="https://postmarketos.org"
+license="MIT"
+# Runtime engine: the PATCHED ffmpeg package (V4L2 M2M extradata fix), wired
+# as TCD_FFMPEG_BIN in /etc/conf.d/nasjelly-tcd (Phase 2 of the normal-os
+# plan). Echo/loopback modes never spawn it, but the dependency is
+# unconditional so `pmbootstrap install` always bakes the engine into the
+# rootfs — no runtime staging, no distro-ffmpeg fallback ambiguity.
+depends="ffmpeg-patched"
+# clang/lld are pinned core toolchain in chroot_native (configs/toolchain.versions):
+# declaring them documents intent and is a satisfied no-op (no new installs, no drift).
+makedepends="clang lld llvm23"
+# !strip: abuild's default stripper is the HOST binutils `strip`, which cannot
+# read foreign-format ELFs ("Unable to recognise the format"). We strip the
+# aarch64 binary ourselves in package() with llvm-strip from the pinned
+# llvm23 toolchain (llvm23-linker-tools does not ship llvm-strip).
+options="!check !archcheck !tracedeps !strip pmb:cross-native"
+
+# Payload files live flat next to this APKBUILD (repo convention: pmbootstrap
+# copies every aport entry except "src"/"pkg" into $srcdir — see
+# pmb/build/other.py copy_to_buildpath()). The aarch64 musl sysroot is the
+# frozen feed's OWN musl-dev apk (version-identical to the pinned native
+# musl-dev 1.2.6-r7), fetched like any remote source and extracted in prepare().
+source="
+	Makefile
+	nj_wire.h
+	nj_wire.c
+	nasjelly-tcd.c
+	nasjelly-tcd.initd
+	nasjelly-tcd.confd
+	musl-dev-aarch64.apk::https://dl-3.alpinelinux.org/alpine/v3.25/main/aarch64/musl-dev-1.2.6-r7.apk
+	compiler-rt-aarch64.apk::https://dl-3.alpinelinux.org/alpine/v3.25/main/aarch64/compiler-rt-23.1.6-r0.apk
+"
+
+prepare() {
+	# Extract two runtime-provider apks from the frozen feed (aarch64 repo):
+	#  - musl-dev: the aarch64 musl sysroot (headers + libc.a + crt objects);
+	#    version-identical to the PINNED native musl-dev 1.2.6-r7.
+	#  - compiler-rt: clang's OWN aarch64-musl CRT (clang_rt.crtbegin/crtend +
+	#    libclang_rt.builtins). Without it, cross-linking fails on missing
+	#    crtbeginT.o/-lgcc (no cross-gcc exists in this feed, and installing
+	#    compiler-rt via makedepends would risk a version conflict against the
+	#    pinned clang23 holds — vendoring keeps chroot_native untouched).
+	#    NOTE the feed's compiler-rt is 23.1.6-r0 while chroot clang is pinned
+	#    23.1.7-r0: empirically fine (resource dirs are keyed by MAJOR version
+	#    only: lib/clang/23/...). Re-check on any deliberate toolchain bump day.
+	# APKv3 is a gzip tar; abuild does not auto-unpack unknown ".apk" sources.
+	mkdir -p "$srcdir/sysroot" "$srcdir/clang-rt"
+	tar -xzf "$srcdir/musl-dev-aarch64.apk" -C "$srcdir/sysroot"
+	tar -xzf "$srcdir/compiler-rt-aarch64.apk" -C "$srcdir/clang-rt"
+	test -f "$srcdir/sysroot/usr/lib/libc.a" || {
+		echo "FATAL: sysroot extraction failed (no usr/lib/libc.a)" >&2
+		exit 1
+	}
+	test -f "$srcdir/sysroot/usr/include/stdio.h" || {
+		echo "FATAL: sysroot headers missing" >&2
+		exit 1
+	}
+	test -f "$srcdir/clang-rt/usr/lib/llvm23/lib/clang/23/lib/aarch64-alpine-linux-musl/clang_rt.crtbegin-aarch64.o" || {
+		echo "FATAL: compiler-rt aarch64 CRT missing" >&2
+		exit 1
+	}
+}
+
+build() {
+	# Cross recipe driven explicitly (NEITHER abuild's $CC nor its default
+	# flags): pmbootstrap exports CC=<aarch64 triple>-gcc for pmb:cross-native,
+	# and no such cross-gcc exists in this frozen-feed chroot — the same reason
+	# linux-google-redfin drives clang via LLVM=1 directly. We use the PINNED
+	# clang23 + lld23 with the extracted musl sysroot and clang's own aarch64
+	# CRT (-resource-dir/-rtlib=compiler-rt), statically linked (hermetic
+	# appliance binary; no -lpthread on musl).
+	make -C "$srcdir" \
+		CC="clang --target=aarch64-linux-musl --sysroot=$srcdir/sysroot -resource-dir=$srcdir/clang-rt/usr/lib/llvm23/lib/clang/23 -rtlib=compiler-rt" \
+		CFLAGS="-O2 -std=c11 -Wall -Wextra" \
+		LDFLAGS="-static -fuse-ld=lld" \
+		all
+	# Sanity: the artifact must be an AArch64 STATIC musl ELF, not a host/dyn binary.
+	file "$srcdir/nasjelly-tcd" 2>/dev/null || true
+	readelf -h "$srcdir/nasjelly-tcd" | grep -q "AArch64" || {
+		echo "FATAL: nasjelly-tcd is not an AArch64 ELF" >&2
+		exit 1
+	}
+	if readelf -l "$srcdir/nasjelly-tcd" 2>/dev/null | grep -q "INTERP"; then
+		echo "FATAL: binary has PT_INTERP (dynamically linked; expected static musl)" >&2
+		exit 1
+	fi
+}
+
+package() {
+	install -Dm755 "$srcdir/nasjelly-tcd" "$pkgdir/usr/bin/nasjelly-tcd"
+	# Foreign-architecture strip: host binutils strip can't parse aarch64 ELFs
+	# (see options=!strip above); llvm-strip is part of the pinned core
+	# toolchain (llvm23). Use the versioned path: the llvm23 package does not
+	# install an unversioned /usr/bin/llvm-strip symlink.
+	/usr/lib/llvm23/bin/llvm-strip --strip-all "$pkgdir/usr/bin/nasjelly-tcd"
+
+	# --- etc/init.d/nasjelly-tcd + runlevels/boot/nasjelly-tcd (ENABLED) ----
+	# PHASE 2 (docs/PLAN-2026-12-31-normal-os.md): bring-up complete — the
+	# USB transcode appliance ran end-to-end green (handoff 2026-12-30), so
+	# the service is enabled at boot instead of deferring to manual starts.
+	# Ordering is encoded in the unit deps and needs no extra wiring here:
+	# this unit has `need nasjelly-gadget`, the gadget oneshot (device
+	# package) has `before nasjelly-tcd` — composite composition always
+	# precedes descriptor-write + UDC bind, and the daemon waits for ffs.tc
+	# anyway, so boot-order races self-heal.
+	install -Dm755 "$srcdir/nasjelly-tcd.initd" "$pkgdir/etc/init.d/nasjelly-tcd"
+	mkdir -p "$pkgdir/etc/runlevels/boot"
+	ln -sf /etc/init.d/nasjelly-tcd "$pkgdir/etc/runlevels/boot/nasjelly-tcd"
+
+	# --- etc/conf.d/nasjelly-tcd (TCD_* tunables; empty ep overrides =
+	# autodiscovery until the D1 spike pins node names) ---
+	install -Dm644 "$srcdir/nasjelly-tcd.confd" "$pkgdir/etc/conf.d/nasjelly-tcd"
+}
+
+sha512sums="
+fc65734041b3917b6b358cca091af940809379fc07cc58788a945a92aef41c3ce65eac00bcaca452e3bf2e8b62c692bea492b6d1b652d4ee6af167914c4a2ae7  Makefile
+3b4e48de77cf9685b3cd3d0f9030d8e21551ab4c2f1bd3f528ad6df843c970d14950d79b1c626e9a4ceb5dd9840e51ac8722541173b3e5c652ca76fa6d98cf1b  nj_wire.h
+9f014feeb3b0c492a709a9563f1c9ee105aa9dfcf19316d0c0ca06198030c2f629e31ae734a6428a130b7919276769d58d694d0412dbffdc5dec0930ce8ca9ab  nj_wire.c
+35a267e8d23385be90d38e8a54d35912499a9866168ccaafad80d71f64e82546564e8b30f704743aa6d76645237177930450911d20040600b86be14df7b9b48a  nasjelly-tcd.c
+87382f7e1324fd77f72812620862ea0adeecc18051f0052e26480f70524daca0589e5a39c77f36d1f55b35a4abac54c178bdaf9db58e9ab26e08adddf47e0c06  nasjelly-tcd.initd
+9dccd8d0a54fe3307c91e74a044c876952d331294379f9466a7011b89161c1efa55bbd37595e5c569a3f17293ebca088837131929c32ffb6bc0ce0522704ab97  nasjelly-tcd.confd
+ac835defb732d6ce7117a64e54ce2d79529db61f72f0c24610d9444f9ae277cb941f887fe4a12d9d8d6c4c8d3a186db8f4f4627ab47421353c633bb9bd75ae40  musl-dev-aarch64.apk
+d58e7e9c8ad8df7741ccecf6fa13dd6047a9d6f482f91d236b38daf4e91ec3dcf458937bc944b359bb078aa922d26b6e14e7d961715084c2c3c5f719216ff64b  compiler-rt-aarch64.apk
+"

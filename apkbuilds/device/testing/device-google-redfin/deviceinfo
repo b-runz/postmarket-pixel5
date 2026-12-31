@@ -13,11 +13,19 @@ deviceinfo_arch="aarch64"
 # Device related
 deviceinfo_chassis="handset"
 
-# USB networking: use the RNDIS function instead of the default NCM.
-# pmbootstrap's initfs binds this configfs function into the usb0 gadget,
-# so the phone boots straight into an ethernet-over-USB link named usb0,
-# which unudhcpd (172.16.42.1, boot runlevel) then serves DHCP on.
-deviceinfo_usb_network_function="rndis.usb0"
+# USB networking: the PROVEN function is NCM. The green 2026-12-30 runs and
+# the pre-RNDIS master history both ran ncm.usb0; the 2026-12-23 rndis.usb0
+# experiment never proved out end-to-end and its cold-boot composites wedged
+# (endpoint stalls / ARP black holes — normal-os session 2026-12-31).
+# pmbootstrap's initfs (init_functions.sh setup_usb_network_configfs) binds this configfs
+# function; the rootfs usb0-address oneshot then idempotently asserts the
+# device-side address so the link does not depend on initramfs timing, and
+# unudhcpd (172.16.42.1, boot runlevel) serves DHCP on it.
+deviceinfo_usb_network_function="ncm.usb0"
+# Gadget identity of the proven appliance composite: the host side (plan
+# "Device facts", nasjelly usb-transcode-test config) matches 1d6b:0104.
+deviceinfo_usb_idVendor="0x1D6B"
+deviceinfo_usb_idProduct="0x0104"
 # The initramfs must be a legacy lz4 ramdisk (magic 02214c18) for the redfin ABL
 deviceinfo_initfs_compression="lz4"
 

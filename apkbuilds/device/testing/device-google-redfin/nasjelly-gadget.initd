@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# nasjelly transcode gadget composition for Google Pixel 5 (redfin).
+# Boot-runlevel oneshot: composes the f_fs function (ffs.tc) into the EXISTING
+# composite gadget next to rndis.usb0 and deliberately leaves the UDC unbound —
+# nasjelly-tcd writes the f_fs descriptors through ep0 (which flips configfs
+# `ready`) and binds the UDC itself, because a composite only binds once every
+# linked function is ready. See nasjelly-gadget.sh header for the full
+# sequencing + the single-UDC resolution of spec D1/D4's "g-tc" wording.
+description="nasjelly transcode gadget composition (ffs.tc alongside rndis)"
+
+depend() {
+	before nasjelly-tcd
+}
+
+start() {
+	ebegin "Composing nasjelly ffs.tc gadget"
+	/usr/lib/device-google-redfin/nasjelly-gadget.sh
+	eend $?
+}

@@ -1,0 +1,31 @@
+#!/sbin/openrc-run
+# K3s prep (docs/PLAN-k3s-kernel-prep.md step 3): mount cgroup v2 (unified)
+# at /sys/fs/cgroup so container runtimes (k3s/containerd/runc) find the
+# controller hierarchy they require.
+#
+# Why this service exists: nothing else in the appliance does this mount.
+# OpenRC as pid 1 has no systemd-style mount convention, the cgroup-script
+# shipped by openrc itself is (a) disabled in every runlevel and (b)
+# cgroup-v1-only. Verified absent on the running appliance 2026-12-31:
+#   stat -fc %T /sys/fs/cgroup  ->  sysfs   (plain dir, nothing mounted)
+#   mount | grep cgroup         ->  (empty)
+description="Mount cgroup2 (unified) at /sys/fs/cgroup"
+
+depend() {
+	after modules
+}
+
+start() {
+	# Idempotent: skip when something already mounted it.
+	mountinfo -q /sys/fs/cgroup && return 0
+	mkdir -p /sys/fs/cgroup
+	mount -t cgroup2 none /sys/fs/cgroup
+	eend $? "failed to mount cgroup2 at /sys/fs/cgroup"
+}
+
+stop() {
+	# Deliberate no-op: once containers are running they hold cgroup
+	# references and the umount would race/fail at shutdown anyway. The
+	# mount dies with the reboot that follows any shutdown.
+	return 0
+}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# redfin serial console (plan/serial.md phase 1): add a CDC-ACM function to
+# redfin serial console: add a CDC-ACM function to
 # the USB gadget the initramfs composed (rndis.usb0 stays intact), then serve
 # a login shell on /dev/ttyGS0 at 115200 baud over the USB cable.
 #

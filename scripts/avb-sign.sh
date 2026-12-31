@@ -9,9 +9,9 @@
 #   3. verify the whole chain with the same key
 #
 # Reference flow (reference by path only — NEVER copy its keys/secrets here):
-#   /home/brj/source/pixel5-kernel/images.sh   (lines 18-26: footer + vbmeta + verify)
-#   /home/brj/source/pixel5-kernel/config.sh   (partition sizes, salt, rollback index)
-#   /home/brj/source/pixel5-kernel/flash.sh    (flash boot/vendor_boot/dtbo/vbmeta, slot b)
+#   /home/brj/source/pixel5-private/images.sh   (lines 18-26: footer + vbmeta + verify)
+#   /home/brj/source/pixel5-private/config.sh   (partition sizes, salt, rollback index)
+#   /home/brj/source/pixel5-private/flash.sh    (flash boot/vendor_boot/dtbo/vbmeta, slot b)
 #
 # The signing key is passed as a path via the AVB_KEY env var. It is read in
 # place by avbtool; its contents are never copied, printed, or committed.
