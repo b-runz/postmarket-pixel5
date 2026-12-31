@@ -41,8 +41,10 @@ TCD_UDC=""           # e.g. the dwc3 instance name (autodiscovered)
 # path + version line at startup (journal tag nasjelly-tcd), so a
 # wrong/missing engine is visible in the journal immediately.
 TCD_FFMPEG_BIN="/usr/bin/ffmpeg-patched"
-# Input container hint for pipe:0. PROVISIONAL (D2/G2 tunes this): MKV sources
-# may want TCD_INPUT_FMT="matroska" plus probing hints in TCD_EXTRA_ARGS.
+# Fallback input container for pipe:0, used ONLY when the per-session magic
+# sniff (F1, 2026-12-31) is inconclusive: EBML -> matroska and the 0x47 sync
+# cadence -> mpegts are detected automatically per session, so MKV and TS both
+# work without touching this knob. It covers exotic/unknown containers only.
 TCD_INPUT_FMT="mpegts"
 TCD_BITRATE_KBPS="4000"
 # Extra ffmpeg CLI arguments (also settable via --extra-args). From
