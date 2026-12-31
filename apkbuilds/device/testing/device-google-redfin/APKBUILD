@@ -1,7 +1,8 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=19
+# r20: K3s kernel prep (docs/PLAN-k3s-kernel-prep.md) - iptables-nft runtime dep.
+pkgrel=20
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -15,6 +16,12 @@ depends="
 	firmware-google-redfin-wlan
 	ffmpeg
 	ffmpeg-patched
+	# K3s prep (PLAN-k3s-kernel-prep.md step 3): kube-proxy/k3s iptables
+	# frontend. The plan says "iptables-nft" (Debian naming); in the frozen
+	# Alpine v3.25 feed the nft-based frontend IS the main "iptables" package
+	# (provides cmd:iptables-nft, cmd:xtables-nft-multi, ip6tables*; the
+	# legacy binaries live in the separate iptables-legacy package, not wanted).
+	iptables
 	linux-google-redfin
 	nasjelly-tcd
 	postmarketos-base
