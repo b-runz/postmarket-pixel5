@@ -8,6 +8,12 @@ work/
 # pmbootstrap workdir used by this checkout (see docs/fast-pickup.md)
 /build/
 
+# in-tree triage-build outputs (master-plan clang cross recipe builds the
+# daemon next to its sources; see docs/DEV-PASS-2026-12-31-gadget-gaps.md §3).
+# The deliverable is always the apkbuild, never these files.
+apkbuilds/device/testing/nasjelly-tcd/nasjelly-tcd
+apkbuilds/device/testing/nasjelly-tcd/*.o
+
 # Python
 __pycache__/
 *.pyc
