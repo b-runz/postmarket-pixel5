@@ -42,6 +42,14 @@
  *                pipeline can replace it without touching the loop (the spec's
  *                VIDIOC_REQBUFS-reset teardown maps to fd-close/kill for a
  *                subprocess engine — see README "engine teardown mapping").
+ *                r7 (§12.4, caps@0.2): profile `video:"copy"` switches the
+ *                engine to `-c:v copy` — tier-1 audio-offload jobs feed an
+ *                audio-only MPEG-TS slice and no video crosses the USB link;
+ *                profile `audio_codec` selects the ENCODE target (aac|ac3,
+ *                validated against the advertised `audio_encoders` BEFORE the
+ *                engine spawns — an unsupported target is a clean CTRL error
+ *                with the session staying IDLE, so the host can fall back
+ *                locally without a leak or watchdog noise).
  *
  * Skeleton-grade notes (deliberate; resolved during D1/G1-G3 hardware bring-up):
  *   - Runs as ROOT; priv-drop decision + rationale in README.md.
@@ -66,6 +74,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -80,10 +89,10 @@
 #include "nj_wire.h"
 
 #define TCD_NAME    "nasjelly-tcd"
-#define TCD_VERSION "0.1.0"
+#define TCD_VERSION "0.2.0"
 
 /* Provisional capability-schema marker (TODO(H3): freeze with host side). */
-#define CAPS_SCHEMA "nasjelly-tcd/caps@0.1"
+#define CAPS_SCHEMA "nasjelly-tcd/caps@0.2"
 
 /* ------------------------------------------------------------------ utils */
 
@@ -183,7 +192,7 @@ static void usage(const char *argv0)
 	fprintf(stderr,
 		"usage: %s [--echo|--transcode] [options]\n"
 		"  --echo               G3 loopback mode (DATA_IN->DATA_OUT passthrough)\n"
-		"  --transcode          ffmpeg h264_v4l2m2m engine mode (default)\n"
+		"  --transcode          ffmpeg engine mode (default); profile video:\"copy\" = audio offload (§12.4 r7)\n"
 		"  --tick-ms N          STAT cadence ms (default 15; host contract ~5-20)\n"
 		"  --ring-mib N         input ring MiB (default 8)\n"
 		"  --stall-timeout-ms N session watchdog timeout ms (default 30000)\n"
@@ -524,12 +533,15 @@ static void caps_build(void)
 		"{\"codec\":\"h264\",\"engine\":\"v4l2m2m\",\"device\":\"/dev/video1\",\"note\":\"profiles/levels TBD @G2 (venus-enc untested)\"}"
 		"],"
 		"\"audio_decode\":[\"aac\",\"ac3\",\"mp3\",\"opus\",\"flac\",\"vorbis\"],"
-		"\"audio_encode\":[\"aac\"],"
-		"\"audio_note\":\"DTS/DTS-HD not decodable by Alpine ffmpeg builds -> always re-encode to AAC (spec 11.7)\""
+		"\"audio_encode\":[\"aac\",\"ac3\"],"
+		"\"video_copy\":true,"
+		"\"audio_encoders\":[\"aac\",\"ac3\"],"
+		"\"audio_note\":\"DTS/DTS-HD not decodable by Alpine ffmpeg builds -> re-encode to the profile's audio target (r7: aac|ac3)\""
 		"},"
 		"\"limits\":{"
 		"\"max_width\":1920,\"max_height\":1080,\"max_fps\":30,"
 		"\"max_video_bitrate_kbps\":8000,"
+		"\"max_audio_channels\":6,\"max_audio_bitrate_kbps\":640,"
 		"\"max_sessions\":1,"
 		"\"input_ring_bytes\":%zu,"
 		"\"stat_tick_ms\":%u"
@@ -1096,11 +1108,15 @@ static void ff_finish_input(nj_engine_t *e)
 /* argv template (PROVISIONAL — tuned at the D2/G2 encoder proof; extra knobs
  * via TCD_EXTRA_ARGS):
  *   ffmpeg -hide_banner -loglevel warning [extra...] -f <fmt> -i pipe:0
- *          -c:v h264_v4l2m2m -b:v <N>k [-s WxH] [-r fps]
- *          {-c:a aac -ac N | -an} -f matroska pipe:1
+ *          { -c:v h264_v4l2m2m -b:v <N>k [-s WxH] [-r fps]   (default)
+ *          | -c:v copy }                                      (r7: video:"copy")
+ *          { -c:a <aac|ac3> -ac N | -an } -f matroska pipe:1
  * Matroska (not MP4) on the stdout pipe: streamable, no end-of-file moov.
- * Audio: re-encode to AAC by default (DTS et al. undecodable on Alpine
- * ffmpeg builds — spec §11.7); "-an" only when the profile says none/off. */
+ * Audio: re-encode to the profile's target (validated against the advertised
+ * audio_encoders in handle_open; absent => AAC — DTS et al. undecodable on
+ * Alpine ffmpeg builds, spec §11.7); "-an" only when the profile says
+ * none/off. The r7 copy branch backs tier-1 audio offload (§12.4): the input
+ * is an audio-only MPEG-TS slice, so no video ever crosses the USB link. */
 static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 {
 	ff_ctx_t *c;
@@ -1110,6 +1126,7 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 	int na = 0, i, nx = 0;
 	char *extra[16];
 	pid_t pid;
+	int video_copy = prof->video && !strcasecmp(prof->video, "copy");
 
 	c = calloc(1, sizeof(*c));
 	if (!c)
@@ -1153,33 +1170,43 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 		argv[na++] = (char *)cfg.input_fmt;
 		argv[na++] = (char *)"-i";
 		argv[na++] = (char *)"pipe:0";
-		argv[na++] = (char *)"-pix_fmt";
-		argv[na++] = (char *)"nv12";
-		argv[na++] = (char *)"-c:v";
-		argv[na++] = (char *)"h264_v4l2m2m";
-		/* NB: suffix MUST be 'k' — "%llum" shipped 4000 MEVAGABIT/s to ffmpeg
+		if (video_copy) {
+			/* r7 tier-1 (§12.4): no video re-encode; scale/fps/rate options
+			 * are meaningless for a copy and the input may carry no video
+			 * stream at all (audio-only MPEG-TS slice). */
+			argv[na++] = (char *)"-c:v";
+			argv[na++] = (char *)"copy";
+		} else {
+			argv[na++] = (char *)"-pix_fmt";
+			argv[na++] = (char *)"nv12";
+			argv[na++] = (char *)"-c:v";
+			argv[na++] = (char *)"h264_v4l2m2m";
+			/* NB: suffix MUST be 'k' — "%llum" shipped 4000 MEVAGABIT/s to ffmpeg
 			 * (parsed as ~4 bit/s, "extremely low" warning). Unit is kbps. */
-		snprintf(brbuf, sizeof(brbuf), "%lluk", (unsigned long long)prof->bitrate_kbps);
-		argv[na++] = (char *)"-b:v";
-		argv[na++] = brbuf;
-		if (prof->width && prof->height) {
-			snprintf(sbuf, sizeof(sbuf), "%ux%u", prof->width, prof->height);
-			argv[na++] = (char *)"-s";
-			argv[na++] = sbuf;
-		}
-		if (prof->fps) {
-			snprintf(rbuf, sizeof(rbuf), "%u", prof->fps);
-			argv[na++] = (char *)"-r";
-			argv[na++] = rbuf;
+			snprintf(brbuf, sizeof(brbuf), "%lluk", (unsigned long long)prof->bitrate_kbps);
+			argv[na++] = (char *)"-b:v";
+			argv[na++] = brbuf;
+			if (prof->width && prof->height) {
+				snprintf(sbuf, sizeof(sbuf), "%ux%u", prof->width, prof->height);
+				argv[na++] = (char *)"-s";
+				argv[na++] = sbuf;
+			}
+			if (prof->fps) {
+				snprintf(rbuf, sizeof(rbuf), "%u", prof->fps);
+				argv[na++] = (char *)"-r";
+				argv[na++] = rbuf;
+			}
 		}
 		if (prof->audio_codec &&
-		    (!strcmp(prof->audio_codec, "none") || !strcmp(prof->audio_codec, "off"))) {
+		    (!strcasecmp(prof->audio_codec, "none") || !strcasecmp(prof->audio_codec, "off"))) {
 			argv[na++] = (char *)"-an";
 		} else {
+			/* r7: the profile's audio_codec is the ENCODE target (aac|ac3,
+			 * validated in handle_open); absent => engine default AAC. */
 			snprintf(abuf, sizeof(abuf), "%u",
 			     prof->audio_channels ? prof->audio_channels : 2u);
 			argv[na++] = (char *)"-c:a";
-			argv[na++] = (char *)"aac";
+			argv[na++] = (char *)(prof->audio_codec ? prof->audio_codec : "aac");
 			argv[na++] = (char *)"-ac";
 			argv[na++] = abuf;
 		}
@@ -1449,6 +1476,20 @@ static void session_teardown(const char *reason)
 	stall_reported_ms = 0;
 }
 
+/* caps@0.2 (§12.4): the audio encode targets this engine can produce. The
+ * host gates tier-1 appliance use on the advertised `audio_encoders`; anything
+ * else is refused HERE, before the engine spawns, so a mismatch can never
+ * reach ffmpeg — the session stays IDLE (no leak, no watchdog noise) and the
+ * host falls back to local conversion (GL4). */
+static int audio_target_ok(const char *codec)
+{
+	if (!codec)
+		return 1; /* absent => engine default AAC */
+	if (!strcasecmp(codec, "none") || !strcasecmp(codec, "off"))
+		return 1;
+	return !strcasecmp(codec, "aac") || !strcasecmp(codec, "ac3");
+}
+
 static void handle_open(const char *payload, size_t len)
 {
 	char *path_s;
@@ -1487,6 +1528,16 @@ static void handle_open(const char *payload, size_t len)
 		send_ok();
 		LOGI("echo session opened (path=%s)", path_s ? path_s : "?");
 	} else {
+		/* §12.4 r7: unsupported audio target => clean error BEFORE engine
+		 * spawn (session stays IDLE; the host falls back locally). */
+		if (!audio_target_ok(prof.audio_codec)) {
+			char msg[96];
+			snprintf(msg, sizeof(msg), "unsupported audio target '%.32s'",
+			     prof.audio_codec ? prof.audio_codec : "?");
+			LOGW("open refused: %s", msg);
+			send_err(msg);
+			goto out;
+		}
 		if (engine.ops->start(&engine, &prof) != 0) {
 			send_err("engine start failed");
 			goto out;
@@ -1495,12 +1546,14 @@ static void handle_open(const char *payload, size_t len)
 		last_activity_ms = mono_ms();
 		send_ok();
 		snprintf(ev, sizeof(ev),
-			 "{\"event\":\"session\",\"state\":\"started\",\"video\":\"%s\"}",
-			 prof.video ? prof.video : "?");
+			 "{\"event\":\"session\",\"state\":\"started\",\"video\":\"%s\",\"audio\":\"%s\"}",
+			 prof.video ? prof.video : "?",
+			 prof.audio_codec ? prof.audio_codec : "aac");
 		send_event(ev);
-		LOGI("transcode session opened: path=%s src-video=%s %ux%u@%u",
+		LOGI("transcode session opened: path=%s src-video=%s %ux%u@%u audio=%s",
 		     path_s ? path_s : "?", prof.video ? prof.video : "?",
-		     prof.width, prof.height, prof.fps);
+		     prof.width, prof.height, prof.fps,
+		     prof.audio_codec ? prof.audio_codec : "aac");
 	}
 out:
 	free(path_s);
