@@ -1,12 +1,19 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-# r20: K3s kernel prep (docs/PLAN-k3s-kernel-prep.md) - iptables-nft runtime dep.
+# r20: K3s kernel prep (docs/PLAN-k3s-kernel-prep.md) - iptables frontend dep
+# (Alpine's nft-based "iptables" package) + cgroup2 boot mount service.
 pkgrel=20
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
 license="MIT"
+# K3s prep (docs/PLAN-k3s-kernel-prep.md step 3): "iptables" is the frozen
+# Alpine v3.25 feed's nft-based firewall frontend (provides cmd:iptables-nft,
+# cmd:xtables-nft-multi, ip6tables*) - the plan's "iptables-nft" is the Debian
+# name for it; the legacy binaries live in the separate iptables-legacy
+# package, which is NOT wanted. NOTE: no comments inside depends= - apk
+# parses every line as a dependency name.
 depends="
 	android-tools-mkbootimg
 	connman
@@ -16,11 +23,6 @@ depends="
 	firmware-google-redfin-wlan
 	ffmpeg
 	ffmpeg-patched
-	# K3s prep (PLAN-k3s-kernel-prep.md step 3): kube-proxy/k3s iptables
-	# frontend. The plan says "iptables-nft" (Debian naming); in the frozen
-	# Alpine v3.25 feed the nft-based frontend IS the main "iptables" package
-	# (provides cmd:iptables-nft, cmd:xtables-nft-multi, ip6tables*; the
-	# legacy binaries live in the separate iptables-legacy package, not wanted).
 	iptables
 	linux-google-redfin
 	nasjelly-tcd
@@ -42,6 +44,7 @@ install="$pkgname.post-install $pkgname.post-upgrade"
 # "pkg" (pmb/build/other.py), so a vendored "src" tree never reaches the build
 # chroot and $startdir/src/... cannot be installed.
 source="
+	cgroup2-mount.initd
 	deviceinfo
 	files-initfs
 	kernel-cmdline.conf
@@ -137,6 +140,15 @@ package() {
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/usb0-address "$pkgdir"/etc/runlevels/boot/usb0-address
 
+	# --- etc/init.d/cgroup2-mount + runlevels/boot -------------------------
+	# K3s prep (docs/PLAN-k3s-kernel-prep.md step 3): cgroup v2 unified mount
+	# at /sys/fs/cgroup. Verified absent on the running appliance (plain sysfs
+	# dir; openrc's own cgroups script disabled + v1-only) - see the initd
+	# header. Enabled at boot; stop() is a deliberate no-op (shutdown race).
+	install -Dm755 "$srcdir"/cgroup2-mount.initd "$pkgdir"/etc/init.d/cgroup2-mount
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/cgroup2-mount "$pkgdir"/etc/runlevels/boot/cgroup2-mount
+
 	# --- etc/runlevels/boot/syslog (message logging) -----------------------
 	# R19 (normal-os 2026-12-31): busybox-openrc ships /etc/init.d/syslog but
 	# nothing enabled it — every syslog(3) line (nasjelly-tcd engine banner,
@@ -156,6 +168,7 @@ package() {
 }
 
 sha512sums="
+6e07ce6832e8d21d3e12b7dc4e7429da4d6c136796ec8d34d0b96cde8c9c597d0ca65f845c1ec5629bdb220d3623b168cce160ed8bd95de3e9bd7928a00a261b  cgroup2-mount.initd
 873b344a9a6f8199f3fab5371ca7847d98d049311883528c2fb0bc27b97fe83d90c8e59df52349fcfef4851f941a6a9fbdc4f99d16be642072a8b34c5dfac997  deviceinfo
 6584a9dea4c22ac4d9c5f9c06987a2b8c7abfb11bc1edc08a034972f5c105d31d01fb50f35b2629292ba1b3d547c3c490095cdcfe6144da56670f8a83227aa79  files-initfs
 8abfcd3ea9a2923677ec680a62e6dc81d4318dbdc61ab0caf31e3c32e7ca13f195a7c3180b60c188d43ecc7854e771d0a1a15de952089e84bdc33ccbcc63995f  kernel-cmdline.conf
