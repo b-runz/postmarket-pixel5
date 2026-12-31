@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=17
+pkgrel=18
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -48,6 +48,8 @@ source="
 	serial-console.initd
 	serial-console.sh
 	unudhcpd-usb0.conf
+	usb0-address.initd
+	usb0-address.sh
 "
 
 package() {
@@ -118,6 +120,16 @@ package() {
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/nasjelly-gadget "$pkgdir"/etc/runlevels/boot/nasjelly-gadget
 
+	# --- usr/lib/device-google-redfin/usb0-address.sh + init.d + runlevel ----
+	# R18 (normal-os 2026-12-31): the device-side USB network address is now
+	# asserted by this oneshot BEFORE unudhcpd.usb0 — the initramfs assignment
+	# it replaces raced gadget bind/enumeration and silently did not stick
+	# (ARP black hole on an enumerated composite). See usb0-address.sh header.
+	install -Dm755 "$srcdir"/usb0-address.sh "$pkgdir"/usr/lib/device-google-redfin/usb0-address.sh
+	install -Dm755 "$srcdir"/usb0-address.initd "$pkgdir"/etc/init.d/usb0-address
+	mkdir -p "$pkgdir"/etc/runlevels/boot
+	ln -sf /etc/init.d/usb0-address "$pkgdir"/etc/runlevels/boot/usb0-address
+
 	# --- etc/runlevels/boot/connman (Wi-Fi) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
 	# associates from stored credentials unattended. One-time provisioning of
@@ -135,9 +147,11 @@ d27926153f9e2d76c0c88646b91217d916dab70da8bf8971b94326aea4b5beec0bf07378e072a019
 55a07689f603b3ea2cb63d587aa1d8f45915e1c12f1d85f48dd46b7df36130adee763602352370ceb8f8e6aa88c0f72d8352519ca2890a0cd288640edea2297e  modules-load-venus.conf
 bcff61ca050b0e6d939d6137961772c57351891ad0c5d8d538b0f398b725a0678cb515a5dceb20f74f1ebb786dad97c6d894acd82c81bf7fa3a16eae2c767335  nasjelly-gadget.initd
 1209a297048ebb385f313898b0481ecb23ea70c209c42853b9bcdc177b28edb4696f9219dccaa4ec8ae9503b8e508e5af17306b7694deaad8bc79e9d39b6cae7  nasjelly-gadget.sh
-0ea8687aaea71f55df152b042e005fc3d00290ce6af6c1266241b54f0babe8122c2008171079af2c8506c82bcb5819761d291f83657956f81f49151e6acd3ac9  pmos-default-route.start
+e2c9ada414866f19a383c011abe1373d545ff965874d9c52a10f153b060755d2dfa10237f10881057b00b86fcf3a6995b6000d7d614d4c95c2d2b58c79983227  pmos-default-route.start
 49315ca49d15509e1abce6af2cf522b833855a1b53901a254726c90aa65815f54407fdef4148803c789a8e4270d1da8276fa2aaa9401bd878775fe915b684c7e  pmos-time-sync.start
 ee9f02277b71998323414847d85ae03c1d2de1c710a3d86f9dddc1ab6c34e3ff13da46611d34b80691d61e32646d2398fedfa38e9e120ed0eb43cf1e742c9eb3  serial-console.initd
 e6860cc45e5ec14a614cccd10091983cdf9b061d954f80230407494ed7a9559e186070b9b26598cda377828913069c2d083a6a9354e4943ce43dd76a0e7c101b  serial-console.sh
 8df9cc1b30dabffea5f7617aa44962b9e932bb416e6e0a40f708eab86e7c6ea9c0f6e1d71c5ea15886b59e42a5f7cfa29f87c5d85eef957db21c3fa9837867af  unudhcpd-usb0.conf
+769d2f60c651c6899c457a545f8a8a9cbab20a9b99e75363979412736b60efeb0c1a5fe648528732e0cfc55914dd19c5d003e5e0070339d803bbaed1e0a5f78d  usb0-address.initd
+1590b7cb8a15e3fa37e16dfe121ec856e3bb15bd820e184aff70f25f4ab528965f9eeb514dcc128f3d7cdd52fb478a063079bac687f125e14fe233ec9f7cc618  usb0-address.sh
 "

@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+# Keeps the device-side USB network address (172.16.42.1/16) true regardless
+# of what the initramfs managed to configure, so unudhcpd.usb0 — and with it
+# the SSH/rescue path — has a deterministic precondition. See usb0-address.sh
+# header for the failure history this compensates for.
+description="assign device-side USB network address (172.16.42.1/16)"
+command="/usr/lib/device-google-redfin/usb0-address.sh"
+
+depend() {
+	before unudhcpd.usb0
+}
