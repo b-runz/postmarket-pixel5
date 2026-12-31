@@ -1,7 +1,7 @@
 # Maintainer: b-runz <b-runz@users.noreply.github.com>
 pkgname=device-google-redfin
 pkgver=1
-pkgrel=18
+pkgrel=19
 pkgdesc="Device configuration for Google Pixel 5 (redfin)"
 arch="aarch64"
 url="https://postmarketos.org"
@@ -129,6 +129,16 @@ package() {
 	install -Dm755 "$srcdir"/usb0-address.initd "$pkgdir"/etc/init.d/usb0-address
 	mkdir -p "$pkgdir"/etc/runlevels/boot
 	ln -sf /etc/init.d/usb0-address "$pkgdir"/etc/runlevels/boot/usb0-address
+
+	# --- etc/runlevels/boot/syslog (message logging) -----------------------
+	# R19 (normal-os 2026-12-31): busybox-openrc ships /etc/init.d/syslog but
+	# nothing enabled it — every syslog(3) line (nasjelly-tcd engine banner,
+	# session lifecycle, ffs telemetry) was dropped, leaving the plan's
+	# device-log evidence ("transcode session finished", "teardown: natural
+	# finish") nowhere to land. Enabled here: logs go to the 4 MiB SHM ring
+	# (/etc/conf.d/syslog, -C4048) visible via `logread`. Durable/file logging
+	# stays a possible follow-up decision, not this fix's scope.
+	ln -sf /etc/init.d/syslog "$pkgdir"/etc/runlevels/boot/syslog
 
 	# --- etc/runlevels/boot/connman (Wi-Fi) ---
 	# connman-openrc ships /etc/init.d/connman; enable it at boot so wlan0
