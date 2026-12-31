@@ -1145,27 +1145,10 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 		close(out_pipe[1]);
 		close(err_pipe[0]);
 
-		if (cfg.extra_args && *cfg.extra_args) {
-			/* crude space split (documented limitation: no quoted args) */
-			char *s = (char *)cfg.extra_args;
-			while (nx < 15 && *s) {
-				while (*s == ' ')
-					s++;
-				if (!*s)
-					break;
-				extra[nx++] = s;
-				while (*s && *s != ' ')
-					s++;
-				if (*s)
-					*s++ = '\0';
-			}
-		}
 		argv[na++] = (char *)cfg.ffmpeg_bin;
 		argv[na++] = (char *)"-hide_banner";
 		argv[na++] = (char *)"-loglevel";
 		argv[na++] = (char *)"warning";
-		for (i = 0; i < nx; i++)
-			argv[na++] = extra[i];
 		argv[na++] = (char *)"-f";
 		argv[na++] = (char *)cfg.input_fmt;
 		argv[na++] = (char *)"-i";
@@ -1199,6 +1182,29 @@ static int ff_start(nj_engine_t *e, const nj_profile_t *prof)
 			argv[na++] = (char *)"aac";
 			argv[na++] = (char *)"-ac";
 			argv[na++] = abuf;
+		}
+		/* TCD_OPTS extras go LAST (before the output spec) on purpose: ffmpeg
+		 * applies the last occurrence of an option, so verbatim tunables here
+		 * override the built-in defaults above (e.g. TCD_OPTS="-c:a ac3 -ac 6"
+		 * turns the DTS-into-AAC-stereo default into AC3 5.1). The old position
+		 * (ahead of the codec args) made every override silently lose — found
+		 * by the Contact-1997 HEVC/DTS test case, normal-os session
+		 * 2026-12-31. Crude space split: documented limitation, no quotes. */
+		if (cfg.extra_args && *cfg.extra_args) {
+			char *s = (char *)cfg.extra_args;
+			while (nx < 15 && *s) {
+				while (*s == ' ')
+					s++;
+				if (!*s)
+					break;
+				extra[nx++] = s;
+				while (*s && *s != ' ')
+					s++;
+				if (*s)
+					*s++ = '\0';
+			}
+			for (i = 0; i < nx; i++)
+				argv[na++] = extra[i];
 		}
 		argv[na++] = (char *)"-f";
 		argv[na++] = (char *)"matroska";

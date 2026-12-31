@@ -45,8 +45,16 @@ TCD_FFMPEG_BIN="/usr/bin/ffmpeg-patched"
 # may want TCD_INPUT_FMT="matroska" plus probing hints in TCD_EXTRA_ARGS.
 TCD_INPUT_FMT="mpegts"
 TCD_BITRATE_KBPS="4000"
-#TCD_EXTRA_ARGS="-analyzeduration 5M -probesize 5M"
+# Extra ffmpeg CLI arguments (also settable via --extra-args). From
+# nasjelly-tcd r6 they are appended AFTER the built-in engine options, so
+# ffmpeg's last-one-wins rule lets them OVERRIDE the defaults (codec,
+# channels, bitrate, ...): e.g. TCD_EXTRA_ARGS="-c:a ac3 -ac 6" turns the
+# AAC-stereo default into AC3 5.1 (DTS sources decode fine and are live
+# converted either way). Probing-hint example combines both:
+#   TCD_EXTRA_ARGS="-analyzeduration 5M -probesize 5M -c:a ac3 -ac 6"
+#TCD_EXTRA_ARGS=""
 
-# Verbatim CLI arguments appended to the daemon invocation; they win over the
-# TCD_* env vars above. Gate-G3 example:  TCD_OPTS="--echo --tick-ms 10"
+# Extra command-line arguments for the DAEMON itself (openrc passes these
+# through as command_args); they win over the TCD_* env vars above.
+# Gate-G3 example:  TCD_OPTS="--echo --tick-ms 10"
 TCD_OPTS=""
